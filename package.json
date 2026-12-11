@@ -1,0 +1,13 @@
+{
+  "name": "monacoframe",
+  "private": true,
+  "type": "module",
+  "description": "Build tools of MonacoFrame. The program itself needs no npm.",
+  "scripts": {
+    "build-monaco": "node tools/build-monaco.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0",
+    "monaco-editor": "0.58.0"
+  }
+}

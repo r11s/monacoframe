@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MonacoFrame</title>
+  <link rel="stylesheet" href="vendor/monaco/monaco.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="bar">
+    <button id="new" type="button"></button>
+    <button id="open" type="button"></button>
+    <button id="folder" type="button"></button>
+    <button id="save" type="button"></button>
+    <button id="saveas" type="button"></button>
+  </header>
+  <div id="work">
+    <aside id="side">
+      <div id="side-head">
+        <span id="side-title"></span>
+        <button id="refresh" type="button" hidden>↻</button>
+      </div>
+      <div id="tree" tabindex="0" role="tree"></div>
+      <div id="side-empty">
+        <p id="side-empty-text"></p>
+        <button id="side-folder" type="button"></button>
+      </div>
+    </aside>
+    <div id="splitter" role="separator" aria-orientation="vertical"></div>
+    <div id="content">
+      <nav id="tabs" role="tablist"></nav>
+      <div id="message" role="alert" hidden></div>
+      <main id="editor"></main>
+    </div>
+  </div>
+  <footer id="status">
+    <span id="position"></span>
+    <span id="encoding"></span>
+    <span id="eol"></span>
+    <span id="language"></span>
+  </footer>
+  <dialog id="ask">
+    <p id="ask-text"></p>
+    <div id="ask-buttons"></div>
+  </dialog>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
