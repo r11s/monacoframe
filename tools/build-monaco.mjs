@@ -53,3 +53,4 @@ await build({
 });
 // The licence of Monaco belongs next to it.
 await copyFile(path.join(root, "node_modules", "monaco-editor", "LICENSE"), path.join(out, "LICENSE.txt"));
+await copyFile(path.join(root, "node_modules", "monaco-editor", "ThirdPartyNotices.txt"), path.join(out, "ThirdPartyNotices.txt"));

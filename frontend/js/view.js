@@ -108,6 +108,13 @@ export const markSaved = buffer => { buffer.saved = buffer.model.getAlternativeV
 export const isEmpty = buffer => buffer.model.getValueLength() === 0;
 export const focus = () => editor.focus();
 
+// run does a command of the editor by its name: "undo", "editor.action.commentLine" ...
+// (the menu Edit; the names are those of Monaco).
+export function run(command) {
+  editor.focus();
+  editor.trigger("menu", command, null);
+}
+
 // A new name (after "Save As"): the language may change with the extension.
 // The text and the undo history stay.
 export function rename(buffer, path) {

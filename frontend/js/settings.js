@@ -53,6 +53,11 @@ export function load(json) {
   return current;
 }
 
+// update changes some settings from outside the dialog (the menus): { fontSize: 16 }.
+export function update(patch) {
+  change({ ...current, ...patch });
+}
+
 // init: onChange(settings) is called after every change in the dialog.
 export function init(onChange) {
   listener = onChange;

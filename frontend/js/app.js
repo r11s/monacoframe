@@ -11,6 +11,8 @@ import * as tree from "./tree.js";
 import { ask } from "./dialog.js";
 import * as settings from "./settings.js";
 import * as quick from "./quickopen.js";
+import * as menu from "./menu.js";
+import * as help from "./help.js";
 import { t, setLanguage } from "./i18n.js";
 
 const $ = id => document.getElementById(id);
@@ -437,10 +439,24 @@ const folderName = path => path.split(/[\\/]/).filter(Boolean).pop() || path;
 
 // --- Keys ---
 // Cmd on macOS, Ctrl elsewhere. Monaco handles all keys of editing itself.
+const isLinux = !isWindows && !menu.isMac;
 document.addEventListener("keydown", event => {
+  // Alt+Z: word wrap (not on macOS, where Option+Z types a character).
+  if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !menu.isMac && event.code === "KeyZ") {
+    event.preventDefault();
+    const s = settings.get();
+    settings.update({ wordWrap: s.wordWrap === "on" ? "off" : "on" });
+    return;
+  }
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
   const key = event.key.toLowerCase();
+  const size = settings.get().fontSize;
   const actions = {
+    "+": () => settings.update({ fontSize: size + 1 }),
+    "=": () => settings.update({ fontSize: size + 1 }),
+    "-": () => settings.update({ fontSize: size - 1 }),
+    "0": () => settings.update({ fontSize: settings.defaults.fontSize }),
+    ...(isLinux ? { q: quitProgram } : {}),
     n: newTab,
     o: open,
     w: () => closeTab(active),
@@ -459,6 +475,81 @@ document.addEventListener("keydown", event => {
 }, true);
 
 // --- Start ---
+// --- Menus ---
+
+const quitKeys = isWindows ? "Alt+F4" : "Mod+Q";
+
+// saveAll saves every tab with changes; stops at the first that is not saved.
+async function saveAll() {
+  for (const tab of tabs.filter(x => view.isDirty(x.buffer))) {
+    if (!(await save(tab))) return false;
+  }
+  return true;
+}
+
+// The menus. Asked again every time a menu opens, so that the checks are right.
+// Only the keys of the menu are shown here; Ctrl+Z and the like are Monaco's own.
+function buildMenus() {
+  const s = settings.get();
+  const edit = command => () => view.run(command);
+  const font = size => () => settings.update({ fontSize: size });
+  return [
+    { id: "file", label: t("menuFile"), items: [
+      { id: "new", label: t("mNew"), keys: "Mod+N", run: newTab },
+      { id: "open", label: t("mOpen"), keys: "Mod+O", run: open },
+      { id: "openFolder", label: t("mOpenFolder"), run: openFolder },
+      { id: "quick", label: t("mQuick"), keys: "Mod+P", run: quickOpen },
+      "-",
+      { id: "save", label: t("mSave"), keys: "Mod+S", run: () => save() },
+      { id: "saveAs", label: t("mSaveAs"), keys: "Mod+Shift+S", run: () => saveAs() },
+      { id: "saveAll", label: t("mSaveAll"), disabled: !tabs.some(tab => view.isDirty(tab.buffer)), run: saveAll },
+      "-",
+      { id: "closeTab", label: t("mCloseTab"), keys: "Mod+W", run: () => closeTab(active) },
+      { id: "settings", label: t("mSettings"), keys: "Mod+,", run: settings.open },
+      "-",
+      { id: "quit", label: t("mQuit"), keys: quitKeys, run: quitProgram },
+    ] },
+    { id: "edit", label: t("menuEdit"), items: [
+      { id: "undo", label: t("mUndo"), keys: "Mod+Z", run: edit("undo") },
+      { id: "redo", label: t("mRedo"), keys: menu.isMac ? "Mod+Shift+Z" : "Mod+Y", run: edit("redo") },
+      "-",
+      { id: "cut", label: t("mCut"), keys: "Mod+X", run: edit("editor.action.clipboardCutAction") },
+      { id: "copy", label: t("mCopy"), keys: "Mod+C", run: edit("editor.action.clipboardCopyAction") },
+      { id: "paste", label: t("mPaste"), keys: "Mod+V", run: edit("editor.action.clipboardPasteAction") },
+      { id: "selectAll", label: t("mSelectAll"), keys: "Mod+A", run: edit("editor.action.selectAll") },
+      "-",
+      { id: "find", label: t("mFind"), keys: "Mod+F", run: edit("actions.find") },
+      { id: "replace", label: t("mReplace"), keys: menu.isMac ? "Alt+Mod+F" : "Mod+H", run: edit("editor.action.startFindReplaceAction") },
+      "-",
+      { id: "comment", label: t("mComment"), run: edit("editor.action.commentLine") },
+      { id: "duplicate", label: t("mDuplicate"), keys: "Shift+Alt+Down", run: edit("editor.action.copyLinesDownAction") },
+      { id: "moveUp", label: t("mMoveUp"), keys: "Alt+Up", run: edit("editor.action.moveLinesUpAction") },
+      { id: "moveDown", label: t("mMoveDown"), keys: "Alt+Down", run: edit("editor.action.moveLinesDownAction") },
+    ] },
+    { id: "view", label: t("menuView"), items: [
+      { id: "side", label: t("mSide"), keys: "Mod+B", checked: !$("side").hidden, run: toggleSide },
+      { id: "minimap", label: t("mMinimap"), checked: s.minimap, run: () => settings.update({ minimap: !s.minimap }) },
+      { id: "wrap", label: t("mWrap"), keys: menu.isMac ? "" : "Alt+Z", checked: s.wordWrap === "on", run: () => settings.update({ wordWrap: s.wordWrap === "on" ? "off" : "on" }) },
+      { id: "whitespace", label: t("mWhitespace"), checked: s.renderWhitespace === "all", run: () => settings.update({ renderWhitespace: s.renderWhitespace === "all" ? "none" : "all" }) },
+      "-",
+      { id: "zoomIn", label: t("mZoomIn"), keys: "Mod+Plus", run: font(s.fontSize + 1) },
+      { id: "zoomOut", label: t("mZoomOut"), keys: "Mod+-", run: font(s.fontSize - 1) },
+      { id: "zoomReset", label: t("mZoomReset"), keys: "Mod+0", run: font(settings.defaults.fontSize) },
+    ] },
+    { id: "go", label: t("menuGo"), items: [
+      { id: "goFile", label: t("mGoFile"), keys: "Mod+P", run: quickOpen },
+      { id: "goLine", label: t("mGoLine"), keys: "Mod+G", run: edit("editor.action.gotoLine") },
+      "-",
+      { id: "nextTab", label: t("mNextTab"), keys: "Ctrl+Tab", run: () => step(1) },
+      { id: "prevTab", label: t("mPrevTab"), keys: "Ctrl+Shift+Tab", run: () => step(-1) },
+    ] },
+    { id: "help", label: t("menuHelp"), items: [
+      { id: "keys", label: t("mKeys"), run: () => help.showKeys(buildMenus()) },
+      { id: "about", label: t("mAbout"), run: async () => help.showAbout(await backend.version()) },
+    ] },
+  ];
+}
+
 // --- Settings ---
 
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
@@ -475,16 +566,10 @@ function applyAppearance(s) {
 // The texts that are written once (buttons ...). The others, like the tabs and
 // the status line, are made again from t() when they are drawn.
 function applyTexts() {
-  $("new").textContent = t("new");
-  $("open").textContent = t("open");
-  $("folder").textContent = t("openFolder");
   $("side-empty-text").textContent = t("noFolder");
   $("side-folder").textContent = t("openFolder");
   $("refresh").title = t("refresh");
-  $("save").textContent = t("save");
-  $("saveas").textContent = t("saveAs");
-  $("settings-open").textContent = t("settings");
-  $("settings-open").title = t("settings") + " (Ctrl+,)";
+  menu.render();
   if (active) {
     refresh();
     showPosition(view.position());
@@ -511,17 +596,13 @@ async function main() {
   settings.load(await backend.loadSettings());
   setLanguage(settings.get().language);
   applyTexts();
-  $("new").addEventListener("click", newTab);
-  $("open").addEventListener("click", open);
-  $("folder").addEventListener("click", openFolder);
   $("side-folder").addEventListener("click", openFolder);
   $("refresh").addEventListener("click", () => tree.reload());
-  $("save").addEventListener("click", () => save());
-  $("saveas").addEventListener("click", () => saveAs());
-  $("settings-open").addEventListener("click", settings.open);
   $("settings").addEventListener("close", () => view.focus());
   $("quick").addEventListener("close", () => view.focus());
+  $("help").addEventListener("close", () => view.focus());
   settings.init(settingsChanged);
+  menu.init($("menubar"), buildMenus, () => view.focus());
   shownLanguage = settings.get().language;
 
   view.start($("editor"), { change: refresh, cursor: showPosition }, settings.get(), wantsDark(settings.get()));

@@ -1,17 +1,15 @@
 *.exe
 
-# Vim's swap, backup and undo files
-.*.sw?
-*.sw[op]
-*~
+# Downloaded for building the Monaco bundle (npm install); the bundle itself is in the repo
+node_modules/
 
 # Marked for deletion, and own notes
 _to_delete/
 temp/
 
 # Program built on the Mac (also as app bundle) or on Linux
-/vimframe
-/vimframe.app/
+/monacoframe
+/monacoframe.app/
 
 # Created by macOS
 .DS_Store

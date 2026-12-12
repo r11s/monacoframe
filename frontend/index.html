@@ -9,12 +9,7 @@
 </head>
 <body>
   <header id="bar">
-    <button id="new" type="button"></button>
-    <button id="open" type="button"></button>
-    <button id="folder" type="button"></button>
-    <button id="save" type="button"></button>
-    <button id="saveas" type="button"></button>
-    <button id="settings-open" type="button"></button>
+    <nav id="menubar" role="menubar"></nav>
   </header>
   <div id="work">
     <aside id="side">
@@ -55,6 +50,11 @@
       <button id="settings-reset" type="button"></button>
       <button id="settings-close" type="button"></button>
     </div>
+  </dialog>
+  <dialog id="help">
+    <h2 id="help-title"></h2>
+    <div id="help-body"></div>
+    <div id="help-buttons"><button id="help-close" type="button"></button></div>
   </dialog>
   <dialog id="ask">
     <p id="ask-text"></p>

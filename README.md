@@ -3,7 +3,7 @@
 A simple editor in its own window: the editor of VS Code (Monaco) in a
 [Wails](https://wails.io) program. No plugins, no surprises. Windows, Linux, macOS.
 
-Status: step 7. Quick Open (Ctrl+P). Open, edit and save text files, several at a time in tabs, with a file tree. Remembers the last session. Settings. Notices when a file was changed by another program.
+Status: step 8. Menu bar. Open, edit and save text files, several at a time in tabs, with a file tree. Remembers the last session. Settings. Notices when a file was changed by another program.
 
 ## Build
 
@@ -11,10 +11,27 @@ You need Go (1.26 or newer) and, on Linux, the Wails dependencies (GTK 3 and Web
 
     go mod tidy        # once: downloads Wails and writes go.sum
     go test ./...      # tests of the model
-    ./build-unix.sh    # Linux, macOS  (Windows: .\build-windows.ps1)
+    ./build-unix.sh    # Linux  (macOS: ./build-macos.sh, Windows: .\build-windows.ps1)
 
 The editor (Monaco) is already in `frontend/vendor/monaco/`, so the build needs no npm.
 To update Monaco or change what is in it: `npm install` and `npm run build-monaco`.
+
+## Install
+
+Build first (see above), then run the script of your system in the same folder. It asks what it needs to
+know (there are no options), installs for the current user only (no administrator rights, no root), and offers to
+update or remove an existing installation. The settings (`session.json`, `settings.json`) are never touched.
+Afterwards the source folder can be deleted.
+
+| System | Build | Install | What it does |
+| --- | --- | --- | --- |
+| Windows | `.\build-windows.ps1` | `.\install-windows.ps1` | copies `monacoframe.exe` to `%LocalAppData%\Programs\MonacoFrame`, Start menu entry, desktop shortcut on request |
+| Linux | `./build-unix.sh` | `sh install-linux.sh` | copies `monacoframe` to `~/.local/bin`, entry in the application menu with icon, desktop launcher on request |
+| macOS | `./build-macos.sh` | `sh install-macos.sh` | builds `monacoframe.app`, copies it to `~/Applications`, alias on the desktop on request |
+
+If PowerShell refuses to run the script (execution policy):
+`powershell -ExecutionPolicy Bypass -File .\install-windows.ps1`. A running MonacoFrame cannot be replaced; the
+script waits until you have closed it (it never closes it itself).
 
 ## Structure (MVC)
 
@@ -25,6 +42,15 @@ To update Monaco or change what is in it: `npm install` and `npm run build-monac
 | View: the page with Monaco | `frontend/index.html`, `style.css`, `js/view.js` |
 
 `main.go` only connects the parts. `frontend/js/backend.js` is the only file that knows Wails.
+
+## Menu bar
+
+File, Edit, View, Go, Help, like VS Code but only what MonacoFrame can do. The menus are part of the page (the same
+on Windows, Linux and macOS), not the menu of the system. Click, or Alt+letter (Alt+F, Alt+E, ... on Windows and
+Linux; the letter is underlined while Alt is held), then Up/Down/Left/Right, Enter, Esc. Help has the list of shortcuts
+(made from the menus) and "About". Edit works on the editor (undo, clipboard, find, replace, comment, move and
+duplicate lines); View switches side bar, minimap, word wrap, whitespace and the font size, and keeps it in the settings.
+`Ctrl +` / `Ctrl -` / `Ctrl 0` change the font size, `Alt+Z` word wrap, `Ctrl+Q` quits on Linux.
 
 ## Keys
 
@@ -85,4 +111,5 @@ rsrc_windows_amd64.syso` (or `windres`, see `icon/monacoframe.rc`).
 Only UTF-8 files up to 20 MB. A file with mixed line endings gets one kind (Monaco's choice)
 when saved. The tree cannot create, rename or delete.
 
-Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
+MonacoFrame is MIT licensed (`LICENSE`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
+All third-party components and their licenses are listed in `THIRD-PARTY-NOTICES.md` (texts in `licenses/`).
