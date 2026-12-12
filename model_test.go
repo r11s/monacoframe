@@ -6,7 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
+	"time"
 )
 
 func write(t *testing.T, name string, data []byte) string {
@@ -224,5 +226,114 @@ func TestListDirectoryErrors(t *testing.T) {
 	}
 	if _, err := listDirectory(filepath.Join(t.TempDir(), "missing")); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("missing: %v", err)
+	}
+}
+
+func TestStampAndCheckUnchanged(t *testing.T) {
+	path := write(t, "a.txt", []byte("eins\n"))
+	doc, err := readDocument(path)
+	if err != nil || doc.Stamp == "" {
+		t.Fatalf("read: %+v %v", doc, err)
+	}
+	if err := checkUnchanged(path, doc.Stamp); err != nil {
+		t.Errorf("unchanged file: %v", err)
+	}
+	// Touched, content the same: no problem.
+	os.Chtimes(path, time.Now().Add(time.Hour), time.Now().Add(time.Hour))
+	if err := checkUnchanged(path, doc.Stamp); err != nil {
+		t.Errorf("touched file: %v", err)
+	}
+	// Changed by someone else.
+	os.WriteFile(path, []byte("zwei\n"), 0o644)
+	if got := codeOf(checkUnchanged(path, doc.Stamp)); got != errChanged {
+		t.Errorf("changed file: code %q", got)
+	}
+	// No stamp, gone file: no reason to refuse.
+	if err := checkUnchanged(path, ""); err != nil {
+		t.Errorf("no stamp: %v", err)
+	}
+	if err := checkUnchanged(filepath.Join(t.TempDir(), "gone"), doc.Stamp); err != nil {
+		t.Errorf("gone file: %v", err)
+	}
+}
+
+func TestStampAfterWriteMatchesRead(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "w.txt")
+	for _, withBOM := range []bool{false, true} {
+		text := "zeile\r\nzwei ä\r\n"
+		if err := writeDocument(path, text, withBOM); err != nil {
+			t.Fatal(err)
+		}
+		doc, err := readDocument(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if doc.Stamp != stampOf(encodeText(text, withBOM)) {
+			t.Errorf("bom=%v: stamp of what was written differs from the stamp of what is read", withBOM)
+		}
+	}
+}
+
+func TestListFiles(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel string) {
+		full := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, rel := range []string{"a.go", "src/b.go", "src/deep/c.txt", ".git/config", "node_modules/m/index.js", "src/node_modules/x.js", "empty/.keep"} {
+		write(rel)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "emptydir"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	files, cut, err := listFiles(root, 100)
+	if err != nil || cut {
+		t.Fatalf("err %v cut %v", err, cut)
+	}
+	want := []string{"a.go", "empty/.keep", "src/b.go", "src/deep/c.txt"}
+	if strings.Join(files, "|") != strings.Join(want, "|") {
+		t.Fatalf("got %v, want %v", files, want)
+	}
+
+	// The limit cuts the list off and says so.
+	files, cut, err = listFiles(root, 2)
+	if err != nil || !cut || len(files) != 2 {
+		t.Fatalf("limit: %v %v %v", files, cut, err)
+	}
+
+	// A file is not a folder; a missing folder is an error.
+	if _, _, err := listFiles(filepath.Join(root, "a.go"), 10); err == nil {
+		t.Fatal("file as folder: no error")
+	}
+	if _, _, err := listFiles(filepath.Join(root, "nothing"), 10); err == nil {
+		t.Fatal("missing folder: no error")
+	}
+}
+
+func TestListFilesLinks(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "real.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(root, "dir"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(root, "real.txt"), filepath.Join(root, "link.txt")); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	// A link to a folder (a loop) and a broken link are not followed.
+	_ = os.Symlink(root, filepath.Join(root, "dir", "loop"))
+	_ = os.Symlink(filepath.Join(root, "gone"), filepath.Join(root, "broken"))
+	files, _, err := listFiles(root, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(files, "|") != "link.txt|real.txt" {
+		t.Fatalf("got %v", files)
 	}
 }

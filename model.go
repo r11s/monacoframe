@@ -6,7 +6,10 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -28,6 +31,10 @@ type Document struct {
 	Name string // the name of the file
 	Text string // the content without the byte order mark
 	BOM  bool   // the file had a byte order mark: it is written again
+
+	// Stamp tells which content was read (a hash of the bytes of the file). On
+	// saving, a file with another stamp was changed by someone else meanwhile.
+	Stamp string
 }
 
 // Codes of the errors. The user interface turns them into sentences in the
@@ -38,6 +45,7 @@ const (
 	errNotUTF8  = "notUtf8"
 	errBinary   = "binary"
 	errReadOnly = "readOnly"
+	errChanged  = "changed" // the file was changed by another program since it was read
 )
 
 // CodeError is an error that the user interface can explain.
@@ -75,6 +83,7 @@ func readDocument(path string) (Document, error) {
 	if bytes.IndexByte(data, 0) >= 0 {
 		return Document{}, &CodeError{errBinary, name}
 	}
+	stamp := stampOf(data)
 	hasBOM := bytes.HasPrefix(data, bom)
 	if hasBOM {
 		data = data[len(bom):]
@@ -82,7 +91,42 @@ func readDocument(path string) (Document, error) {
 	if !utf8.Valid(data) {
 		return Document{}, &CodeError{errNotUTF8, name}
 	}
-	return Document{Path: path, Name: name, Text: string(data), BOM: hasBOM}, nil
+	return Document{Path: path, Name: name, Text: string(data), BOM: hasBOM, Stamp: stamp}, nil
+}
+
+// stampOf is the stamp of the content of a file: its hash.
+func stampOf(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+// encodeText gives the bytes of a text file: UTF-8, with the byte order mark if
+// the file had one.
+func encodeText(text string, withBOM bool) []byte {
+	data := []byte(text)
+	if withBOM {
+		data = append(append([]byte{}, bom...), data...)
+	}
+	return data
+}
+
+// checkUnchanged tells if the file still has the content with this stamp. It
+// gives a *CodeError "changed" if not. No stamp (a new file), a file that is
+// gone and a file that cannot be read are no reason to refuse: writing then
+// either works or reports its own error. Only the content counts, not the date:
+// a program that touches the file without changing it is no problem.
+func checkUnchanged(path, stamp string) error {
+	if stamp == "" {
+		return nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	if stampOf(data) != stamp {
+		return &CodeError{errChanged, filepath.Base(path)}
+	}
+	return nil
 }
 
 // writeDocument writes the text into the file. It is written to a temporary
@@ -107,10 +151,7 @@ func writeDocument(path, text string, withBOM bool) error {
 		}
 		mode = info.Mode().Perm()
 	}
-	data := []byte(text)
-	if withBOM {
-		data = append(append([]byte{}, bom...), data...)
-	}
+	data := encodeText(text, withBOM)
 
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".tmp-*")
 	if err != nil {
@@ -206,4 +247,74 @@ func listDirectory(path string) ([]Entry, error) {
 		entries = entries[:maxEntries]
 	}
 	return entries, nil
+}
+
+// maxFiles is the most files listFiles reports (Quick Open). A larger folder
+// is cut off and the answer says so.
+const maxFiles = 20000
+
+// listFiles lists all files below a folder, as paths relative to it with "/"
+// as separator, in the order of a walk (names sorted). The same names are left
+// out as in the tree (.git, node_modules ...). Links to folders are not
+// followed (a loop would never end); links to files are listed. The second
+// value is true if the list was cut off at maxFiles.
+func listFiles(root string, limit int) ([]string, bool, error) {
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return nil, false, err
+	}
+	info, err := os.Stat(root)
+	if err != nil {
+		return nil, false, err
+	}
+	if !info.IsDir() {
+		return nil, false, fmt.Errorf("%s is not a folder", filepath.Base(root))
+	}
+	files := []string{}
+	cut := false
+	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			if path == root {
+				return err
+			}
+			if entry != nil && entry.IsDir() {
+				return filepath.SkipDir // a folder that cannot be read
+			}
+			return nil
+		}
+		if path == root {
+			return nil
+		}
+		if hiddenNames[entry.Name()] {
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		if entry.Type()&os.ModeSymlink != 0 {
+			target, err := os.Stat(path)
+			if err != nil || target.IsDir() {
+				return nil
+			}
+		} else if !entry.Type().IsRegular() {
+			return nil
+		}
+		if len(files) >= limit {
+			cut = true
+			return filepath.SkipAll
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return nil
+		}
+		files = append(files, filepath.ToSlash(rel))
+		return nil
+	})
+	if err != nil {
+		return nil, false, err
+	}
+	return files, cut, nil
 }
