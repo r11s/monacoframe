@@ -34,6 +34,54 @@ Codicons: © Microsoft Corporation, licensed under the Creative Commons Attribut
 International License, <https://creativecommons.org/licenses/by/4.0/>. Source:
 <https://github.com/microsoft/vscode-codicons>. The font is used unchanged.
 
+## Color schemes (`frontend/js/schemes.js`)
+
+The color schemes in the settings (blue, desert, elflord, habamax, morning and so on, 34 in all) are the color
+schemes of [Vim](https://github.com/vim/vim) 9.2 (`colors/*.vim`, repository [vim/colorschemes](https://github.com/vim/colorschemes)).
+They came here through the themes of [vim-semantic](https://github.com/r11s/vim-semantic) (the author's own project),
+which turned them into VS Code themes. `tools/build-schemes.mjs` turns those into `frontend/js/schemes.js`.
+So the colors were **changed**: the colors of Vim's highlight groups (Comment, Constant, Statement ...) are given to
+the tokens of Monaco, and the colors of the tabs, the side bar and the dialogs are derived from them. The result looks
+like Vim, but it is not identical to Vim's own coloring.
+
+`frontend/js/schemes.js` is under the Vim license (`licenses/Vim-license.txt`, unmodified); the rest of MonacoFrame
+is MIT. Contact (section II 2a of the Vim license): <https://github.com/r11s/monacoframe/issues>
+
+Author and license of each scheme, as the header of its Vim file says:
+
+| Scheme | Author | License according to the file |
+| --- | --- | --- |
+| blue | Steven Vertigan | same as Vim |
+| catppuccin | The Catppuccin Community (maintained by Mao-Yining) | not named in the file |
+| darkblue | Bohdan Vlasyuk | same as Vim |
+| default | The Vim Project (formerly Bram Moolenaar) | not named in the file |
+| delek | David Schweikert | same as Vim |
+| desert | Hans Fugal | same as Vim |
+| elflord | Ron Aaron | same as Vim |
+| evening | Bram Moolenaar (maintained by Steven Vertigan) | same as Vim |
+| habamax | Maxim Kim | same as Vim |
+| industry | Shian Lee | same as Vim |
+| koehler | Ron Aaron | same as Vim |
+| lunaperche | Maxim Kim | not named in the file |
+| morning | Bram Moolenaar | same as Vim |
+| murphy | Ron Aaron | same as Vim |
+| novum | Charan Mandati | Vim license |
+| pablo | Ron Aaron | same as Vim |
+| peachpuff | David Nečas (Yeti) | same as Vim |
+| quiet | Maxence Weynans | Vim license |
+| retrobox | Maxim Kim, taken from gruvbox8 (Lifepillar); gruvbox by morhetz | not named in the file |
+| ron | Ron Aaron | same as Vim |
+| shine | Yasuhiro Matsumoto | same as Vim |
+| slate | Ralph Amissah | same as Vim |
+| sorbet | Maxence Weynans | Vim license |
+| torte | Thorsten Maerz | same as Vim |
+| unokai | k-37, similar to Monokai by Wimer Hazenberg | not named in the file |
+| wildcharm | Maxim Kim | same as Vim |
+| zaibatsu | Romain Lafourcade | same as Vim |
+| zellner | Ron Aaron | same as Vim |
+
+Where "not named in the file" stands, the header names no license. The headers are quoted in full in `LIZENZEN.md` of vim-semantic.
+
 ## Program icon
 
 The program icon (`icon/`, and `rsrc_windows_amd64.syso` which is built from it) is the author's own work: the
@@ -44,3 +92,5 @@ of that service. No other license is stated for it, so the license of the reposi
 ## Only needed to build, not part of the program
 
 esbuild (MIT) bundles Monaco (`npm run build-monaco`). Nothing of it is in the result.
+
+`tools/build-schemes.mjs` makes the color schemes from the themes of vim-semantic (see above); it is run by hand and the result is in the repository.

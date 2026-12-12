@@ -106,9 +106,9 @@ asks: Overwrite, Save As, or Cancel. The check happens on saving only; open tabs
 tab of its own (close it with Esc, Ctrl/Cmd+W, the × of the tab, or by clicking a file tab). At the top is a search
 box; at the left the categories (General, Editor); each setting has a title, an explanation and its control. A
 setting that differs from the default has a bar at its left edge and a "Reset" link; "Reset all" restores all defaults.
-Changes work at once and are kept in `settings.json` next to `session.json`: color scheme (like the system, light,
-dark), language (automatic, German, English), font size, tab width, indent with spaces, detect indentation, word wrap,
-minimap, show whitespace. A wrong or missing value is replaced by the default, so the file can be edited by hand.
+Changes work at once and are kept in `settings.json` next to `session.json`: appearance (like the system, light,
+dark), a color scheme for each of light and dark, language (automatic, German, English), font size, tab width, indent with spaces, detect indentation, word wrap,
+minimap, show whitespace. The 34 color schemes of Vim are there to choose from ("MonacoFrame" is the standard); they make the editor, the tabs, the side bar and the dialogs look like Vim's schemes, see `THIRD-PARTY-NOTICES.md` (made by `node tools/build-schemes.mjs <vim-semantic>/themes`). A wrong or missing value is replaced by the default, so the file can be edited by hand.
 The language applies to MonacoFrame; the built-in menus and the find box of Monaco stay English.
 
 ## Icon
@@ -123,5 +123,6 @@ rsrc_windows_amd64.syso` (or `windres`, see `icon/monacoframe.rc`).
 Only UTF-8 files up to 20 MB. A file with mixed line endings gets one kind (Monaco's choice)
 when saved. The tree cannot create, rename or delete.
 
-MonacoFrame is MIT licensed (`LICENSE`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
+MonacoFrame is MIT licensed (`LICENSE`), except the color schemes (`frontend/js/schemes.js`): they come from Vim and are
+under the Vim license (`licenses/Vim-license.txt`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
 All third-party components and their licenses are listed in `THIRD-PARTY-NOTICES.md` (texts in `licenses/`).

@@ -10,6 +10,7 @@ import * as view from "./view.js";
 import * as tree from "./tree.js";
 import { ask } from "./dialog.js";
 import * as settings from "./settings.js";
+import * as colors from "./schemes.js";
 import * as quick from "./quickopen.js";
 import * as menu from "./menu.js";
 import * as help from "./help.js";
@@ -579,9 +580,20 @@ let settingsTimer = 0;
 // Dark colors? The setting, or the system if the setting says so.
 const wantsDark = s => s.theme === "dark" || (s.theme === "system" && darkQuery.matches);
 
+// The variables of style.css that a color scheme sets (schemes.js: ui).
+const colorVariables = { bg: "--bg", fg: "--fg", bar: "--bar", line: "--line", accent: "--accent", errorBg: "--error-bg", errorFg: "--error-fg" };
+
+// Light or dark, and the color scheme of that look. The standard scheme is the colors of style.css.
 function applyAppearance(s) {
-  document.documentElement.dataset.theme = wantsDark(s) ? "dark" : "light";
-  view.setDark(wantsDark(s));
+  const dark = wantsDark(s);
+  const scheme = colors.find(dark ? s.schemeDark : s.schemeLight);
+  const root = document.documentElement;
+  root.dataset.theme = dark ? "dark" : "light";
+  for (const [key, variable] of Object.entries(colorVariables)) {
+    if (scheme) root.style.setProperty(variable, scheme.ui[key]);
+    else root.style.removeProperty(variable);
+  }
+  view.setColors(dark, scheme);
 }
 
 // The texts that are written once (buttons ...). The others, like the tabs and

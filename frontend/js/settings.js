@@ -8,6 +8,7 @@
 // default is marked and can be taken back.
 
 import { t } from "./i18n.js";
+import { ids, nameOf, standard } from "./schemes.js";
 
 // The categories of the page, in the order they are shown (texts: cat_<name>).
 export const categories = ["general", "editor"];
@@ -17,6 +18,10 @@ export const categories = ["general", "editor"];
 // Texts: set_<key> (title), d_<key> (explanation), opt_<key>_<option>.
 export const schema = [
   { key: "theme", cat: "general", kind: "select", options: ["system", "light", "dark"], value: "system" },
+  // The color schemes (schemes.js): one for the light look, one for the dark look. label: the
+  // names are the names of the schemes, not texts of i18n.js.
+  { key: "schemeLight", cat: "general", kind: "select", options: ids("light"), value: standard, label: nameOf },
+  { key: "schemeDark", cat: "general", kind: "select", options: ids("dark"), value: standard, label: nameOf },
   { key: "language", cat: "general", kind: "select", options: ["auto", "de", "en"], value: "auto" },
   { key: "fontSize", cat: "editor", kind: "number", min: 8, max: 40, value: 14 },
   { key: "tabSize", cat: "editor", kind: "number", min: 1, max: 8, value: 4 },
@@ -136,7 +141,7 @@ function buildRow(item) {
     if (item.kind === "select") {
       control = element("select");
       for (const option of item.options) {
-        const el = element("option", "", t(`opt_${item.key}_${option}`));
+        const el = element("option", "", item.label ? item.label(option) : t(`opt_${item.key}_${option}`));
         el.value = option;
         control.append(el);
         words += " " + el.textContent;

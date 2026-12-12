@@ -39,7 +39,7 @@ for (const item of settings.schema) {
   ok(settings.categories.includes(item.cat), `${item.key} has no valid category`);
   ok(`set_${item.key}` in texts.de, `missing: set_${item.key}`);
   ok(`d_${item.key}` in texts.de, `missing: d_${item.key}`);
-  for (const option of item.options ?? []) ok(`opt_${item.key}_${option}` in texts.de, `missing: opt_${item.key}_${option}`);
+  for (const option of item.label ? [] : item.options ?? []) ok(`opt_${item.key}_${option}` in texts.de, `missing: opt_${item.key}_${option}`);
 }
 
 // Texts of the errors that Go reports: err_<code> for every code in model.go (+ "system").
@@ -107,6 +107,36 @@ eq(normalize(normalize({ fontSize: 99, theme: "x" })), normalize({ fontSize: 99,
 for (const item of settings.schema) {
   if (item.kind === "select") ok(item.options.includes(item.value), `default of ${item.key} is not an option`);
 }
+
+// ---------- Color schemes (schemes.js, made by tools/build-schemes.mjs) ----------
+
+const colors = await import(pathToFileURL(path.join(js, "schemes.js")));
+const hexColor = /^#[0-9a-f]{6}$/;
+ok(colors.schemes.length >= 30, "the color schemes are there");
+const seen = new Set();
+for (const scheme of colors.schemes) {
+  ok(!seen.has(scheme.id) && scheme.id !== colors.standard, `scheme id is used twice: ${scheme.id}`);
+  seen.add(scheme.id);
+  ok(scheme.type === "light" || scheme.type === "dark", `${scheme.id}: type`);
+  for (const key of ["bg", "fg", "bar", "line", "accent", "errorBg", "errorFg"]) {
+    ok(hexColor.test(scheme.ui[key]), `${scheme.id}: ui.${key} is no color: ${scheme.ui[key]}`);
+  }
+  ok(scheme.ui.bg !== scheme.ui.fg && scheme.ui.bar !== scheme.ui.bg, `${scheme.id}: bar and text are told apart`);
+  for (const token of ["", "comment", "string", "keyword", "number", "type"]) {
+    ok(scheme.editor.rules.some(rule => rule.token === token && /^[0-9a-f]{6}$/.test(rule.foreground || "")), `${scheme.id}: no color for the token "${token}"`);
+  }
+  ok(hexColor.test(scheme.editor.colors["editor.background"].slice(0, 7)), `${scheme.id}: editor.background`);
+}
+// The settings offer exactly the schemes of their type, the standard one first and as the default.
+for (const [key, type] of [["schemeLight", "light"], ["schemeDark", "dark"]]) {
+  const item = settings.schema.find(entry => entry.key === key);
+  eq(item.options, colors.ids(type), `${key}: options`);
+  eq(item.value, colors.standard, `${key}: default`);
+  eq(item.options.slice(1).map(id => colors.find(id).type), item.options.slice(1).map(() => type), `${key}: type`);
+  eq(settings.normalize({ [key]: item.options[1] })[key], item.options[1]);
+  eq(settings.normalize({ [key]: "nonsense" })[key], colors.standard);
+}
+ok(colors.nameOf("desert") === "desert" && colors.nameOf(colors.standard) === "MonacoFrame", "names of schemes");
 
 // ---------- Shortcuts of the menu ----------
 

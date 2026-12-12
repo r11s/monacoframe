@@ -63,9 +63,25 @@ export function applySettings(settings) {
   for (const model of monaco.editor.getModels()) indent(model);
 }
 
-// The colors of the editor: dark or light.
-export function setDark(dark) {
-  monaco.editor.setTheme(dark ? "vs-dark" : "vs");
+// The colors of the editor: dark or light, or a color scheme (schemes.js; undefined for
+// the standard colors). A scheme is told to Monaco when it is first used.
+const defined = new Set();
+export function setColors(dark, scheme) {
+  if (!scheme) {
+    monaco.editor.setTheme(dark ? "vs-dark" : "vs");
+    return;
+  }
+  const name = "scheme-" + scheme.id;
+  if (!defined.has(name)) {
+    defined.add(name);
+    monaco.editor.defineTheme(name, {
+      base: scheme.type === "dark" ? "vs-dark" : "vs",
+      inherit: false,
+      rules: scheme.editor.rules,
+      colors: scheme.editor.colors,
+    });
+  }
+  monaco.editor.setTheme(name);
 }
 
 // --- Buffers ---
