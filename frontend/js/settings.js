@@ -6,7 +6,7 @@ import { t } from "./i18n.js";
 
 // The settings: key, kind and what is allowed. Anything else in the file is
 // ignored, a wrong value is replaced by the default.
-const schema = [
+export const schema = [
   { key: "theme", kind: "select", options: ["system", "light", "dark"], value: "system" },
   { key: "language", kind: "select", options: ["auto", "de", "en"], value: "auto" },
   { key: "fontSize", kind: "number", min: 8, max: 40, value: 14 },
@@ -31,10 +31,11 @@ export function normalize(raw) {
     } else if (item.kind === "select") {
       result[item.key] = item.options.includes(value) ? value : item.value;
     } else {
-      const number = Math.round(Number(value));
-      result[item.key] = Number.isFinite(number) && value !== null && value !== "" && value !== undefined
-        ? Math.min(item.max, Math.max(item.min, number))
-        : item.value;
+      // Only a number, or a text that is a number ("18"); not true, [], "" or "  ".
+      const given = typeof value === "number" ? value
+        : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+      const number = Math.round(given);
+      result[item.key] = Number.isFinite(number) ? Math.min(item.max, Math.max(item.min, number)) : item.value;
     }
   }
   return result;

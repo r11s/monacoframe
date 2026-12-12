@@ -11,10 +11,13 @@ You need Go (1.26 or newer) and, on Linux, the Wails dependencies (GTK 3 and Web
 
     go mod tidy        # once: downloads Wails and writes go.sum
     go test ./...      # tests of the model
+    npm test           # tests of the search, texts, settings and shortcuts (needs only Node)
     ./build-unix.sh    # Linux  (macOS: ./build-macos.sh, Windows: .\build-windows.ps1)
 
 The editor (Monaco) is already in `frontend/vendor/monaco/`, so the build needs no npm.
 To update Monaco or change what is in it: `npm install` and `npm run build-monaco`.
+
+Tests, and what to try by hand in the real window: `TESTING.md`.
 
 ## Install
 

@@ -1,6 +1,6 @@
 // i18n.js: the texts of the user interface, in German and English. The language
 // is the one of the system; anything but German is English.
-const texts = {
+export const texts = {
   de: {
     new: "Neu",
     open: "Öffnen",
@@ -225,7 +225,7 @@ const texts = {
   },
 };
 
-const systemLanguage = () => ((navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en");
+const systemLanguage = () => (((typeof navigator === "undefined" ? "" : navigator.language) || "en").toLowerCase().startsWith("de") ? "de" : "en");
 
 // The language that is shown now ("de" or "en"). It can change while the
 // program runs (see setLanguage), so read it where it is needed.

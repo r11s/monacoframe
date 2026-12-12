@@ -8,7 +8,7 @@
 
 import { language } from "./i18n.js";
 
-export const isMac = /Mac/i.test(navigator.platform) || /Mac OS/i.test(navigator.userAgent);
+export const isMac = typeof navigator !== "undefined" && (/Mac/i.test(navigator.platform) || /Mac OS/i.test(navigator.userAgent));
 
 let bar = null;
 let build = () => [];

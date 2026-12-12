@@ -1,0 +1,55 @@
+# Testing
+
+## Automatic
+
+    go test .                      # the model, the session, the settings, the file list
+    node tools/test-fuzzy.mjs      # the search of Quick Open
+    node tools/test-logic.mjs      # texts, settings, shortcuts   (both: npm test)
+
+The Go tests need only Go. The two Node tests need only Node (no `npm install`).
+`test-logic.mjs` also checks that German and English have the same texts, that every text the code asks for
+exists, and that every error code of `model.go` has a text.
+
+What no automatic test covers is everything that needs the real window. That is this list. Go through it
+after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Mark what you did not try.
+
+## By hand
+
+**Start and window**
+- [ ] The window opens at a sensible size; the icon is right in the title bar, taskbar or Dock, and in Explorer / the launcher.
+- [ ] Move and resize the window, quit, start again: it is where you left it. With a second monitor unplugged it comes back on screen.
+- [ ] Start from the command line with a file, with two files, with a folder: tabs and tree are as named.
+
+**Files**
+- [ ] Open (dialog), edit, save, save as, close the tab: the file on disk is right.
+- [ ] A file with a BOM and one with CRLF keep both after saving.
+- [ ] A binary file, a file over 20 MB, a file that is not UTF-8, a folder: each gives a clear message, nothing breaks.
+- [ ] A read-only file: saving says so.
+- [ ] Change an open file in another program, then save here: the dialog asks (overwrite / save as / cancel).
+- [ ] Save into a folder that was deleted meanwhile: a message, the text stays in the tab.
+
+**Tabs, tree, Quick Open**
+- [ ] Ctrl+Tab, Ctrl+PageUp/PageDown, close with the mouse and with Ctrl+W (also with unsaved changes).
+- [ ] Open a folder: expand, open a file, the refresh button, a new file made outside shows after switching back to the window.
+- [ ] Ctrl+P in a big folder (a few thousand files): opens at once, typing is smooth, Enter opens, Esc closes.
+
+**Quit and session**
+- [ ] Close button, Alt+F4 (Windows), Ctrl+Q (Linux), Cmd+Q (macOS) and File > Quit all ask once; with unsaved files the dialog names them.
+- [ ] After a restart: folder, side bar width, tabs and the cursor of each tab are back.
+
+**Menus and keys**
+- [ ] Every menu item does what it says, with the mouse and with Alt+letter, arrows, Enter, Esc (Windows, Linux).
+- [ ] Alt pressed and released alone does nothing odd (WebView2 / GTK).
+- [ ] Edit > Paste (menu) works, not only Ctrl+V. If not, the menu needs the clipboard of Go.
+- [ ] Toggle Line Comment works on a German keyboard; the keys shown in the menus are the ones that work.
+- [ ] Ctrl+= / Ctrl+- / Ctrl+0 change the font size (also with the numpad and on a German keyboard).
+
+**Settings**
+- [ ] Each setting works at once and is still there after a restart: theme, language, font size, tab width, spaces/tab, detect indentation, word wrap, minimap, whitespace.
+- [ ] Theme "like the system" follows the system when you switch it while MonacoFrame runs.
+- [ ] Language: menus, dialogs, status bar and the open Settings window change together.
+- [ ] A damaged `settings.json` (type some nonsense in it): MonacoFrame starts with the defaults.
+
+**Install** (see the README)
+- [ ] The install script: fresh install, update while the program runs (it waits), remove. Start menu / application menu / Launchpad entry has the icon.
+- [ ] Settings are still there after update and after remove.
