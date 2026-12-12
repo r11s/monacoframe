@@ -49,6 +49,7 @@ after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Ma
 - [ ] Theme "like the system" follows the system when you switch it while MonacoFrame runs.
 - [ ] Language: menus, dialogs, status bar and the open settings page change together.
 - [ ] Color schemes (Settings, General): pick a light and a dark one (e.g. morning, desert); with Appearance "like the system" the right one follows the system. Editor, tabs, side bar, status bar, the menus and the dialogs (Quick Open, Help) all take the colors; the text stays readable. "Reset" brings back MonacoFrame's colors.
+- [ ] Syntax colors like Vim (Settings, Editor): with a Vim scheme (e.g. desert) open a C, Python, HTML, Markdown, shell and JSON file and compare with gVim; an unsaved file has Monaco's colors until it is saved with a name (Save As x.py); the switch in the settings turns it off and on; typing in a large file stays fluent; a file of an unknown type keeps Monaco's colors.
 - [ ] The settings page: opens with Ctrl/Cmd+, as a tab, search finds settings (try "tab", "dark"), a changed setting shows a bar and "Reset", Esc / Ctrl/Cmd+W / × / a click on a file tab close it and the editor is back with the cursor in it.
 - [ ] A damaged `settings.json` (type some nonsense in it): MonacoFrame starts with the defaults.
 

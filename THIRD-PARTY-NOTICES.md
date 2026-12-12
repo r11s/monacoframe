@@ -82,6 +82,39 @@ Author and license of each scheme, as the header of its Vim file says:
 
 Where "not named in the file" stands, the header names no license. The headers are quoted in full in `LIZENZEN.md` of vim-semantic.
 
+## Syntax colors like Vim (`frontend/vendor/vim/`)
+
+The setting "Syntax colors like Vim" (an experiment) colors the code with the syntax rules of Vim, as gVim shows it.
+All of it comes from [vim-semantic](https://github.com/r11s/vim-semantic) (the author's own project), made into this
+folder by `tools/build-vim.mjs`:
+
+- `vim.js`: the engine (`faerben.js`) and the detection of the file type (`erkennen.js`, `dateitypen.json`) of
+  vim-semantic, bundled and minified. The detection is derived from `filetype.vim` of Vim.
+- `syntax/*.json`: the rules of the syntax files of Vim 9.2 (`syntax/*.vim`), run through Vim and written down as data.
+- `schemata/*.json`: where a color scheme of Vim gives a group another color.
+
+This is Vim's work, **changed** (turned into data and into a program in another language), and it is under the Vim
+license (`licenses/Vim-license.txt`, unmodified). Contact (section II 2a): <https://github.com/r11s/monacoframe/issues>.
+
+Some of the syntax files of Vim have a license of their own, which then applies to the data made from them. Their texts
+are in `licenses/`:
+
+| Rules for | Origin | License | Text |
+| --- | --- | --- | --- |
+| go | Go, and [vim-go](https://github.com/fatih/vim-go) | BSD-3-Clause | `licenses/Go-BSD-3-Clause.txt`, `licenses/vim-go-BSD-3-Clause.txt` |
+| swift | [swift](https://github.com/swiftlang/swift) | Apache-2.0 (with Runtime Library Exception) | `licenses/swift-Apache-2.0.txt` |
+| nix | [vim-nix](https://github.com/LnL7/vim-nix) | MIT | `licenses/vim-nix-MIT.txt` |
+| nu | [nushell-syntax-vim](https://github.com/elkasztano/nushell-syntax-vim) | MIT | `licenses/nushell-syntax-vim-MIT.txt` |
+| elm | [elm-vim](https://github.com/ElmCast/elm-vim) | BSD-3-Clause | `licenses/elm-vim-BSD-3-Clause.txt` |
+| rust | [rust.vim](https://github.com/rust-lang/rust.vim) | MIT or Apache-2.0 | `licenses/rust.vim-MIT.txt`, `licenses/rust.vim-Apache-2.0.txt` |
+| json | Vim | MIT | in `licenses/vim-semantic-LIZENZEN.md` |
+| jsonc | Vim | MIT (named in the file only) | |
+| dockerfile | Vim | BSD (named in the file only) | |
+
+The headers of all the Vim files that were used, with author and license as they are in the files, are in
+`licenses/vim-semantic-LIZENZEN.md` (from vim-semantic; in German). It also says that it was not checked whether the
+original repositories of further files have licenses of their own that the files do not name.
+
 ## Program icon
 
 The program icon (`icon/`, and `rsrc_windows_amd64.syso` which is built from it) is the author's own work: the
@@ -93,4 +126,4 @@ of that service. No other license is stated for it, so the license of the reposi
 
 esbuild (MIT) bundles Monaco (`npm run build-monaco`). Nothing of it is in the result.
 
-`tools/build-schemes.mjs` makes the color schemes from the themes of vim-semantic (see above); it is run by hand and the result is in the repository.
+`tools/build-schemes.mjs` and `tools/build-vim.mjs` make the color schemes and the Vim coloring from vim-semantic (see above); they are run by hand and the results are in the repository.

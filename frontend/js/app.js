@@ -593,7 +593,7 @@ function applyAppearance(s) {
     if (scheme) root.style.setProperty(variable, scheme.ui[key]);
     else root.style.removeProperty(variable);
   }
-  view.setColors(dark, scheme);
+  view.setColors(dark, scheme, s.vimColoring);
 }
 
 // The texts that are written once (buttons ...). The others, like the tabs and

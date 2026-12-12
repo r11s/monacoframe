@@ -5,7 +5,9 @@
   "description": "Build tools of MonacoFrame. The program itself needs no npm.",
   "scripts": {
     "build-monaco": "node tools/build-monaco.mjs",
-    "test": "node tools/test-fuzzy.mjs && node tools/test-logic.mjs"
+    "test": "node tools/test-fuzzy.mjs && node tools/test-logic.mjs && node tools/test-vim.mjs",
+    "build-schemes": "node tools/build-schemes.mjs",
+    "build-vim": "node tools/build-vim.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.0",

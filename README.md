@@ -111,6 +111,19 @@ dark), a color scheme for each of light and dark, language (automatic, German, E
 minimap, show whitespace. The 34 color schemes of Vim are there to choose from ("MonacoFrame" is the standard); they make the editor, the tabs, the side bar and the dialogs look like Vim's schemes, see `THIRD-PARTY-NOTICES.md` (made by `node tools/build-schemes.mjs <vim-semantic>/themes`). A wrong or missing value is replaced by the default, so the file can be edited by hand.
 The language applies to MonacoFrame; the built-in menus and the find box of Monaco stay English.
 
+## Syntax colors like Vim (experiment)
+
+With a color scheme of Vim chosen, the code is colored with the syntax rules of Vim itself, so it looks as it does in gVim
+(Vim does not have to be installed). This is the engine of [vim-semantic](https://github.com/r11s/vim-semantic): it gives
+every piece of text the group Vim would give it (Comment, Constant, Statement ...), and Monaco shows these as "semantic
+tokens" in the colors of the scheme. It works for the 87 languages and formats that vim-semantic knows; the file type
+is detected as in Vim (by its name and content, so a file that is not saved yet has no Vim colors). Any other file keeps the
+colors of Monaco, which also happens when the setting "Syntax colors like Vim" (Editor) is off.
+The data (6 MB) is in `frontend/vendor/vim/`, made by `node tools/build-vim.mjs <vim-semantic>`; a file type is loaded
+when it is first needed. Limits: the whole text is colored again after a change (0.4 s for 15000 lines of C), texts of more than
+50000 lines keep Monaco's colors, and brackets are not colored by depth while the Vim coloring is on.
+
+
 ## Icon
 
 The icon is in `icon/monacoframe.png` (macOS Dock, compiled in by `icon_darwin.go`) and `icon/monacoframe.ico`
@@ -123,6 +136,6 @@ rsrc_windows_amd64.syso` (or `windres`, see `icon/monacoframe.rc`).
 Only UTF-8 files up to 20 MB. A file with mixed line endings gets one kind (Monaco's choice)
 when saved. The tree cannot create, rename or delete.
 
-MonacoFrame is MIT licensed (`LICENSE`), except the color schemes (`frontend/js/schemes.js`): they come from Vim and are
-under the Vim license (`licenses/Vim-license.txt`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
+MonacoFrame is MIT licensed (`LICENSE`), except the color schemes (`frontend/js/schemes.js`) and the Vim coloring
+(`frontend/vendor/vim/`): they come from Vim and are under the Vim license (`licenses/Vim-license.txt`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
 All third-party components and their licenses are listed in `THIRD-PARTY-NOTICES.md` (texts in `licenses/`).

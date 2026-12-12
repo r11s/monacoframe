@@ -5,6 +5,7 @@
 // position were when it was left, and the version that is on the disk.
 
 import monaco from "../vendor/monaco/monaco.js";
+import * as vimcolor from "./vimcolor.js";
 
 // Monaco runs its heavy work (finding lines, folding ...) in a worker. It is
 // one file, built by tools/build-monaco.mjs, and loaded from the program.
@@ -42,9 +43,11 @@ function indent(model) {
 // settings: see settings.js; dark: use the dark colors.
 export function start(element, listeners, settings, dark) {
   indentation = { tabSize: settings.tabSize, insertSpaces: settings.insertSpaces, detectIndentation: settings.detectIndentation };
+  vimcolor.init(monaco);
   editor = monaco.editor.create(element, {
     model: null,
     theme: dark ? "vs-dark" : "vs",
+    "semanticHighlighting.enabled": true, // the coloring of vimcolor.js
     automaticLayout: true,   // follows the size of the window
     scrollBeyondLastLine: false,
     bracketPairColorization: { enabled: true },
@@ -63,10 +66,26 @@ export function applySettings(settings) {
   for (const model of monaco.editor.getModels()) indent(model);
 }
 
+// The colors of Vim's groups as rules for the tokens of vimcolor.js.
+function semanticRules(scheme) {
+  return Object.entries(scheme.editor.semantic).map(([group, value]) => {
+    const [color, flags = ""] = value.split(" ");
+    const fontStyle = [flags.includes("b") && "bold", flags.includes("i") && "italic", flags.includes("u") && "underline"].filter(Boolean).join(" ");
+    return { token: "vim_" + group, foreground: color, fontStyle };
+  });
+}
+
 // The colors of the editor: dark or light, or a color scheme (schemes.js; undefined for
 // the standard colors). A scheme is told to Monaco when it is first used.
 const defined = new Set();
-export function setColors(dark, scheme) {
+// vim: color with the rules of Vim as well (vimcolor.js), for a scheme of Vim.
+export function setColors(dark, scheme, vim = true) {
+  const byVim = !!scheme && vim;
+  vimcolor.setScheme(byVim ? scheme : null);
+  // Vim does not color brackets by depth, and Monaco's colors would cover the colors of Vim.
+  bracketColors = !byVim;
+  editor.updateOptions({ bracketPairColorization: { enabled: bracketColors }, guides: { bracketPairs: bracketColors } });
+  for (const model of monaco.editor.getModels()) bracketsOf(model);
   if (!scheme) {
     monaco.editor.setTheme(dark ? "vs-dark" : "vs");
     return;
@@ -77,7 +96,7 @@ export function setColors(dark, scheme) {
     monaco.editor.defineTheme(name, {
       base: scheme.type === "dark" ? "vs-dark" : "vs",
       inherit: false,
-      rules: scheme.editor.rules,
+      rules: [...scheme.editor.rules, ...semanticRules(scheme)],
       colors: scheme.editor.colors,
     });
   }
@@ -88,9 +107,15 @@ export function setColors(dark, scheme) {
 
 // createBuffer makes a buffer. The language comes from the file name. The
 // buffer is not shown yet (see activate).
+// The colors of the brackets by depth: the editor option does not reach the texts that are open
+// (the options of a text are its own), so each text is told.
+let bracketColors = true;
+const bracketsOf = model => model.updateOptions({ bracketColorizationOptions: { enabled: bracketColors, independentColorPoolPerBracketType: false } });
+
 export function createBuffer(text, path) {
   const uri = path ? monaco.Uri.file(path) : undefined;
   const model = monaco.editor.createModel(text, undefined, uri);
+  bracketsOf(model);
   indent(model);
   return { model, state: null, saved: model.getAlternativeVersionId() };
 }
