@@ -78,6 +78,7 @@ func main() {
 		})
 	}
 	files.attach(app, win, memory)
+	setAppMenu(app) // the menu bar of macOS; nothing on other systems
 
 	if err := app.Run(); err != nil {
 		panic(err)

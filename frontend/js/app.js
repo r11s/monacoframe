@@ -619,6 +619,7 @@ async function main() {
   window.addEventListener("focus", () => tree.reload());
   // Closing the window, Cmd+Q: Go keeps the program open and asks us first.
   backend.onClosing(quitProgram);
+  backend.onAbout(async () => help.showAbout(await backend.version()));
 
   // The last session first, then what the command line says on top of it.
   await restore(await backend.loadSession());

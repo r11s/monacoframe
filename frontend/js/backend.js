@@ -46,6 +46,8 @@ export const version = () => Call.ByName(files + "Version");
 //
 // The window wants to close: the user interface decides (unsaved changes).
 export const onClosing = fn => Events.On("app:closing", () => fn());
+// "About MonacoFrame" in the menu bar of macOS (appmenu_darwin.go): the user interface shows its own dialog.
+export const onAbout = fn => Events.On("app:about", () => fn());
 // The program ends (and with it the window). Go does not ask again.
 export const closeNow = () => Call.ByName(files + "Quit");
 // The title of the window (the page title alone does not change it).
