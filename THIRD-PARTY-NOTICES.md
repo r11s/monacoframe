@@ -88,8 +88,8 @@ The setting "Syntax colors like Vim" (an experiment) colors the code with the sy
 All of it comes from [vim-semantic](https://github.com/r11s/vim-semantic) (the author's own project), made into this
 folder by `tools/build-vim.mjs`:
 
-- `vim.js`: the engine (`faerben.js`) and the detection of the file type (`erkennen.js`, `dateitypen.json`) of
-  vim-semantic, bundled and minified. The detection is derived from `filetype.vim` of Vim.
+- `vim.js` and `worker.js`: the engine (`faerben.js`) and the detection of the file type (`erkennen.js`, `dateitypen.json`) of
+  vim-semantic, bundled and minified (`worker.js` is the same engine as a Web Worker). The detection is derived from `filetype.vim` of Vim.
 - `syntax/*.json`: the rules of the syntax files of Vim 9.2 (`syntax/*.vim`), run through Vim and written down as data.
 - `schemata/*.json`: where a color scheme of Vim gives a group another color.
 

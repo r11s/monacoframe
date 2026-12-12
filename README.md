@@ -120,8 +120,11 @@ tokens" in the colors of the scheme. It works for the 87 languages and formats t
 is detected as in Vim (by its name and content, so a file that is not saved yet has no Vim colors). Any other file keeps the
 colors of Monaco, which also happens when the setting "Syntax colors like Vim" (Editor) is off.
 The data (6 MB) is in `frontend/vendor/vim/`, made by `node tools/build-vim.mjs <vim-semantic>`; a file type is loaded
-when it is first needed. Limits: the whole text is colored again after a change (0.4 s for 15000 lines of C), texts of more than
-50000 lines keep Monaco's colors, and brackets are not colored by depth while the Vim coloring is on.
+when it is first needed. Vim's rules read a text from the top (what a line is depends on the lines before it), so only the
+part up to the end of the screen plus three pages is colored, and it grows as you scroll down. The engine runs in a Web
+Worker (`frontend/vendor/vim/worker.js`), so typing is not held up; where there is none, the page does the work itself.
+Limits: a change near the end of a large file colors the whole text before it again (0.4 s for 15000 lines of C, in the
+worker), texts of more than 100000 lines keep Monaco's colors, and brackets are not colored by depth while the Vim coloring is on.
 
 
 ## Icon

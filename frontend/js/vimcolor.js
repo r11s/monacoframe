@@ -9,6 +9,13 @@
 //
 // Without a scheme of Vim (the standard colors) or for a file with no rules in Vim, nothing
 // is done and Monaco colors as usual.
+//
+// Large files: Vim's rules go through the text from the top, and what a line is depends on the
+// lines before it (a comment or a string over several lines). So the text is colored from the
+// top as far as the screen needs it, and a bit more (the part before a line never depends on
+// the lines after it). Scrolling down colors a longer part, always twice as long as before,
+// so that the work stays small. The engine runs in a Web Worker (vendor/vim/worker.js), so
+// that typing is never held up; where there is none, the page does it itself.
 
 import * as vim from "../vendor/vim/vim.js";
 
@@ -31,37 +38,23 @@ const languages = {
   latex: "tex", tex: "plaintex", bibtex: "bib", toml: "toml",
 };
 
-// Longer texts keep Monaco's colors: the whole text is colored again after a change (about 0.4 s for
-// 15000 lines of C).
-const MAX_LINES = 50000;
+// Longer texts keep Monaco's colors.
+const MAX_LINES = 100000;
+// Besides the screen, PAGES pages above and below are given to Monaco (a page is as long as the
+// screen), so that scrolling a bit needs no new work.
+const PAGES = 3;
+// A part is colored a bit longer than that: the end of a colored part may be wrong where a rule
+// looks ahead. The first part is at least FIRST lines long, then it doubles.
+const MARGIN = 50;
+const FIRST = 1000;
 
 let monaco = null;
-let requests = 0;             // how often Monaco asked (for tests)
-let current = null;            // { scheme, background, colored: Set of group names } or null
-const engines = new Map();     // file type -> Promise of the engine (null: none)
+let requests = 0;              // how often Monaco asked (for tests)
+let jobs = 0;                  // how many texts were colored (for tests)
+let lastCovered = 0;           // how many lines the last one had (for tests)
+let current = null;            // { scheme, background, colored: [names of groups] } or null
 
-const legend = [...vim.types];
-if (!legend.includes("vim_Normal")) legend.push("vim_Normal");
-const index = new Map(legend.map((type, i) => [type, i]));
-const NORMAL = index.get("vim_Normal");
-
-// The engine for a file type: loads its rules the first time.
-function engineFor(type) {
-  if (!engines.has(type)) {
-    engines.set(type, (async () => {
-      const get = async dir => {
-        const response = await fetch(new URL(`${dir}/${type}.json`, base));
-        return response.ok ? response.json() : null;
-      };
-      const data = await get("syntax");
-      if (!data) return null;
-      const schemata = await get("schemata");
-      if (schemata) data.schemata = schemata;
-      return vim.highlighter(data);
-    })().catch(() => null));
-  }
-  return engines.get(type);
-}
+const legend = vim.legend;
 
 // Which rules for this text? Vim's detection for a saved file, the language otherwise.
 function typeOf(model, text) {
@@ -70,64 +63,112 @@ function typeOf(model, text) {
   return found || (file ? null : languages[model.getLanguageId()] || null);
 }
 
-// The tokens of the engine as a list [line, start, length, type]. Groups with no color of
-// their own and the text between the tokens are "Normal", so that nothing of Monarch shows
-// through.
-function listOf(text, tokens) {
-  const lines = text.split("\n");
-  const list = [];
-  let at = 0;
-  for (let line = 0; line < lines.length; line++) {
-    let pos = 0;
-    const length = lines[line].length;
-    for (; at < tokens.length && tokens[at].line === line; at++) {
-      const token = tokens[at];
-      if (token.start < pos) continue; // never happens; a safety
-      if (token.start > pos && /\S/.test(lines[line].slice(pos, token.start))) list.push([line, pos, token.start - pos, NORMAL]);
-      const colored = current.colored.has(token.type.slice(4)) && index.has(token.type);
-      list.push([line, token.start, token.length, colored ? index.get(token.type) : NORMAL]);
-      pos = token.start + token.length;
-    }
-    if (pos < length && /\S/.test(lines[line].slice(pos))) list.push([line, pos, length - pos, NORMAL]);
+// Where the engine runs: a Web Worker; if there is none or it fails, the page itself.
+const local = vim.makeColorer(base);
+let worker = null;
+let failed = typeof Worker === "undefined";
+let counter = 0;
+const waiting = new Map();     // id -> { resolve, reject } of the jobs in the worker
+
+function workerFor() {
+  if (worker || failed) return worker;
+  try {
+    worker = new Worker(new URL("worker.js", base));
+    worker.onmessage = ({ data }) => {
+      const job = waiting.get(data.id);
+      if (!job) return;
+      waiting.delete(data.id);
+      if (data.error) job.reject(new Error(data.error)); else job.resolve(data.list);
+    };
+    worker.onerror = () => giveUp(); // could not start or crashed
+  } catch {
+    giveUp();
   }
-  return list;
+  return worker;
+}
+
+// The worker does not work: the jobs it had are done again by the page, the next ones too.
+function giveUp() {
+  failed = true;
+  if (worker) worker.terminate();
+  worker = null;
+  for (const job of waiting.values()) job.reject(new Error("worker"));
+  waiting.clear();
+}
+
+// The list of tokens (see vim-colorer.js) of a text.
+async function colorize(text, type, scheme) {
+  jobs++;
+  const args = [text, type, scheme.scheme, scheme.background, scheme.colored];
+  const w = workerFor();
+  if (w) {
+    try {
+      return await new Promise((resolve, reject) => {
+        const id = ++counter;
+        waiting.set(id, { resolve, reject });
+        w.postMessage({ id, text, type, scheme: args[2], background: args[3], colored: args[4] });
+      });
+    } catch { /* the page does it */ }
+  }
+  return local.list(...args);
 }
 
 // The tokens of the lines first to last (counted from 0) as Monaco wants them: numbers, five for
 // each token, the line and the start relative to the token before (the first: to the start of
-// the text).
+// the text). The list has four numbers for each token: line, start, length, type.
 function encode(list, first, last) {
   const data = [];
   let previousLine = 0;
   let previousStart = 0;
-  for (const [line, start, length, type] of list) {
+  for (let i = 0; i < list.length; i += 4) {
+    const line = list[i];
     if (line < first) continue;
     if (line > last) break;
-    data.push(line - previousLine, line === previousLine ? start - previousStart : start, length, type, 0);
+    const start = list[i + 1];
+    data.push(line - previousLine, line === previousLine ? start - previousStart : start, list[i + 2], list[i + 3], 0);
     previousLine = line;
     previousStart = start;
   }
   return new Uint32Array(data);
 }
 
-// The tokens of a text are made once for each version of it, whatever part of it Monaco asks for.
-const cache = new WeakMap(); // model -> { version, scheme, list }
+// What is colored of a text: { version, scheme, type, list, covered (the first lines, counted), colors }.
+// One job at a time; a job that is not needed any more when its turn comes is not done.
+const cache = new WeakMap(); // model -> the above
+let queue = Promise.resolve();
 
-async function tokensOf(model, token) {
+// Make sure the lines up to `last` (counted from 0) and `extra` more are colored; gives the above, or null.
+function tokensOf(model, last, extra, token) {
+  const job = queue.then(() => work(model, last, extra, token)).catch(() => null);
+  queue = job;
+  return job;
+}
+
+async function work(model, last, extra, token) {
   const scheme = current;
   if (!scheme) return null;
-  const seen = cache.get(model);
-  if (seen && seen.version === model.getVersionId() && seen.scheme === scheme) return seen.list;
-  if (model.getLineCount() > MAX_LINES) return null;
-  const text = model.getValue(1 /* LF */);
-  const type = typeOf(model, text);
-  if (!type) return null;
-  const engine = await engineFor(type);
-  if (!engine || token.isCancellationRequested || scheme !== current) return null;
+  const count = model.getLineCount();
+  if (count > MAX_LINES) return null;
   const version = model.getVersionId();
-  const list = listOf(text, engine.highlight(text, { scheme: scheme.scheme, background: scheme.background }));
-  cache.set(model, { version, scheme, list });
-  return list;
+  const need = Math.min(count, last + 1 + extra + MARGIN);
+  let seen = cache.get(model);
+  if (seen && seen.version === version && seen.scheme === scheme && seen.covered >= need) return seen;
+  if (token.isCancellationRequested) return null;
+  // The type of file is decided once for a version of the text (it can depend on its content).
+  const known = seen && seen.version === version && seen.scheme === scheme;
+  const type = known ? seen.type : typeOf(model, model.getValue(1 /* LF */));
+  if (!type) return null;
+  // How much: twice the part before, at least what is needed.
+  let want = FIRST;
+  while (want < need) want *= 2;
+  want = Math.min(count, want);
+  const part = model.getValueInRange({ startLineNumber: 1, startColumn: 1, endLineNumber: want, endColumn: model.getLineMaxColumn(want) }, 1 /* LF */);
+  const list = await colorize(part, type, scheme);
+  if (!list || scheme !== current || version !== model.getVersionId()) return null;
+  seen = { version, scheme, type, list, covered: want };
+  lastCovered = want;
+  cache.set(model, seen);
+  return seen;
 }
 
 // Monaco asks for the part that is on the screen (Monaco has no "whole document" asking here, see init).
@@ -135,16 +176,19 @@ const provider = {
   getLegend: () => ({ tokenTypes: legend, tokenModifiers: [] }),
   async provideDocumentRangeSemanticTokens(model, range, token) {
     requests++;
-    const list = await tokensOf(model, token);
-    if (!list) return null;
-    return { data: encode(list, range.startLineNumber - 1, range.endLineNumber - 1) };
+    const first = range.startLineNumber - 1;
+    const last = range.endLineNumber - 1;
+    const extra = PAGES * (last - first + 1);
+    const seen = await tokensOf(model, last, extra, token);
+    if (!seen || token.isCancellationRequested) return null;
+    return { data: encode(seen.list, Math.max(0, first - extra), last + extra) };
   },
 };
 
 // For tests: the data for the whole text of a model.
 export const compute = async model => {
-  const list = await tokensOf(model, { isCancellationRequested: false });
-  return list && { data: encode(list, 0, model.getLineCount()) };
+  const seen = await tokensOf(model, model.getLineCount(), 0, { isCancellationRequested: false });
+  return seen && { data: encode(seen.list, 0, model.getLineCount()) };
 };
 
 // init: once, with the Monaco of view.js.
@@ -158,7 +202,7 @@ export function init(instance) {
 // setScheme: the scheme of schemes.js to color for, or null for none. Monaco asks again when
 // the theme is set (view.js).
 export function setScheme(scheme) {
-  const next = scheme ? { scheme: scheme.name, background: scheme.type, colored: new Set(Object.keys(scheme.editor.semantic)) } : null;
+  const next = scheme ? { scheme: scheme.name, background: scheme.type, colored: Object.keys(scheme.editor.semantic) } : null;
   // The same scheme again (any other setting changed): keep it, so that what is made stays valid.
   if (next && current && next.scheme === current.scheme && next.background === current.background) return;
   current = next;
@@ -167,3 +211,6 @@ export function setScheme(scheme) {
 export const available = () => monaco !== null;
 
 export const asked = () => requests;
+
+// For tests: how many texts were colored, how many lines the last one had, and whether the worker is used.
+export const stats = () => ({ jobs, covered: lastCovered, worker: worker !== null, failed });

@@ -58,9 +58,9 @@ for (const token of colorize("python", sample)) {
 }
 
 // The legend has every group that a scheme colors, and the engine only gives groups with a name that starts with vim_.
-ok(vim.types.length > 100 && vim.types.includes("vim_Normal") && vim.types.includes("vim_Comment"), "the groups of Vim");
+ok(vim.legend.length > 100 && vim.legend.includes("vim_Normal") && vim.legend.includes("vim_Comment"), "the groups of Vim");
 for (const scheme of schemes) {
-  for (const group of Object.keys(scheme.editor.semantic)) ok(vim.types.includes("vim_" + group) || group === "Normal", `${scheme.id}: ${group} is a group of Vim`);
+  for (const group of Object.keys(scheme.editor.semantic)) ok(vim.legend.includes("vim_" + group) || group === "Normal", `${scheme.id}: ${group} is a group of Vim`);
   ok("Comment" in scheme.editor.semantic && "Statement" in scheme.editor.semantic && "Constant" in scheme.editor.semantic, `${scheme.id}: the main groups have colors`);
   ok(/^[0-9a-f]{6}( [biu]+)?$/.test(scheme.editor.semantic.Normal), `${scheme.id}: Normal`);
 }
@@ -69,6 +69,38 @@ for (const scheme of schemes) {
 for (const scheme of schemes) {
   const tokens = colorize("python", "# c\nx = 'a'\n", scheme.name, scheme.type);
   ok(tokens.length >= 2 && tokens.every(token => token.type.startsWith("vim_")), `${scheme.id}: the engine works`);
+}
+
+// The colorer (what the worker does): the list of numbers, four for each token, from the rules by file.
+const colorer = vim.makeColorer(pathToFileURL(vendor + path.sep), async url => {
+  try { return JSON.parse(readFileSync(new URL(url), "utf8")); } catch { return null; }
+});
+const colored = Object.keys(schemes.find(s => s.id === "desert").editor.semantic);
+{
+  const list = await colorer.list("# hi\nimport os\n\nx = 'a'\n", "python", "desert", "dark", colored);
+  ok(list instanceof Uint32Array && list.length % 4 === 0 && list.length >= 12, "a list of four numbers for each token");
+  eq([list[0], list[1], list[2]], [0, 0, 4], "the comment is the first token");
+  eq(vim.legend[list[3]], "vim_Comment", "the type is a number of the legend");
+  eq(await colorer.list("x", "no-such-type", "desert", "dark", colored), null, "no rules: null");
+}
+
+// A part of a text from the top is colored as the whole text is, except for its last lines.
+// (This is why vimcolor.js colors only as far as the screen needs.)
+const parts = {
+  python: ["def f(a):\n    \"\"\"A string\n    over lines.\"\"\"\n    return a  # c\n\n", 5],
+  c: ["/* a comment\n   over lines */\nint f(int a) {\n  return a; // c\n}\n\n#define X 1\n", 7],
+  sh: ["cat <<EOF\ntext $HOME\nEOF\nif [ -f x ]; then\n  echo \"a\n b\"\nfi\n", 7],
+};
+for (const [type, [unit, size]] of Object.entries(parts)) {
+  const text = unit.repeat(200);
+  const lines = text.split("\n");
+  const whole = await colorer.list(text, type, "desert", "dark", colored);
+  for (const cut of [37, 400, 801]) {
+    const part = await colorer.list(lines.slice(0, cut).join("\n"), type, "desert", "dark", colored);
+    const of = list => { const out = []; for (let i = 0; i < list.length; i += 4) if (list[i] < cut - 5) out.push(list.slice(i, i + 4).join(",")); return out; };
+    eq(of(part), of(whole), `${type}: the first ${cut - 5} lines of a part are those of the whole text`);
+    ok(of(whole).length > 50, `${type}: there is something to compare`);
+  }
 }
 
 console.log(`vim: ok (${checks} checks)`);
