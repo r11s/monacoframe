@@ -1,14 +1,17 @@
 // app.js: the controller of the user interface. It connects the editor (view.js)
 // with the files (backend.js, that is Go), the tab bar and the keys.
 //
-// A tab is { path, name, bom, buffer }. path is "" while the file has no name.
+// A tab is { path, name, bom, stamp, buffer }. stamp tells which content the file had
+// when it was read or written last (Go checks it on saving). path is "" while the file has no name.
 // There is always at least one tab.
 
 import * as backend from "./backend.js";
 import * as view from "./view.js";
 import * as tree from "./tree.js";
 import { ask } from "./dialog.js";
-import { t } from "./i18n.js";
+import * as settings from "./settings.js";
+import * as quick from "./quickopen.js";
+import { t, setLanguage } from "./i18n.js";
 
 const $ = id => document.getElementById(id);
 const isWindows = /Windows/i.test(navigator.userAgent);
@@ -67,6 +70,7 @@ function refresh() {
 
 function showPosition({ line, column }) {
   $("position").textContent = `${t("line")} ${line}, ${t("column")} ${column}`;
+  remember(CURSOR_DELAY); // the cursor moves all the time: save it calmly
 }
 
 function showError(code, detail, name) {
@@ -84,11 +88,12 @@ function show(tab) {
   tree.setActive(tab.path);
   refresh();
   showPosition(view.position());
+  remember();
 }
 
 // addTab opens a text in a new tab and shows it.
-function addTab({ path, name, text, bom }) {
-  const tab = { path, name, bom, buffer: view.createBuffer(text, path) };
+function addTab({ path, name, text, bom, stamp = "" }) {
+  const tab = { path, name, bom, stamp, buffer: view.createBuffer(text, path) };
   tabs.push(tab);
   show(tab);
   return tab;
@@ -133,6 +138,7 @@ function discard(tab) {
     renderTabs();
   }
   view.dispose(tab.buffer);
+  remember();
 }
 
 // Asks about unsaved changes of a tab. true: go on, false: the user cancelled.
@@ -177,12 +183,25 @@ async function open() {
 // true: saved, false: not saved (error or cancelled).
 async function save(tab = active) {
   if (!tab.path) return saveAs(tab);
-  const result = await backend.save(tab.path, view.text(tab.buffer), tab.bom);
+  let result = await backend.save(tab.path, view.text(tab.buffer), tab.bom, tab.stamp);
+  if (result.err === "changed") {
+    // Someone else changed the file since it was read here.
+    if (tab !== active) show(tab);
+    const choice = await ask(t("changedAsk", label(tab)), [
+      { id: "overwrite", label: t("overwrite") },
+      { id: "saveas", label: t("saveAsDots") },
+      { id: "cancel", label: t("cancel") },
+    ]);
+    if (choice === "cancel") return false;
+    if (choice === "saveas") return saveAs(tab);
+    result = await backend.save(tab.path, view.text(tab.buffer), tab.bom, ""); // no check
+  }
   if (result.err) {
     showError(result.err, result.detail, tab.name);
     return false;
   }
   clearError();
+  tab.stamp = result.stamp;
   view.markSaved(tab.buffer);
   refresh();
   return true;
@@ -200,12 +219,57 @@ async function saveAs(tab = active) {
   const other = tabs.find(x => x !== tab && x.path && samePath(x.path, result.path));
   tab.path = result.path;
   tab.name = result.name;
+  tab.stamp = result.stamp;
   view.rename(tab.buffer, result.path);
   view.markSaved(tab.buffer);
   if (other) discard(other);
   tree.setActive(active.path);
   refresh();
+  remember();
   return true;
+}
+
+// --- Quitting ---
+
+let quitting = false;
+
+// quitProgram is called when the window is closed or the program is quit (on
+// every system). It always asks once, in one dialog that names the files with
+// unsaved changes, if there are any.
+async function quitProgram() {
+  if (quitting || $("ask").open) return; // already asking
+  quitting = true;
+  try {
+    const before = active;
+    const changed = tabs.filter(tab => view.isDirty(tab.buffer));
+    let choice;
+    if (changed.length === 0) {
+      choice = await ask(t("quitAsk"), [
+        { id: "no", label: t("quit") },
+        { id: "cancel", label: t("cancel") },
+      ]);
+    } else {
+      const shown = changed.slice(0, 8).map(tab => "• " + label(tab));
+      if (changed.length > shown.length) shown.push(t("moreFiles", changed.length - shown.length));
+      choice = await ask(t("unsavedAsk", shown.join("\n")), [
+        { id: "yes", label: t("saveAll") },
+        { id: "no", label: t("no") },
+        { id: "cancel", label: t("cancel") },
+      ]);
+    }
+    if (choice === "cancel") return;
+    if (choice === "yes") {
+      for (const tab of changed) {
+        show(tab); // so the user sees which one it is (a file without a name asks for one)
+        if (!(await save(tab))) return;
+      }
+    }
+    if (before && tabs.includes(before)) show(before); // the tab that was shown
+    await saveNow();
+    await backend.closeNow();
+  } finally {
+    quitting = false;
+  }
 }
 
 // --- Folder and side bar ---
@@ -217,6 +281,8 @@ async function showFolder({ path, name }) {
   $("side-title").textContent = name;
   $("refresh").hidden = false;
   tree.setActive(active ? active.path : "");
+  folderPath = path;
+  remember();
 }
 
 async function openFolder() {
@@ -232,12 +298,41 @@ async function openFolder() {
   await showFolder(result);
 }
 
+// quickOpen (Ctrl+P): search a file of the folder by a few letters of its name.
+// Without a folder it first asks for one.
+async function quickOpen() {
+  if (!folderPath) {
+    await openFolder();
+    if (!folderPath) return;
+  }
+  const root = folderPath;
+  const sep = isWindows ? "\\" : "/";
+  const prefix = root.replace(/[\\/]+$/, "") + sep;
+  const inside = path => path && (isWindows ? path.toLowerCase().startsWith(prefix.toLowerCase()) : path.startsWith(prefix));
+  // The files of the open tabs come first, the newest tab first.
+  const recent = tabs.map(tab => tab.path).filter(inside).reverse()
+    .map(path => path.slice(prefix.length).replaceAll("\\", "/"));
+  quick.open({
+    files: backend.listFiles(root),
+    recent,
+    choose: async relative => openResult(await backend.readFile(prefix + (isWindows ? relative.replaceAll("/", "\\") : relative))),
+  });
+}
+
 function toggleSide() {
   const hide = !$("side").hidden;
   $("side").hidden = hide;
   $("splitter").hidden = hide;
   if (!hide) $("tree").focus();
   else view.focus();
+  remember();
+}
+
+// sideWidth sets the width of the side bar.
+let currentSideWidth = 260;
+function sideWidth(width) {
+  currentSideWidth = Math.round(width);
+  document.documentElement.style.setProperty("--side-w", width + "px");
 }
 
 // The splitter between side bar and editor: drag to change the width.
@@ -250,13 +345,95 @@ function setupSplitter() {
   splitter.addEventListener("pointermove", event => {
     if (!splitter.hasPointerCapture(event.pointerId)) return;
     const width = Math.max(140, Math.min(window.innerWidth - 200, event.clientX));
-    document.documentElement.style.setProperty("--side-w", width + "px");
+    sideWidth(width);
   });
   splitter.addEventListener("pointerup", event => {
     splitter.releasePointerCapture(event.pointerId);
     splitter.classList.remove("drag");
+    remember();
   });
 }
+
+// --- Session ---
+//
+// What is remembered between two runs: the folder of the tree, the side bar and
+// the tabs that have a file, with their cursors. Go keeps it as it is (JSON)
+// and puts the place of the window with it. Texts that were not saved are not
+// remembered: the program asks about them when it is closed.
+
+let folderPath = "";
+let restoring = true; // nothing is saved while the last session is built again
+let saveTimer = 0;
+let saveDue = 0;      // when the planned save is due (ms, Date.now)
+let lastSaved = "";   // the text that was saved last
+
+// How long after a change the session is saved. Tabs, folder and side bar are
+// rare changes; the cursor moves all the time, so it may wait longer.
+const SAVE_DELAY = 1000;
+const CURSOR_DELAY = 5000;
+
+function sessionState() {
+  return {
+    version: 1,
+    folder: folderPath,
+    side: { visible: !$("side").hidden, width: currentSideWidth },
+    tabs: tabs.filter(tab => tab.path).map(tab => ({ path: tab.path, ...view.cursorOf(tab.buffer) })),
+    active: active && active.path ? active.path : "",
+  };
+}
+
+// remember plans a save. Many changes in a row make one write: the one that
+// is due first stays, a later one does not push it back.
+function remember(delay = SAVE_DELAY) {
+  if (restoring) return;
+  const due = Date.now() + delay;
+  if (saveTimer && due >= saveDue) return;
+  clearTimeout(saveTimer);
+  saveDue = due;
+  saveTimer = setTimeout(saveNow, delay);
+}
+
+// saveNow writes the session, unless it is the same as the last one.
+function saveNow() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  if (restoring) return Promise.resolve();
+  const json = JSON.stringify(sessionState());
+  if (json === lastSaved) return Promise.resolve();
+  lastSaved = json;
+  return backend.saveSession(json);
+}
+
+// restore builds the last session again. Files and folders that are gone are
+// left out without a message.
+async function restore(json) {
+  let saved = null;
+  try { saved = json ? JSON.parse(json) : null; } catch { /* damaged: start empty */ }
+  if (!saved || typeof saved !== "object") return;
+
+  if (saved.side && saved.side.visible === false) {
+    $("side").hidden = true;
+    $("splitter").hidden = true;
+  }
+  if (saved.side && saved.side.width >= 140) sideWidth(Math.min(saved.side.width, window.innerWidth - 200));
+
+  if (typeof saved.folder === "string" && saved.folder) {
+    const listing = await backend.listDir(saved.folder);
+    if (!listing.err) await showFolder({ path: saved.folder, name: folderName(saved.folder) });
+  }
+  for (const item of Array.isArray(saved.tabs) ? saved.tabs : []) {
+    if (!item || typeof item.path !== "string") continue;
+    const result = await backend.readFile(item.path);
+    if (result.err || !openResult(result)) continue;
+    view.setCursor({ line: item.line, column: item.column });
+  }
+  const wanted = tabs.find(tab => tab.path && saved.active && samePath(tab.path, saved.active));
+  if (wanted) show(wanted);
+  clearError();
+}
+
+// The last part of a path, for the title of the side bar.
+const folderName = path => path.split(/[\\/]/).filter(Boolean).pop() || path;
 
 // --- Keys ---
 // Cmd on macOS, Ctrl elsewhere. Monaco handles all keys of editing itself.
@@ -269,6 +446,8 @@ document.addEventListener("keydown", event => {
     w: () => closeTab(active),
     s: () => (event.shiftKey ? saveAs() : save()),
     b: toggleSide,
+    p: quickOpen,
+    ",": settings.open,
     tab: () => step(event.shiftKey ? -1 : 1),
     pagedown: () => step(1),
     pageup: () => step(-1),
@@ -280,7 +459,22 @@ document.addEventListener("keydown", event => {
 }, true);
 
 // --- Start ---
-async function main() {
+// --- Settings ---
+
+const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+let settingsTimer = 0;
+
+// Dark colors? The setting, or the system if the setting says so.
+const wantsDark = s => s.theme === "dark" || (s.theme === "system" && darkQuery.matches);
+
+function applyAppearance(s) {
+  document.documentElement.dataset.theme = wantsDark(s) ? "dark" : "light";
+  view.setDark(wantsDark(s));
+}
+
+// The texts that are written once (buttons ...). The others, like the tabs and
+// the status line, are made again from t() when they are drawn.
+function applyTexts() {
   $("new").textContent = t("new");
   $("open").textContent = t("open");
   $("folder").textContent = t("openFolder");
@@ -289,6 +483,34 @@ async function main() {
   $("refresh").title = t("refresh");
   $("save").textContent = t("save");
   $("saveas").textContent = t("saveAs");
+  $("settings-open").textContent = t("settings");
+  $("settings-open").title = t("settings") + " (Ctrl+,)";
+  if (active) {
+    refresh();
+    showPosition(view.position());
+  }
+}
+
+// A setting was changed in the dialog: use it at once and keep it.
+let shownLanguage = "";
+function settingsChanged(s) {
+  setLanguage(s.language);
+  applyTexts();
+  if (s.language !== shownLanguage) {
+    shownLanguage = s.language;
+    settings.retranslate();
+  }
+  applyAppearance(s);
+  view.applySettings(s);
+  clearTimeout(settingsTimer);
+  settingsTimer = setTimeout(() => backend.saveSettings(JSON.stringify(settings.get())), 500);
+}
+
+// --- Start ---
+async function main() {
+  settings.load(await backend.loadSettings());
+  setLanguage(settings.get().language);
+  applyTexts();
   $("new").addEventListener("click", newTab);
   $("open").addEventListener("click", open);
   $("folder").addEventListener("click", openFolder);
@@ -296,8 +518,17 @@ async function main() {
   $("refresh").addEventListener("click", () => tree.reload());
   $("save").addEventListener("click", () => save());
   $("saveas").addEventListener("click", () => saveAs());
+  $("settings-open").addEventListener("click", settings.open);
+  $("settings").addEventListener("close", () => view.focus());
+  $("quick").addEventListener("close", () => view.focus());
+  settings.init(settingsChanged);
+  shownLanguage = settings.get().language;
 
-  view.start($("editor"), { change: refresh, cursor: showPosition });
+  view.start($("editor"), { change: refresh, cursor: showPosition }, settings.get(), wantsDark(settings.get()));
+  applyAppearance(settings.get());
+  darkQuery.addEventListener("change", () => {
+    if (settings.get().theme === "system") applyAppearance(settings.get());
+  });
   setupSplitter();
   tree.init($("tree"), {
     open: async path => openResult(await backend.readFile(path)),
@@ -305,27 +536,21 @@ async function main() {
   });
   // The files may have changed while another program was in front.
   window.addEventListener("focus", () => tree.reload());
-  const dark = matchMedia("(prefers-color-scheme: dark)");
-  const setTheme = () => { document.documentElement.dataset.theme = dark.matches ? "dark" : "light"; };
-  setTheme();
-  dark.addEventListener("change", setTheme);
+  // Closing the window, Cmd+Q: Go keeps the program open and asks us first.
+  backend.onClosing(quitProgram);
 
-  // Closing the window: Go keeps it open and asks us first. Every tab with
-  // changes is asked about, one after the other; Cancel stops it all.
-  backend.onClosing(async () => {
-    for (const tab of [...tabs]) {
-      if (!(await confirmDiscard(tab))) return;
-    }
-    await backend.closeNow();
-  });
+  // The last session first, then what the command line says on top of it.
+  await restore(await backend.loadSession());
 
   // A folder named on the command line fills the file tree.
   const folder = await backend.startFolder();
   if (folder.path) await showFolder(folder);
 
-  // Files named on the command line, each in its own tab.
+  // Files named on the command line, each in its own tab. The last one is shown.
   for (const result of await backend.startFiles()) openResult(result);
   if (tabs.length === 0) newTab();
+  restoring = false;
+  remember();
   await backend.ready();
 }
 

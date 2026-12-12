@@ -14,6 +14,7 @@
     <button id="folder" type="button"></button>
     <button id="save" type="button"></button>
     <button id="saveas" type="button"></button>
+    <button id="settings-open" type="button"></button>
   </header>
   <div id="work">
     <aside id="side">
@@ -40,6 +41,21 @@
     <span id="eol"></span>
     <span id="language"></span>
   </footer>
+  <dialog id="quick">
+    <input id="quick-input" type="text" spellcheck="false" autocomplete="off">
+    <ul id="quick-list"></ul>
+    <p id="quick-note"></p>
+    <p id="quick-hint"></p>
+  </dialog>
+  <dialog id="settings">
+    <h2 id="settings-title"></h2>
+    <div id="settings-form"></div>
+    <p id="settings-note"></p>
+    <div id="settings-buttons">
+      <button id="settings-reset" type="button"></button>
+      <button id="settings-close" type="button"></button>
+    </div>
+  </dialog>
   <dialog id="ask">
     <p id="ask-text"></p>
     <div id="ask-buttons"></div>

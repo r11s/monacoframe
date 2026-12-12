@@ -8,12 +8,15 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -25,6 +28,7 @@ type Result struct {
 	Name      string `json:"name"`
 	Text      string `json:"text"`
 	BOM       bool   `json:"bom"`
+	Stamp     string `json:"stamp"`     // which content the file has (see Document)
 	Err       string `json:"err"`       // code of an error, "" if all is well
 	Detail    string `json:"detail"`    // number or text for the sentence of the error
 	Cancelled bool   `json:"cancelled"` // the user closed the dialog
@@ -42,14 +46,21 @@ type FileService struct {
 
 	ready      atomic.Bool // the user interface is running and answers on closing
 	allowClose atomic.Bool // the user interface said: close now
+
+	sessionFile  string        // where the session is kept, "" for nowhere
+	settingsFile string        // where the settings are kept, "" for nowhere
+	session      Session       // the last one, from the file (mu protects it)
+	memory       *windowMemory // where the window is
+	placed       sync.Once     // the window is put where it was, once
+	windowTimer  *time.Timer   // waits a moment after the window moved (mu protects it)
 }
 
 // attach tells the service about the application and the window, which are
 // created after it. It also takes over the closing of the window.
-func (s *FileService) attach(app *application.App, win *application.WebviewWindow) {
-	s.app, s.win = app, win
+func (s *FileService) attach(app *application.App, win *application.WebviewWindow, memory *windowMemory) {
+	s.app, s.win, s.memory = app, win, memory
 	// The window does not close by itself: the user interface asks about
-	// unsaved changes first and then calls AllowClose. If the interface does not
+	// unsaved changes first and then calls Quit. If the interface does not
 	// run (not ready), the window closes at once, so it never gets stuck.
 	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		if s.ready.Load() && !s.allowClose.Load() {
@@ -70,7 +81,7 @@ func fail(err error, name string) Result {
 }
 
 func fromDocument(doc Document) Result {
-	return Result{Path: doc.Path, Name: doc.Name, Text: doc.Text, BOM: doc.BOM}
+	return Result{Path: doc.Path, Name: doc.Name, Text: doc.Text, BOM: doc.BOM, Stamp: doc.Stamp}
 }
 
 // StartFiles reads the files named on the command line, one Result each.
@@ -141,6 +152,24 @@ func (s *FileService) ListDir(path string) ListResult {
 	return ListResult{Entries: entries}
 }
 
+// FilesResult is the answer of ListFiles.
+type FilesResult struct {
+	Files  []string `json:"files"` // relative to the folder, "/" as separator
+	Cut    bool     `json:"cut"`   // the folder has more files than maxFiles
+	Err    string   `json:"err"`
+	Detail string   `json:"detail"`
+}
+
+// ListFiles lists all files below a folder for Quick Open.
+func (s *FileService) ListFiles(root string) FilesResult {
+	files, cut, err := listFiles(root, maxFiles)
+	if err != nil {
+		failed := fail(err, filepath.Base(root))
+		return FilesResult{Files: []string{}, Err: failed.Err, Detail: failed.Detail}
+	}
+	return FilesResult{Files: files, Cut: cut}
+}
+
 // ReadFile reads the file with this path (a click in the file tree).
 func (s *FileService) ReadFile(path string) Result {
 	doc, err := readDocument(path)
@@ -174,12 +203,18 @@ func (s *FileService) OpenDialog() Result {
 	return fromDocument(doc)
 }
 
-// Save writes the text into the file with this path.
-func (s *FileService) Save(path, text string, withBOM bool) Result {
+// Save writes the text into the file with this path. stamp is the stamp of the
+// content that was read or written last: if the file has another content now,
+// nothing is written and the error is "changed". An empty stamp skips the
+// check (the user decided to overwrite).
+func (s *FileService) Save(path, text string, withBOM bool, stamp string) Result {
+	if err := checkUnchanged(path, stamp); err != nil {
+		return fail(err, filepath.Base(path))
+	}
 	if err := writeDocument(path, text, withBOM); err != nil {
 		return fail(err, filepath.Base(path))
 	}
-	return Result{Path: path, Name: filepath.Base(path)}
+	return Result{Path: path, Name: filepath.Base(path), Stamp: stampOf(encodeText(text, withBOM))}
 }
 
 // SaveAs lets the user choose a name and writes the text there. name is the
@@ -204,17 +239,126 @@ func (s *FileService) SaveAs(name, text string, withBOM bool) Result {
 	}
 	s.remember(path)
 	abs, _ := filepath.Abs(path)
-	return Result{Path: abs, Name: filepath.Base(abs)}
+	return Result{Path: abs, Name: filepath.Base(abs), Stamp: stampOf(encodeText(text, withBOM))}
 }
 
 // SetTitle sets the title of the window.
 func (s *FileService) SetTitle(text string) { s.win.SetTitle(text) }
 
+// LoadSession gives the part of the last session that belongs to the user
+// interface, as JSON ("" if there is none). The user interface asks once at the
+// start; this is also where the window is put where it was.
+func (s *FileService) LoadSession() string {
+	s.placed.Do(s.placeWindow)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return string(s.session.UI)
+}
+
+// SaveSession keeps the part of the session that belongs to the user
+// interface, together with the place of the window.
+func (s *FileService) SaveSession(ui string) {
+	if len(ui) > maxSessionUI || !json.Valid([]byte(ui)) {
+		return
+	}
+	// The window is asked outside of the lock: it answers through its own thread.
+	state, known := s.memory.current()
+	s.mu.Lock()
+	s.session.UI = json.RawMessage(ui)
+	s.mu.Unlock()
+	s.write(state, known)
+}
+
+// write puts the session into its file, with the window as given.
+func (s *FileService) write(state windowState, known bool) {
+	s.mu.Lock()
+	if known {
+		s.session.Window = &state
+	}
+	snapshot := s.session
+	s.mu.Unlock()
+	if err := saveSession(s.sessionFile, snapshot); err != nil {
+		log.Print(err)
+	}
+}
+
+// windowMoved is called when the window moved or changed its size. A moment
+// later the place is written, so a crash does not lose it. It only uses what
+// the window memory already knows (last), never the window itself.
+func (s *FileService) windowMoved() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.windowTimer != nil {
+		s.windowTimer.Stop()
+	}
+	s.windowTimer = time.AfterFunc(time.Second, func() {
+		state, known := s.memory.last()
+		s.write(state, known)
+	})
+}
+
+// shutdown is called by Wails at the very end, on every way out of the
+// program. It writes the place of the window as it was last.
+func (s *FileService) shutdown() {
+	state, known := s.memory.last()
+	s.write(state, known)
+}
+
+// shouldQuit is asked when the whole program is to end from outside of the
+// window (Cmd+Q and the Dock on macOS). The user interface asks about unsaved
+// changes first; it ends the program with Quit.
+func (s *FileService) shouldQuit() bool {
+	if !s.ready.Load() || s.allowClose.Load() {
+		return true
+	}
+	s.app.Event.Emit("app:closing")
+	return false
+}
+
+// Quit ends the program, after the user interface has settled unsaved changes.
+func (s *FileService) Quit() {
+	s.allowClose.Store(true)
+	s.app.Quit()
+}
+
+// LoadSettings gives the settings of the user as JSON text ("" if there are
+// none yet).
+func (s *FileService) LoadSettings() string { return loadSettings(s.settingsFile) }
+
+// SaveSettings keeps the settings (a JSON text).
+func (s *FileService) SaveSettings(text string) {
+	if err := saveSettings(s.settingsFile, text); err != nil {
+		log.Print(err)
+	}
+}
+
+// placeWindow puts the window where it was, if that is still on a screen.
+func (s *FileService) placeWindow() {
+	s.mu.Lock()
+	saved := s.session.Window
+	s.mu.Unlock()
+	if !usable(saved) {
+		return
+	}
+	var areas []application.Rect
+	for _, screen := range s.app.Screen.GetAll() {
+		areas = append(areas, screen.WorkArea)
+	}
+	// Without information about the screens: believe the saved place.
+	if len(areas) == 0 || onScreen(*saved, areas) {
+		s.win.SetBounds(application.Rect{X: saved.X, Y: saved.Y, Width: saved.Width, Height: saved.Height})
+	} else {
+		s.win.SetSize(standardWidth, standardHeight)
+		s.win.Center()
+	}
+	if saved.Maximised {
+		s.win.Maximise()
+	}
+	s.memory.note()
+}
+
 // Ready is called by the user interface when it has started.
 func (s *FileService) Ready() { s.ready.Store(true) }
-
-// AllowClose lets the next closing of the window through.
-func (s *FileService) AllowClose() { s.allowClose.Store(true) }
 
 // Version is the version number and the build, for the title and later for an
 // About dialog.

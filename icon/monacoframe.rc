@@ -1,0 +1,7 @@
+// Icon of MonacoFrame. Wails expects it under the number 3.
+// To create rsrc_windows_amd64.syso again, from the main folder, either with
+// windres (in this folder):
+//   windres -O coff -F pe-x86-64 -o ../rsrc_windows_amd64.syso monacoframe.rc
+// or without it:
+//   python3 tools/make_syso.py icon/monacoframe.ico rsrc_windows_amd64.syso
+3 ICON "monacoframe.ico"

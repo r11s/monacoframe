@@ -3,7 +3,7 @@
 A simple editor in its own window: the editor of VS Code (Monaco) in a
 [Wails](https://wails.io) program. No plugins, no surprises. Windows, Linux, macOS.
 
-Status: step 3. Open, edit and save text files, several at a time in tabs, with a file tree.
+Status: step 7. Quick Open (Ctrl+P). Open, edit and save text files, several at a time in tabs, with a file tree. Remembers the last session. Settings. Notices when a file was changed by another program.
 
 ## Build
 
@@ -20,7 +20,7 @@ To update Monaco or change what is in it: `npm install` and `npm run build-monac
 
 | Part | Files |
 | --- | --- |
-| Model: reads and writes text files | `model.go`, `model_test.go` |
+| Model: reads and writes text files | `model.go`, `model_test.go`, `settings.go`, `session.go` |
 | Controller: dialogs and calls from the window | `controller.go`, `frontend/js/app.js` |
 | View: the page with Monaco | `frontend/index.html`, `style.css`, `js/view.js` |
 
@@ -30,16 +30,59 @@ To update Monaco or change what is in it: `npm install` and `npm run build-monac
 
 Ctrl/Cmd+N new, +O open, +S save, +Shift+S save as, +W close tab,
 Ctrl+Tab / Ctrl+Shift+Tab (or Ctrl+PageDown / PageUp) next and previous tab,
-Ctrl/Cmd+B show or hide the side bar.
+Ctrl/Cmd+B show or hide the side bar, Ctrl/Cmd+P quick open, Ctrl/Cmd+, settings. Closing the window and Cmd+Q on macOS always ask first in one dialog,
+which names the files with unsaved changes (Save All, Don't Save, Cancel).
 
 File tree: "Open Folder" (or a folder on the command line, `monacoframe C:\work\project`). Click opens a
 file in a tab; in the tree the arrow keys, Enter and Space work. `.git`, `node_modules`, `.svn`, `.hg` are
 not shown. The tree reads folders again when the window gets the focus and with the reload button. Everything else is Monaco: Ctrl+F find,
 Ctrl+H replace, Alt+click or Ctrl+Alt+Up/Down more cursors, Ctrl+Z undo, and so on.
 
+## Session
+
+On the next start MonacoFrame shows the window where it was (if that is still on a screen), the folder of
+the tree, the side bar and the tabs with their files and cursors. Files that are gone are left out. Texts
+that were not saved are not remembered: closing asks about them. Files and folders named on the command
+line come on top of the last session.
+
+The session is the file `session.json` in the settings folder of the user (Windows `%AppData%\MonacoFrame`,
+Linux `~/.config/MonacoFrame`, macOS `~/Library/Application Support/MonacoFrame`). Deleting it starts clean. The place of the window is written a second after every move; tabs and
+folder a second after a change, the cursor after five seconds of calm; nothing is written if nothing changed.
+So a crash loses almost nothing.
+
+## Quick Open
+
+Ctrl/Cmd+P opens a small window: type a few letters of a file name (or of its path, `js/set`) and the files of
+the open folder appear, best match first. Up/Down choose, Enter opens, Esc closes. With an empty field the
+files of the open tabs come first. Without an open folder Ctrl+P asks for one first. The list is read again
+every time, so new files are found. `.git`, `node_modules` and the like are left out, as in the tree; links to
+folders are not followed; at most 20000 files are searched (the window says so if there are more).
+The search itself is `frontend/js/fuzzy.js`, tested with `node tools/test-fuzzy.mjs`.
+
+## Changed files
+
+Every file has a fingerprint (SHA-256 of its bytes) from the moment it was read or saved. Before saving,
+MonacoFrame compares it with the file on disk. If another program changed the file in the meantime, a dialog
+asks: Overwrite, Save As, or Cancel. The check happens on saving only; open tabs are not reloaded by themselves.
+
+## Settings
+
+The button "Settings" (or Ctrl/Cmd+,) opens a dialog. Changes work at once and are kept in `settings.json` next to
+`session.json`: color scheme (like the system, light, dark), language (automatic, German, English), font size,
+tab width, tab key inserts spaces, detect indentation from the file, word wrap, minimap, show whitespace.
+"Reset" restores the defaults. A wrong or missing value is replaced by the default, so the file can be edited by hand.
+The language applies to MonacoFrame; the built-in menus and the find box of Monaco stay English.
+
+## Icon
+
+The icon is in `icon/monacoframe.png` (macOS Dock, compiled in by `icon_darwin.go`) and `icon/monacoframe.ico`
+(Windows). Windows takes the icon of the `.exe` from `rsrc_windows_amd64.syso`, which `go build` picks up by
+itself. To make it again after changing the icon: `python3 tools/make_syso.py icon/monacoframe.ico
+rsrc_windows_amd64.syso` (or `windres`, see `icon/monacoframe.rc`).
+
 ## Limits
 
 Only UTF-8 files up to 20 MB. A file with mixed line endings gets one kind (Monaco's choice)
-when saved. No settings, no memory of the window size, the folder or the open tabs. The tree cannot create, rename or delete.
+when saved. The tree cannot create, rename or delete.
 
 Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.

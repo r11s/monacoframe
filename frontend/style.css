@@ -39,7 +39,7 @@ body {
 }
 #bar { border-bottom: 1px solid var(--line); }
 #status { border-top: 1px solid var(--line); gap: 16px; font-size: 12px; }
-#bar button, #side button {
+#bar button, #side button, #settings button {
   font: inherit;
   color: inherit;
   background: transparent;
@@ -48,7 +48,7 @@ body {
   padding: 2px 10px;
   cursor: pointer;
 }
-#bar button:hover, #side button:hover { border-color: var(--accent); }
+#bar button:hover, #side button:hover, #settings button:hover { border-color: var(--accent); }
 #message {
   flex: none;
   padding: 6px 12px;
@@ -65,6 +65,7 @@ dialog {
   padding: 16px 20px;
   max-width: 30em;
 }
+#ask-text { white-space: pre-line; margin: 0; }
 dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 #ask-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 #ask-buttons button {
@@ -174,3 +175,34 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .row.dir:not(.open) .row-mark::before { content: "▸"; }
 .row-name { overflow: hidden; text-overflow: ellipsis; }
 .row.dir .row-name { font-weight: 500; }
+
+/* Settings */
+#settings-open { margin-left: auto; }
+#settings { min-width: 26em; }
+#settings h2 { margin: 0 0 12px; font-size: 15px; }
+#settings-form { display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; align-items: center; }
+#settings-form input[type="number"] { width: 5em; }
+#settings-form select, #settings-form input[type="number"] {
+  font: inherit; color: inherit; background: var(--bar);
+  border: 1px solid var(--line); border-radius: 3px; padding: 2px 6px;
+}
+#settings-form input[type="checkbox"] { justify-self: end; width: 16px; height: 16px; accent-color: var(--accent); }
+#settings-note { margin: 14px 0 0; font-size: 12px; opacity: 0.7; }
+#settings-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* Quick Open */
+#quick { width: min(42em, 92vw); max-width: none; margin: 8vh auto auto; padding: 8px; }
+#quick-input {
+  width: 100%; box-sizing: border-box; font: inherit; color: inherit; background: var(--bar);
+  border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; outline: none;
+}
+#quick-input:focus { border-color: var(--accent); }
+#quick-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+#quick-list li { display: flex; gap: 10px; align-items: baseline; padding: 3px 8px; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+#quick-list li.chosen { background: var(--accent); color: #fff; }
+#quick-list li.quick-empty { cursor: default; opacity: 0.7; }
+.quick-name { flex: none; }
+.quick-folder { overflow: hidden; text-overflow: ellipsis; opacity: 0.6; font-size: 0.9em; }
+#quick-list mark { background: none; color: inherit; font-weight: bold; text-decoration: underline; }
+#quick-note, #quick-hint { margin: 6px 8px 0; font-size: 12px; opacity: 0.65; }
+#quick-note:empty { display: none; }
