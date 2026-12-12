@@ -218,7 +218,7 @@ body:not(.alt) .menu-title u { text-decoration: none; }
 .menu-drop {
   position: fixed; z-index: 1000; min-width: 17em; padding: 4px 0;
   background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 5px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); user-select: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); user-select: none; cursor: default;
 }
 .menu-item { position: relative; display: flex; align-items: baseline; gap: 28px; padding: 4px 14px 4px 28px; white-space: nowrap; }
 .menu-item.chosen { background: var(--accent); color: #fff; }

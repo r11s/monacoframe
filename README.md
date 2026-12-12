@@ -7,7 +7,13 @@ Status: step 8. Menu bar. Open, edit and save text files, several at a time in t
 
 ## Build
 
-You need Go (1.26 or newer) and, on Linux, the Wails dependencies (GTK 3 and WebKitGTK).
+You need Go (1.26 or newer). Windows needs nothing else. Linux and macOS need a C compiler too (cgo):
+Wails talks to the system's window library through C.
+
+- **Ubuntu 24.04 or newer:** `sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev`
+  (and `golang-1.26-go` if your `go` is older; `build-unix.sh` then finds `/usr/lib/go-1.26/bin/go` itself).
+  Ubuntu 22.04 has no WebKitGTK 6.0: `libgtk-3-dev libwebkit2gtk-4.1-dev` instead, the script builds with GTK 3 then.
+- **macOS:** the Xcode command line tools, `xcode-select --install`.
 
     go mod tidy        # once: downloads Wails and writes go.sum
     go test ./...      # tests of the model
