@@ -15,29 +15,57 @@ self.MonacoEnvironment = {
 let editor = null;
 let current = null; // the buffer that is shown
 
-const themeQuery = matchMedia("(prefers-color-scheme: dark)");
-const themeName = () => (themeQuery.matches ? "vs-dark" : "vs");
+// How a new text is indented (settings: tabSize, insertSpaces, detectIndentation).
+let indentation = { tabSize: 4, insertSpaces: true, detectIndentation: true };
+
+// The options of the editor that the settings decide (see settings.js).
+function editorOptions(s) {
+  return {
+    fontSize: s.fontSize,
+    tabSize: s.tabSize,
+    insertSpaces: s.insertSpaces,
+    detectIndentation: s.detectIndentation,
+    wordWrap: s.wordWrap,
+    minimap: { enabled: s.minimap },
+    renderWhitespace: s.renderWhitespace,
+  };
+}
+
+// Puts the indentation of the settings into a text. With detection on, the
+// settings are only the default for a text that shows no indentation.
+function indent(model) {
+  if (indentation.detectIndentation) model.detectIndentation(indentation.insertSpaces, indentation.tabSize);
+  else model.updateOptions({ tabSize: indentation.tabSize, insertSpaces: indentation.insertSpaces });
+}
 
 // start puts the editor into the element. listeners: { change, cursor }.
-export function start(element, listeners) {
+// settings: see settings.js; dark: use the dark colors.
+export function start(element, listeners, settings, dark) {
+  indentation = { tabSize: settings.tabSize, insertSpaces: settings.insertSpaces, detectIndentation: settings.detectIndentation };
   editor = monaco.editor.create(element, {
     model: null,
-    theme: themeName(),
+    theme: dark ? "vs-dark" : "vs",
     automaticLayout: true,   // follows the size of the window
-    fontSize: 14,
-    minimap: { enabled: true },
     scrollBeyondLastLine: false,
-    renderWhitespace: "selection",
     bracketPairColorization: { enabled: true },
     guides: { bracketPairs: true },
     stickyScroll: { enabled: false },
-    tabSize: 4,
-    detectIndentation: true,
-    wordWrap: "off",
+    ...editorOptions(settings),
   });
-  themeQuery.addEventListener("change", () => monaco.editor.setTheme(themeName()));
   editor.onDidChangeCursorPosition(() => listeners.cursor(position()));
   editor.onDidChangeModelContent(() => listeners.change());
+}
+
+// applySettings puts changed settings into the editor and into all texts.
+export function applySettings(settings) {
+  indentation = { tabSize: settings.tabSize, insertSpaces: settings.insertSpaces, detectIndentation: settings.detectIndentation };
+  editor.updateOptions(editorOptions(settings));
+  for (const model of monaco.editor.getModels()) indent(model);
+}
+
+// The colors of the editor: dark or light.
+export function setDark(dark) {
+  monaco.editor.setTheme(dark ? "vs-dark" : "vs");
 }
 
 // --- Buffers ---
@@ -47,12 +75,19 @@ export function start(element, listeners) {
 export function createBuffer(text, path) {
   const uri = path ? monaco.Uri.file(path) : undefined;
   const model = monaco.editor.createModel(text, undefined, uri);
+  indent(model);
   return { model, state: null, saved: model.getAlternativeVersionId() };
 }
 
 // activate shows the buffer and remembers where the one before was.
 export function activate(buffer) {
-  if (current && current !== buffer) current.state = editor.saveViewState();
+  // Already shown: nothing to switch. (Restoring the saved state now would put
+  // the cursor back to where it was when the tab was left, long ago.)
+  if (current === buffer) {
+    editor.focus();
+    return;
+  }
+  if (current) current.state = editor.saveViewState();
   current = buffer;
   editor.setModel(buffer.model);
   if (buffer.state) editor.restoreViewState(buffer.state);
@@ -85,6 +120,21 @@ export function rename(buffer, path) {
 
 export const language = buffer => buffer.model.getLanguageId();
 export const eol = buffer => (buffer.model.getEOL() === "\r\n" ? "CRLF" : "LF");
+// The cursor of a buffer, also of one that is not shown (from where it was left).
+export function cursorOf(buffer) {
+  const p = buffer === current
+    ? editor.getPosition()
+    : buffer.state?.cursorState?.[0]?.position;
+  return p ? { line: p.lineNumber ?? p.line, column: p.column } : { line: 1, column: 1 };
+}
+
+// Puts the cursor of the shown buffer there and brings it into view.
+export function setCursor({ line, column }) {
+  const position = { lineNumber: Math.max(1, line | 0), column: Math.max(1, column | 0) };
+  editor.setPosition(position);
+  editor.revealPositionInCenter(position);
+}
+
 export function position() {
   const p = editor.getPosition();
   return p ? { line: p.lineNumber, column: p.column } : { line: 1, column: 1 };
