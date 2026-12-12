@@ -102,10 +102,13 @@ asks: Overwrite, Save As, or Cancel. The check happens on saving only; open tabs
 
 ## Settings
 
-The button "Settings" (or Ctrl/Cmd+,) opens a dialog. Changes work at once and are kept in `settings.json` next to
-`session.json`: color scheme (like the system, light, dark), language (automatic, German, English), font size,
-tab width, tab key inserts spaces, detect indentation from the file, word wrap, minimap, show whitespace.
-"Reset" restores the defaults. A wrong or missing value is replaced by the default, so the file can be edited by hand.
+"Settings" in the File menu (or Ctrl/Cmd+,) opens the settings page, like in VS Code: it covers the editor and has a
+tab of its own (close it with Esc, Ctrl/Cmd+W, the × of the tab, or by clicking a file tab). At the top is a search
+box; at the left the categories (General, Editor); each setting has a title, an explanation and its control. A
+setting that differs from the default has a bar at its left edge and a "Reset" link; "Reset all" restores all defaults.
+Changes work at once and are kept in `settings.json` next to `session.json`: color scheme (like the system, light,
+dark), language (automatic, German, English), font size, tab width, indent with spaces, detect indentation, word wrap,
+minimap, show whitespace. A wrong or missing value is replaced by the default, so the file can be edited by hand.
 The language applies to MonacoFrame; the built-in menus and the find box of Monaco stay English.
 
 ## Icon

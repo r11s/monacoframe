@@ -28,9 +28,10 @@ const label = tab => tab.name || t("untitled");
 function renderTabs() {
   const bar = $("tabs");
   bar.replaceChildren();
+  const page = settings.visible(); // the settings page has a tab of its own, at the end
   for (const tab of tabs) {
     const item = document.createElement("div");
-    item.className = "tab" + (tab === active ? " active" : "") + (view.isDirty(tab.buffer) ? " dirty" : "");
+    item.className = "tab" + (tab === active && !page ? " active" : "") + (view.isDirty(tab.buffer) ? " dirty" : "");
     item.title = tab.path || label(tab);
     item.setAttribute("role", "tab");
 
@@ -51,7 +52,26 @@ function renderTabs() {
     item.addEventListener("auxclick", event => { if (event.button === 1) closeTab(tab); });
     item.addEventListener("mousedown", event => { if (event.button === 1) event.preventDefault(); });
     bar.append(item);
-    if (tab === active) item.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (tab === active && !page) item.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+  if (page) {
+    const item = document.createElement("div");
+    item.className = "tab settings-tab active";
+    item.setAttribute("role", "tab");
+    const name = document.createElement("span");
+    name.className = "tab-name";
+    name.textContent = t("settingsTitle");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "tab-close";
+    close.tabIndex = -1;
+    close.setAttribute("aria-label", t("closeTab"));
+    close.addEventListener("click", event => { event.stopPropagation(); settings.close(); });
+    item.append(name, close);
+    item.addEventListener("auxclick", event => { if (event.button === 1) settings.close(); });
+    item.addEventListener("mousedown", event => { if (event.button === 1) event.preventDefault(); });
+    bar.append(item);
+    item.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 }
 
@@ -85,6 +105,7 @@ const clearError = () => { $("message").hidden = true; };
 
 function show(tab) {
   clearError();
+  settings.close(); // the page of the settings makes room
   active = tab;
   view.activate(tab.buffer);
   tree.setActive(tab.path);
@@ -459,7 +480,7 @@ document.addEventListener("keydown", event => {
     ...(isLinux ? { q: quitProgram } : {}),
     n: newTab,
     o: open,
-    w: () => closeTab(active),
+    w: () => (settings.visible() ? settings.close() : closeTab(active)),
     s: () => (event.shiftKey ? saveAs() : save()),
     b: toggleSide,
     p: quickOpen,
@@ -591,6 +612,13 @@ function settingsChanged(s) {
   settingsTimer = setTimeout(() => backend.saveSettings(JSON.stringify(settings.get())), 500);
 }
 
+// The page of the settings was shown or hidden: it covers the editor and has a tab.
+function settingsShown(shown) {
+  $("editor").hidden = shown;
+  renderTabs();
+  if (!shown) view.focus();
+}
+
 // --- Start ---
 async function main() {
   settings.load(await backend.loadSettings());
@@ -598,10 +626,9 @@ async function main() {
   applyTexts();
   $("side-folder").addEventListener("click", openFolder);
   $("refresh").addEventListener("click", () => tree.reload());
-  $("settings").addEventListener("close", () => view.focus());
   $("quick").addEventListener("close", () => view.focus());
   $("help").addEventListener("close", () => view.focus());
-  settings.init(settingsChanged);
+  settings.init(settingsChanged, settingsShown);
   menu.init($("menubar"), buildMenus, () => view.focus());
   shownLanguage = settings.get().language;
 

@@ -176,18 +176,43 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .row-name { overflow: hidden; text-overflow: ellipsis; }
 .row.dir .row-name { font-weight: 500; }
 
-/* Settings */
-#settings { min-width: 26em; }
-#settings h2 { margin: 0 0 12px; font-size: 15px; }
-#settings-form { display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; align-items: center; }
-#settings-form input[type="number"] { width: 5em; }
-#settings-form select, #settings-form input[type="number"] {
-  font: inherit; color: inherit; background: var(--bar);
-  border: 1px solid var(--line); border-radius: 3px; padding: 2px 6px;
+/* Settings page (settings.js): lies over the editor, with its own tab. A setting
+   that differs from the default has a bar at its left edge. */
+#settings { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+#settings[hidden], #settings [hidden] { display: none; }
+.settings-top { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 24px 8px 182px; }
+.settings-top input[type="search"] {
+  flex: 1; max-width: 720px; font: inherit; color: inherit; background: var(--bar);
+  border: 1px solid var(--line); border-radius: 3px; padding: 5px 8px;
 }
-#settings-form input[type="checkbox"] { justify-self: end; width: 16px; height: 16px; accent-color: var(--accent); }
-#settings-note { margin: 14px 0 0; font-size: 12px; opacity: 0.7; }
-#settings-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.settings-top input[type="search"]:focus { outline: 1px solid var(--accent); outline-offset: -1px; }
+.settings-top button:disabled { opacity: 0.5; cursor: default; }
+.settings-top button:disabled:hover { border-color: var(--line); }
+.settings-body { flex: 1; min-height: 0; display: flex; }
+.settings-nav { flex: none; width: 150px; padding: 8px 0 8px 20px; display: flex; flex-direction: column; gap: 2px; }
+#settings .settings-nav button { border: 0; border-radius: 3px; padding: 4px 8px; text-align: left; opacity: 0.8; }
+#settings .settings-nav button:hover { background: var(--line); opacity: 1; }
+.settings-list { flex: 1; min-width: 0; overflow: auto; padding: 0 24px 40px 12px; }
+.settings-inner { max-width: 720px; }
+.settings-cat { margin: 22px 0 6px; font-size: 15px; font-weight: 600; }
+.settings-cat:first-child { margin-top: 6px; }
+.settings-empty { margin: 24px 0; opacity: 0.7; }
+.settings-note { margin: 28px 0 0; font-size: 12px; opacity: 0.6; }
+.set { position: relative; padding: 10px 0 10px 12px; border-left: 3px solid transparent; }
+.set.changed { border-left-color: var(--accent); }
+.set-head { display: flex; align-items: baseline; gap: 10px; }
+.set-title { font-weight: 600; }
+#settings .set-reset { margin-left: auto; border: 0; padding: 0; background: none; color: var(--accent); }
+#settings .set-reset:hover { text-decoration: underline; }
+.set-desc { margin: 3px 0 6px; line-height: 1.45; opacity: 0.75; }
+.set-flag { display: flex; align-items: flex-start; gap: 8px; margin-top: 3px; line-height: 1.45; opacity: 0.85; }
+.set-flag input { flex: none; margin: 2px 0 0; width: 15px; height: 15px; accent-color: var(--accent); }
+.set select, .set input[type="number"] {
+  font: inherit; color: inherit; background: var(--bar);
+  border: 1px solid var(--line); border-radius: 3px; padding: 3px 6px;
+}
+.set input[type="number"] { width: 6em; }
+.set select:focus, .set input:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 
 /* Quick Open */
 #quick { width: min(42em, 92vw); max-width: none; margin: 8vh auto auto; padding: 8px; }

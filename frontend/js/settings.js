@@ -1,21 +1,30 @@
-// settings.js: the settings of the user and their dialog. The settings are one
+// settings.js: the settings of the user and their page. The settings are one
 // object; Go keeps it as JSON in settings.json (backend.js). Every change is
 // told to the listener at once (app.js applies and saves it).
+//
+// The page is like the settings of VS Code: it lies over the editor, with its own
+// tab. At the top a search box, at the left the categories, then each setting with
+// its title, a short explanation and its control. A setting that differs from the
+// default is marked and can be taken back.
 
 import { t } from "./i18n.js";
 
-// The settings: key, kind and what is allowed. Anything else in the file is
-// ignored, a wrong value is replaced by the default.
+// The categories of the page, in the order they are shown (texts: cat_<name>).
+export const categories = ["general", "editor"];
+
+// The settings: key, category, kind and what is allowed. Anything else in the
+// file is ignored, a wrong value is replaced by the default.
+// Texts: set_<key> (title), d_<key> (explanation), opt_<key>_<option>.
 export const schema = [
-  { key: "theme", kind: "select", options: ["system", "light", "dark"], value: "system" },
-  { key: "language", kind: "select", options: ["auto", "de", "en"], value: "auto" },
-  { key: "fontSize", kind: "number", min: 8, max: 40, value: 14 },
-  { key: "tabSize", kind: "number", min: 1, max: 8, value: 4 },
-  { key: "insertSpaces", kind: "bool", value: true },
-  { key: "detectIndentation", kind: "bool", value: true },
-  { key: "wordWrap", kind: "select", options: ["off", "on"], value: "off" },
-  { key: "minimap", kind: "bool", value: true },
-  { key: "renderWhitespace", kind: "select", options: ["none", "selection", "all"], value: "selection" },
+  { key: "theme", cat: "general", kind: "select", options: ["system", "light", "dark"], value: "system" },
+  { key: "language", cat: "general", kind: "select", options: ["auto", "de", "en"], value: "auto" },
+  { key: "fontSize", cat: "editor", kind: "number", min: 8, max: 40, value: 14 },
+  { key: "tabSize", cat: "editor", kind: "number", min: 1, max: 8, value: 4 },
+  { key: "insertSpaces", cat: "editor", kind: "bool", value: true },
+  { key: "detectIndentation", cat: "editor", kind: "bool", value: true },
+  { key: "wordWrap", cat: "editor", kind: "select", options: ["off", "on"], value: "off" },
+  { key: "minimap", cat: "editor", kind: "bool", value: true },
+  { key: "renderWhitespace", cat: "editor", kind: "select", options: ["none", "selection", "all"], value: "selection" },
 ];
 
 export const defaults = Object.fromEntries(schema.map(item => [item.key, item.value]));
@@ -43,6 +52,7 @@ export function normalize(raw) {
 
 let current = { ...defaults };
 let listener = () => {};
+let visibleListener = () => {};
 
 export const get = () => current;
 
@@ -59,83 +69,189 @@ export function update(patch) {
   change({ ...current, ...patch });
 }
 
-// init: onChange(settings) is called after every change in the dialog.
-export function init(onChange) {
+// init: onChange(settings) is called after every change on the page or in the menus.
+// onVisible(shown) is called when the page is shown or hidden (the tab bar, the focus).
+export function init(onChange, onVisible) {
   listener = onChange;
+  visibleListener = onVisible || (() => {});
+  // Esc closes the page, wherever the focus is on it.
+  document.getElementById("settings").addEventListener("keydown", event => {
+    if (event.key === "Escape" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      close();
+    }
+  });
 }
 
 function change(next) {
   current = normalize(next);
   listener(current);
+  refresh();
 }
 
-// --- The dialog ---
+// --- The page ---
 
-// open builds the dialog (in the language that is set now) and shows it.
-export function open() {
-  const dialog = document.getElementById("settings");
-  texts();
-  build();
-  if (!dialog.open) dialog.showModal();
-}
+const element = (tag, className = "", text = "") => {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text) el.textContent = text;
+  return el;
+};
 
-// retranslate writes the dialog again after the language was changed.
-export function retranslate() {
-  if (document.getElementById("settings").open) {
-    texts();
-    build();
-  }
-}
+let shown = false;
+let rows = [];     // { item, root, control, reset, haystack }
+let search = null;
+let list = null;
+let empty = null;
 
-function texts() {
-  const dialog = document.getElementById("settings");
-  document.getElementById("settings-title").textContent = t("settingsTitle");
-  document.getElementById("settings-note").textContent = t("settingsNote");
-  const reset = document.getElementById("settings-reset");
-  const close = document.getElementById("settings-close");
-  reset.textContent = t("reset");
-  close.textContent = t("close");
-  reset.onclick = () => { change({ ...defaults }); texts(); build(); };
-  close.onclick = () => dialog.close();
-}
+export const visible = () => shown;
 
-function build() {
-  const form = document.getElementById("settings-form");
-  form.replaceChildren();
-  for (const item of schema) {
-    const id = "set-" + item.key;
-    const label = document.createElement("label");
-    label.htmlFor = id;
-    label.textContent = t("set_" + item.key);
+// One setting: title, button to take it back, explanation and control.
+function buildRow(item) {
+  const root = element("div", "set");
+  root.dataset.key = item.key;
+  const headline = element("div", "set-head");
+  headline.append(element("span", "set-title", t("set_" + item.key)));
+  const reset = element("button", "set-reset", t("settingsReset"));
+  reset.type = "button";
+  reset.title = t("settingsResetTitle");
+  reset.hidden = true;
+  reset.addEventListener("click", () => change({ ...current, [item.key]: item.value }));
+  headline.append(reset);
+  root.append(headline);
 
-    let control;
+  const description = t("d_" + item.key);
+  const id = "set-" + item.key;
+  let control;
+  let words = "";
+  if (item.kind === "bool") {
+    const label = element("label", "set-flag");
+    control = element("input");
+    control.type = "checkbox";
+    label.append(control, element("span", "", description));
+    control.addEventListener("change", () => change({ ...current, [item.key]: control.checked }));
+    root.append(label);
+  } else {
+    root.append(element("p", "set-desc", description));
     if (item.kind === "select") {
-      control = document.createElement("select");
+      control = element("select");
       for (const option of item.options) {
-        const element = document.createElement("option");
-        element.value = option;
-        element.textContent = t(`opt_${item.key}_${option}`);
-        control.append(element);
+        const el = element("option", "", t(`opt_${item.key}_${option}`));
+        el.value = option;
+        control.append(el);
+        words += " " + el.textContent;
       }
-      control.value = current[item.key];
       control.addEventListener("change", () => change({ ...current, [item.key]: control.value }));
-    } else if (item.kind === "bool") {
-      control = document.createElement("input");
-      control.type = "checkbox";
-      control.checked = current[item.key];
-      control.addEventListener("change", () => change({ ...current, [item.key]: control.checked }));
     } else {
-      control = document.createElement("input");
+      control = element("input");
       control.type = "number";
       control.min = item.min;
       control.max = item.max;
-      control.value = current[item.key];
-      control.addEventListener("change", () => {
-        change({ ...current, [item.key]: control.value });
-        control.value = current[item.key]; // shows the value that was kept
-      });
+      control.addEventListener("change", () => change({ ...current, [item.key]: control.value }));
     }
-    control.id = id;
-    form.append(label, control);
+    root.append(control);
   }
+  control.id = id;
+  return { item, root, control, reset, haystack: [t("set_" + item.key), description, words].join(" ").toLowerCase() };
+}
+
+// The values of the controls, and the marks of the settings that are changed.
+function refresh() {
+  if (!shown) return;
+  for (const row of rows) {
+    const value = current[row.item.key];
+    if (row.item.kind === "bool") row.control.checked = value;
+    else row.control.value = value;
+    const changed = value !== row.item.value;
+    row.root.classList.toggle("changed", changed);
+    row.reset.hidden = !changed;
+  }
+  const all = document.getElementById("settings-reset");
+  if (all) all.disabled = rows.every(row => current[row.item.key] === row.item.value);
+}
+
+// Only the settings that contain all the words of the search box are shown.
+function filter() {
+  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+  let count = 0;
+  for (const row of rows) {
+    row.root.hidden = !words.every(word => row.haystack.includes(word));
+    if (!row.root.hidden) count++;
+  }
+  for (const head of list.querySelectorAll(".settings-cat")) {
+    head.hidden = !rows.some(row => row.item.cat === head.dataset.cat && !row.root.hidden);
+  }
+  empty.hidden = count > 0;
+}
+
+// The page is built anew, also after a change of the language.
+function build() {
+  const panel = document.getElementById("settings");
+  const before = search ? search.value : "";
+  const focused = panel.contains(document.activeElement) ? document.activeElement.id : "";
+
+  const top = element("div", "settings-top");
+  search = element("input");
+  search.id = "settings-search";
+  search.type = "search";
+  search.spellcheck = false;
+  search.placeholder = t("settingsSearch");
+  search.setAttribute("aria-label", t("settingsSearch"));
+  search.addEventListener("input", filter);
+  const all = element("button", "", t("settingsResetAll"));
+  all.id = "settings-reset";
+  all.type = "button";
+  all.addEventListener("click", () => change({ ...defaults }));
+  top.append(search, all);
+
+  rows = schema.map(buildRow);
+  const inner = element("div", "settings-inner");
+  const nav = element("nav", "settings-nav");
+  for (const cat of categories) {
+    const head = element("h2", "settings-cat", t("cat_" + cat));
+    head.dataset.cat = cat;
+    inner.append(head, ...rows.filter(row => row.item.cat === cat).map(row => row.root));
+    const button = element("button", "", t("cat_" + cat));
+    button.type = "button";
+    button.addEventListener("click", () => head.scrollIntoView({ block: "start" }));
+    nav.append(button);
+  }
+  empty = element("p", "settings-empty", t("settingsNoResults"));
+  empty.hidden = true;
+  inner.append(empty, element("p", "settings-note", t("settingsNote")));
+  list = element("div", "settings-list");
+  list.append(inner);
+  const body = element("div", "settings-body");
+  body.append(nav, list);
+  panel.replaceChildren(top, body);
+  panel.setAttribute("aria-label", t("settingsTitle"));
+  search.value = before;
+  refresh();
+  filter();
+  if (focused) document.getElementById(focused)?.focus();
+}
+
+// open shows the page (Ctrl+,). If it is shown already, the search box gets the focus.
+export function open() {
+  const panel = document.getElementById("settings");
+  if (!shown) {
+    shown = true;
+    build();
+    panel.hidden = false;
+    visibleListener(true);
+  }
+  search.focus();
+  search.select();
+}
+
+export function close() {
+  if (!shown) return;
+  shown = false;
+  document.getElementById("settings").hidden = true;
+  visibleListener(false);
+}
+
+// retranslate writes the page again after the language was changed.
+export function retranslate() {
+  if (shown) build();
 }

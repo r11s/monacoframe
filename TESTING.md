@@ -47,7 +47,8 @@ after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Ma
 **Settings**
 - [ ] Each setting works at once and is still there after a restart: theme, language, font size, tab width, spaces/tab, detect indentation, word wrap, minimap, whitespace.
 - [ ] Theme "like the system" follows the system when you switch it while MonacoFrame runs.
-- [ ] Language: menus, dialogs, status bar and the open Settings window change together.
+- [ ] Language: menus, dialogs, status bar and the open settings page change together.
+- [ ] The settings page: opens with Ctrl/Cmd+, as a tab, search finds settings (try "tab", "dark"), a changed setting shows a bar and "Reset", Esc / Ctrl/Cmd+W / × / a click on a file tab close it and the editor is back with the cursor in it.
 - [ ] A damaged `settings.json` (type some nonsense in it): MonacoFrame starts with the defaults.
 
 **Install** (see the README)

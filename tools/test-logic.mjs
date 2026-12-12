@@ -33,9 +33,12 @@ for (const file of readdirSync(js).filter(name => name.endsWith(".js"))) {
 ok(used.size > 50, "found the texts the code uses");
 for (const key of used) ok(key in texts.de, `t("${key}") is used but missing`);
 
-// Texts that are put together: set_<setting>, opt_<setting>_<option>.
+// Texts that are put together: set_<setting>, d_<setting>, opt_<setting>_<option>, cat_<category>.
+for (const cat of settings.categories) ok(`cat_${cat}` in texts.de, `missing: cat_${cat}`);
 for (const item of settings.schema) {
+  ok(settings.categories.includes(item.cat), `${item.key} has no valid category`);
   ok(`set_${item.key}` in texts.de, `missing: set_${item.key}`);
+  ok(`d_${item.key}` in texts.de, `missing: d_${item.key}`);
   for (const option of item.options ?? []) ok(`opt_${item.key}_${option}` in texts.de, `missing: opt_${item.key}_${option}`);
 }
 
