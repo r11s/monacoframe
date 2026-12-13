@@ -58,7 +58,7 @@ File, Edit, View, Go, Help, like VS Code but only what MonacoFrame can do. The m
 on Windows, Linux and macOS), not the menu of the system. Click, or Alt+letter (Alt+F, Alt+E, ... on Windows and
 Linux; the letter is underlined while Alt is held), then Up/Down/Left/Right, Enter, Esc. Help has the list of shortcuts
 (made from the menus) and "About". Edit works on the editor (undo, clipboard, find, replace, comment, move and
-duplicate lines); View switches side bar, minimap, word wrap, whitespace and the font size, and keeps it in the settings.
+duplicate lines); View switches side bar, minimap, scroll bar, word wrap, whitespace and the font size, and keeps it in the settings.
 `Ctrl +` / `Ctrl -` / `Ctrl 0` change the font size, `Ctrl+Q` quits on Linux.
 
 ## Keys
@@ -201,7 +201,7 @@ box; at the left the categories (General, Editor); each setting has a title, an 
 setting that differs from the default has a bar at its left edge and a "Reset" link; "Reset all" restores all defaults.
 Changes work at once and are kept in `settings.json` next to `session.json`: appearance (like the system, light,
 dark), a color scheme for each of light and dark, language (automatic, German, English), font size, tab width, indent with spaces, detect indentation, word wrap,
-minimap, show whitespace. The 34 color schemes of Vim are there to choose from ("MonacoFrame" is the standard); they make the editor, the tabs, the side bar and the dialogs look like Vim's schemes, see `THIRD-PARTY-NOTICES.md` (made by `node tools/build-schemes.mjs` from the themes in `tools/themes/`). A wrong or missing value is replaced by the default, so the file can be edited by hand.
+minimap, scroll bar (it can be hidden), show whitespace. The 34 color schemes of Vim are there to choose from ("MonacoFrame" is the standard); they make the editor, the tabs, the side bar and the dialogs look like Vim's schemes, see `THIRD-PARTY-NOTICES.md` (made by `node tools/build-schemes.mjs` from the themes in `tools/themes/`). A wrong or missing value is replaced by the default, so the file can be edited by hand.
 The language applies to MonacoFrame; the built-in menus and the find box of Monaco stay English.
 
 ## Syntax colors like Vim (experiment)

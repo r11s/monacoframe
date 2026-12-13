@@ -105,6 +105,9 @@ eq(normalize({ wordWrap: "on" }).wordWrap, "on");
 eq(normalize({ wordWrap: true }).wordWrap, defaults.wordWrap);
 eq(normalize({ minimap: false }).minimap, false);
 eq(normalize({ minimap: "false" }).minimap, defaults.minimap, "a switch must be a real boolean");
+eq(defaults.scrollbar, true, "the scroll bar is shown as before");
+eq(normalize({ scrollbar: false }).scrollbar, false);
+eq(normalize({ scrollbar: 0 }).scrollbar, true, "a switch must be a real boolean");
 eq(normalize({ renderWhitespace: "all" }).renderWhitespace, "all");
 
 // What is normalized stays as it is, and every default is allowed.

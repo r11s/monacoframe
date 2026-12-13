@@ -28,6 +28,12 @@ function editorOptions(s) {
     detectIndentation: s.detectIndentation,
     wordWrap: s.wordWrap,
     minimap: { enabled: s.minimap },
+    // The scroll bar at the right: off, the text is still scrolled by wheel, keys and touch pad.
+    // The marks that sit in it (errors, search hits) go with it.
+    scrollbar: { vertical: s.scrollbar ? "auto" : "hidden", verticalScrollbarSize: s.scrollbar ? 14 : 0 },
+    overviewRulerLanes: s.scrollbar ? 3 : 0,
+    hideCursorInOverviewRuler: !s.scrollbar,
+    overviewRulerBorder: s.scrollbar,
     renderWhitespace: s.renderWhitespace,
   };
 }

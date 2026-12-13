@@ -29,6 +29,7 @@ export const schema = [
   { key: "detectIndentation", cat: "editor", kind: "bool", value: true },
   { key: "wordWrap", cat: "editor", kind: "select", options: ["off", "on"], value: "off" },
   { key: "minimap", cat: "editor", kind: "bool", value: true },
+  { key: "scrollbar", cat: "editor", kind: "bool", value: true },
   { key: "vimColoring", cat: "editor", kind: "bool", value: true },
   { key: "renderWhitespace", cat: "editor", kind: "select", options: ["none", "selection", "all"], value: "selection" },
 ];

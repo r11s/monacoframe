@@ -892,6 +892,7 @@ function buildMenus() {
       { id: "side", label: t("mSide"), keys: "Mod+B", checked: !$("side").hidden, run: toggleSide },
       { id: "minimap", label: t("mMinimap"), checked: s.minimap, run: () => settings.update({ minimap: !s.minimap }) },
       { id: "wrap", label: t("mWrap"), checked: s.wordWrap === "on", run: toggleWrap },
+      { id: "scrollbar", label: t("mScrollbar"), checked: s.scrollbar, run: () => settings.update({ scrollbar: !s.scrollbar }) },
       { id: "preview", label: t("mPreview"), keys: "Mod+Shift+V", checked: previewing(), disabled: !previewKindOfTab(), run: () => togglePreview() },
       { id: "browser", label: t("mOpenBrowser"), disabled: !canBrowse(active), run: () => openInBrowser() },
       { id: "showhtml", label: t("mShowHtml"), disabled: !active || kindOf(active) !== "editor", run: () => showAsHtml() },
