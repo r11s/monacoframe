@@ -67,3 +67,13 @@ func reveal(path string) error {
 	go cmd.Wait()
 	return nil
 }
+
+// openURL shows an address in the default browser. (rundll32 takes the address as it is: no shell reads it.)
+func openURL(address string) error {
+	cmd := exec.Command("rundll32", "url.dll,FileProtocolHandler", address)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go cmd.Wait()
+	return nil
+}

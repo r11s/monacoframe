@@ -41,3 +41,13 @@ func reveal(path string) error {
 	go cmd.Wait()
 	return nil
 }
+
+// openURL shows an address in the default browser.
+func openURL(address string) error {
+	cmd := exec.Command("open", address)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go cmd.Wait()
+	return nil
+}

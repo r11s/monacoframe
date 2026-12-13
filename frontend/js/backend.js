@@ -67,5 +67,9 @@ export const onAbout = fn => Events.On("app:about", () => fn());
 export const closeNow = () => Call.ByName(files + "Quit");
 // The title of the window (the page title alone does not change it).
 export const setTitle = text => Call.ByName(files + "SetTitle", text);
+// A file that a page refers to (page.go): { path, type, data (Base64), err }. folder: the opened folder.
+export const pageResource = (doc, base, ref, folder) => Call.ByName(files + "PageResource", doc, base, ref, folder);
+// Shows a web address in the browser of the system.
+export const openURL = url => Call.ByName(files + "OpenURL", url);
 // A part of a file for the hex view (hex.go): { offset, size, data (Base64), err, detail }.
 export const fileSection = (path, offset) => Call.ByName(files + "FileSection", path, offset);

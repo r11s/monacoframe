@@ -27,7 +27,11 @@
     <div id="content">
       <nav id="tabs" role="tablist"></nav>
       <div id="message" role="alert" hidden></div>
-      <main id="editor"></main>
+      <div id="edit-area">
+        <main id="editor"></main>
+        <div id="preview-sash" role="separator" aria-orientation="vertical" hidden></div>
+        <section id="preview" hidden><iframe id="preview-frame" sandbox="allow-same-origin" title="Preview"></iframe></section>
+      </div>
       <section id="image" hidden><img id="image-img" alt=""></section>
       <section id="hex" hidden>
         <div class="hex-bar">

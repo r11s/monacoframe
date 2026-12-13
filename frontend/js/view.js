@@ -59,6 +59,11 @@ export function start(element, listeners, settings, dark) {
   editor.onDidChangeModelContent(() => listeners.change());
 }
 
+// The first line that the editor shows, and the number of lines of a buffer (the preview follows the editor).
+export const topLine = () => (editor.getVisibleRanges()[0] || { startLineNumber: 1 }).startLineNumber;
+export const lineCount = buffer => buffer.model.getLineCount();
+export const onScroll = listener => editor.onDidScrollChange(listener);
+
 // chord(run): Ctrl+K Ctrl+T (Cmd on macOS) in the editor calls run. Monaco keeps Ctrl+K for its own
 // two-key commands, so this has to be one of them; outside the editor app.js listens itself.
 export function chord(run) {

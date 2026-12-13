@@ -15,8 +15,10 @@ import * as quick from "./quickopen.js";
 import * as picker from "./picker.js";
 import * as imageview from "./imageview.js";
 import * as hexview from "./hexview.js";
+import * as preview from "./preview.js";
+import { kindOf as previewKind } from "./previewlib.js";
 import * as themepick from "./themepick.js";
-import { derive } from "./contrast.js";
+import { derive, textOn } from "./contrast.js";
 import * as menu from "./menu.js";
 import * as help from "./help.js";
 import * as popup from "./contextmenu.js";
@@ -143,8 +145,8 @@ function show(tab) {
   clearError();
   settings.close(); // the page of the settings makes room
   active = tab;
-  layout();
   view.activate(tab.buffer);
+  layout();
   tree.setActive(tab.path);
   refresh();
   showPosition(view.position());
@@ -161,9 +163,49 @@ function kindOf(tab) {
 // What fills the place under the tabs: the editor, a picture, the bytes or the page of the settings.
 function layout(page = settings.visible()) {
   const kind = active ? kindOf(active) : "editor";
-  $("editor").hidden = page || kind !== "editor";
+  $("edit-area").hidden = page || kind !== "editor";
   imageview.show(kind === "image" && !page ? active.picture : null);
   hexview.show(kind === "hex" && !page ? active : null, !!active && !active.binary && view.isDirty(active.buffer));
+  if (previewing() && !page) preview.show(previewRequest());
+  else preview.hide();
+}
+
+// --- Preview of Markdown and HTML ---
+
+// "markdown", "html" or "" for the tab that is shown (by the ending of its name).
+const previewKindOfTab = () => (active && kindOf(active) === "editor" ? previewKind(active.name) : "");
+const previewing = () => !!active && active.preview === true && previewKindOfTab() !== "";
+
+// What preview.js needs to make the page of the tab that is shown.
+function previewRequest() {
+  const css = getComputedStyle(document.documentElement);
+  const read = name => css.getPropertyValue(name).trim();
+  const colors = { bg: read("--bg"), fg: read("--fg"), bar: read("--bar"), line: read("--line") };
+  colors.link = textOn(colors.bg, [read("--accent"), colors.fg]);
+  return {
+    kind: previewKindOfTab(),
+    text: view.text(active.buffer),
+    path: active.path,
+    folder: folderPath || "",
+    colors,
+    fontSize: settings.get().fontSize,
+    line: view.topLine(),
+    lineCount: view.lineCount(active.buffer),
+  };
+}
+
+// The text, the colors or the name changed: the page is made again (after a short pause).
+function previewSoon() {
+  if (previewing() && !settings.visible()) preview.update(previewRequest());
+}
+
+// View > Preview (Ctrl/Cmd+Shift+V): the preview of a Markdown or HTML file right of the editor, and back.
+function togglePreview() {
+  if (!active || !previewKindOfTab()) return;
+  active.preview = !active.preview;
+  layout();
+  refresh();
+  view.focus();
 }
 
 // View > Hex View: the bytes of the file on the disk instead of the text or the picture, and back.
@@ -322,6 +364,7 @@ function pathChanged(from, to) {
     view.rename(tab.buffer, target);
   }
   tree.setActive(active ? active.path : "");
+  layout();
   refresh();
   remember();
 }
@@ -412,6 +455,7 @@ async function saveAs(tab = active) {
   view.markSaved(tab.buffer);
   if (other) discard(other);
   tree.setActive(active.path);
+  layout(); // the new name may be one that has a preview
   refresh();
   remember();
   return true;
@@ -655,6 +699,11 @@ document.addEventListener("keydown", event => {
   }
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
   const key = event.key.toLowerCase();
+  if (key === "v" && event.shiftKey) { // Ctrl/Cmd+Shift+V: the preview
+    event.preventDefault();
+    togglePreview();
+    return;
+  }
   // Ctrl+K Ctrl+T: in the editor Monaco does it (view.chord); anywhere else it is done here.
   if (key === "k") chordAt = Date.now();
   else if (key === "t" && Date.now() - chordAt < 3000 && !event.target.closest?.(".monaco-editor")) {
@@ -744,6 +793,7 @@ function buildMenus() {
       { id: "side", label: t("mSide"), keys: "Mod+B", checked: !$("side").hidden, run: toggleSide },
       { id: "minimap", label: t("mMinimap"), checked: s.minimap, run: () => settings.update({ minimap: !s.minimap }) },
       { id: "wrap", label: t("mWrap"), keys: menu.isMac ? "" : "Alt+Z", checked: s.wordWrap === "on", run: () => settings.update({ wordWrap: s.wordWrap === "on" ? "off" : "on" }) },
+      { id: "preview", label: t("mPreview"), keys: "Mod+Shift+V", checked: previewing(), disabled: !previewKindOfTab(), run: togglePreview },
       { id: "hex", label: t("mHex"), checked: !!active && kindOf(active) === "hex", disabled: !active || active.binary || !active.path, run: toggleHex },
       { id: "whitespace", label: t("mWhitespace"), checked: s.renderWhitespace === "all", run: () => settings.update({ renderWhitespace: s.renderWhitespace === "all" ? "none" : "all" }) },
       "-",
@@ -797,6 +847,7 @@ function applyAppearance(s) {
     else root.style.removeProperty(variable);
   }
   view.setColors(dark, scheme, s.vimColoring);
+  previewSoon();
 }
 
 // The texts that are written once (buttons ...). The others, like the tabs and
@@ -848,7 +899,9 @@ async function main() {
   menu.init($("menubar"), buildMenus, () => view.focus());
   shownLanguage = settings.get().language;
 
-  view.start($("editor"), { change: refresh, cursor: showPosition }, settings.get(), wantsDark(settings.get()));
+  view.start($("editor"), { change: () => { refresh(); previewSoon(); }, cursor: showPosition }, settings.get(), wantsDark(settings.get()));
+  view.onScroll(() => { if (previewing()) preview.follow(view.topLine(), view.lineCount(active.buffer)); });
+  preview.init({ openFile: async path => openResult(await backend.readFile(path)) });
   view.chord(pickTheme);
   hexview.init((code, detail, name) => showError(code, detail, name));
   applyAppearance(settings.get());

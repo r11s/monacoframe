@@ -105,6 +105,20 @@ stand out; both colors are checked for contrast like the others (`contrast.js`).
 also a text or a picture, and takes it back; a text with changes that are not saved shows the saved file, with a note. The bytes
 cannot be edited here. The lines are made by `frontend/js/hexdump.js` (tested with `npm test`), the window is `hexview.js`.
 
+## Preview of Markdown and HTML
+
+For a file with the ending .md, .markdown, .mdown, .mkd, .html, .htm or .xhtml, **View > Preview** (Ctrl/Cmd+Shift+V) opens a preview
+right of the editor. It follows what you type (after a pause of 0.2 s), the scroll position of the editor and the theme colors; the bar
+between editor and preview can be dragged. The setting belongs to the tab. A click on a link in the preview scrolls to a place in
+the page (`#name`), opens a web address in the browser of the system, or opens a file beside it (a `.md` file, say) in a new tab.
+
+Nothing in the page can run. The frame has no scripts (`sandbox`), the page gets a strict Content-Security-Policy (only what is
+in the page itself), and what would load or lead somewhere is removed (`frontend/js/page.js`). Style sheets, images and fonts beside the file
+are read by Go (`page.go`, only inside the opened folder or the folder of the file, only these file types, at most 5 MB each) and put
+into the page; pictures from the web are not loaded, their description is shown instead. In Markdown, HTML in the text is shown as text.
+Markdown is made by `marked` (`frontend/vendor/markdown/`, built by `npm run build-markdown`, see THIRD-PARTY-NOTICES.md); the pure parts
+are `previewlib.js` and `markdown.js` (tested with `npm test`), the pane is `preview.js`.
+
 ## Pictures
 
 A file with the ending .png, .jpg, .jpeg, .jpe, .gif, .bmp, .ico, .webp or .avif opens in a tab like any file (tree, Quick Open,

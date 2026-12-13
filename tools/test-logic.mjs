@@ -298,6 +298,45 @@ for (const [name, c] of sets) {
   }
 }
 
+// ---------- Preview (previewlib.js, markdown.js) ----------
+
+const pv = await import(pathToFileURL(path.join(js, "previewlib.js")));
+for (const [name, kind] of [["a.md", "markdown"], ["A.MARKDOWN", "markdown"], ["x.mkd", "markdown"], ["p.html", "html"], ["p.HTM", "html"], ["p.xhtml", "html"], ["a.txt", ""], ["md", ""], ["a.md.bak", ""], ["", ""], [undefined, ""]]) {
+  eq(pv.kindOf(name), kind, `kindOf(${name})`);
+}
+eq(pv.linkTarget("/p/doc.md", "#top"), { type: "anchor", id: "top" });
+eq(pv.linkTarget("/p/doc.md", "#%C3%9Cber-uns"), { type: "anchor", id: "Über-uns" });
+eq(pv.linkTarget("/p/doc.md", "https://example.com/x?a=1"), { type: "web", url: "https://example.com/x?a=1" });
+eq(pv.linkTarget("/p/doc.md", "mailto:a@b.c"), { type: "web", url: "mailto:a@b.c" });
+eq(pv.linkTarget("/p/doc.md", "javascript:alert(1)"), { type: "none" });
+eq(pv.linkTarget("/p/doc.md", "//evil.test/x"), { type: "none" });
+eq(pv.linkTarget("/p/doc.md", ""), { type: "none" });
+eq(pv.linkTarget("", "other.md"), { type: "none" }, "a file with no name yet has no neighbours");
+eq(pv.linkTarget("/p/doc.md", "other.md"), { type: "file", path: "/p/other.md" });
+eq(pv.linkTarget("/p/doc.md", "sub/o%20k.md#part?x"), { type: "file", path: "/p/sub/o k.md" });
+eq(pv.linkTarget("/p/q/doc.md", "../up.md"), { type: "file", path: "/p/up.md" });
+eq(pv.linkTarget("/p/q/doc.md", "/root.md"), { type: "file", path: "/root.md" });
+eq(pv.linkTarget("C:\\work\\doc.md", "sub/a.md"), { type: "file", path: "C:\\work\\sub\\a.md" });
+eq(pv.linkTarget("C:\\work\\p\\doc.md", "../a.md"), { type: "file", path: "C:\\work\\a.md" });
+eq(pv.linkTarget("C:\\work\\doc.md", "/a.md"), { type: "file", path: "C:\\a.md" });
+ok(pv.isDark("#1e1e1e") && !pv.isDark("#ffffff"), "isDark");
+const previewCss = pv.markdownCss({ bg: "#101010", fg: "#eeeeee", bar: "#222222", line: "#444444", link: "#66aaff" }, 16);
+ok(previewCss.includes("background: #101010") && previewCss.includes("16px") && previewCss.includes("color-scheme: dark"), "markdown style sheet");
+ok(pv.markdownCss({ bg: "#fff", fg: "#000", bar: "#eee", line: "#ccc", link: "#00f" }, 999).includes("40px"), "font size is limited");
+
+const md = await import(pathToFileURL(path.join(js, "markdown.js")));
+{
+  const html = md.render("# Titel!\n\nText [l](a.md) ![b](p.png)\n\n<script>alert(1)</script>\n\n## Über uns\n\n## Über uns\n\n```\ncode\n```\n");
+  ok(html.includes('<h1 id="titel">Titel!</h1>'), "heading with id");
+  ok(html.includes('id="über-uns"') && html.includes('id="über-uns-1"'), "same headings get different ids");
+  ok(html.includes('<a href="a.md">l</a>') && html.includes('<img src="p.png" alt="b">'), "links and images");
+  ok(!/<script/i.test(html) && html.includes("&lt;script&gt;"), "HTML in the text is shown as text");
+  ok(html.startsWith('<div data-line="0" data-end="1">'), "blocks know their lines");
+  ok(html.includes('data-line="2"') && html.includes('data-line="8"'), "lines of later blocks");
+  eq(md.render("").length, 0, "empty text");
+}
+eq(md.slug("Hallo Welt!", new Map()), "hallo-welt");
+
 eq(pc.plain("&Datei"), "Datei");
 eq(pc.plain("Datei"), "Datei");
 
