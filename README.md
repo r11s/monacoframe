@@ -59,7 +59,7 @@ on Windows, Linux and macOS), not the menu of the system. Click, or Alt+letter (
 Linux; the letter is underlined while Alt is held), then Up/Down/Left/Right, Enter, Esc. Help has the list of shortcuts
 (made from the menus) and "About". Edit works on the editor (undo, clipboard, find, replace, comment, move and
 duplicate lines); View switches side bar, minimap, word wrap, whitespace and the font size, and keeps it in the settings.
-`Ctrl +` / `Ctrl -` / `Ctrl 0` change the font size, `Alt+Z` word wrap, `Ctrl+Q` quits on Linux.
+`Ctrl +` / `Ctrl -` / `Ctrl 0` change the font size, `Ctrl+Q` quits on Linux.
 
 ## Keys
 

@@ -296,9 +296,16 @@ function editorMenuActions() {
     { id: "preview", label: t("mPreview"), when: "mfPreviewable", run: () => togglePreview() },
     { id: "browser", label: t("mOpenBrowser"), when: "mfBrowse", run: () => openInBrowser() },
     { id: "showhtml", label: t("mShowHtml"), when: "mfShowHtml", run: () => showAsHtml() },
+    // The word wrap: the entry says what a click does (a menu of Monaco has no check marks).
+    { id: "wrap", label: t(settings.get().wordWrap === "on" ? "cmWrapOff" : "cmWrapOn"), when: "mfAlways", run: toggleWrap },
   ];
 }
+function toggleWrap() {
+  const s = settings.get();
+  settings.update({ wordWrap: s.wordWrap === "on" ? "off" : "on" });
+}
 function setEditorConditions() {
+  view.setCondition("mfAlways", true);
   const name = active && kindOf(active) === "editor" ? previewKind(active.name) : "";
   view.setCondition("mfPreviewable", name !== "");
   view.setCondition("mfBrowse", canBrowse(active));
@@ -789,13 +796,6 @@ const folderName = path => path.split(/[\\/]/).filter(Boolean).pop() || path;
 const isLinux = !isWindows && !menu.isMac;
 let chordAt = 0;   // when Ctrl+K was pressed last
 document.addEventListener("keydown", event => {
-  // Alt+Z: word wrap (not on macOS, where Option+Z types a character).
-  if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !menu.isMac && event.code === "KeyZ") {
-    event.preventDefault();
-    const s = settings.get();
-    settings.update({ wordWrap: s.wordWrap === "on" ? "off" : "on" });
-    return;
-  }
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
   const key = event.key.toLowerCase();
   if (key === "v" && event.shiftKey) { // Ctrl/Cmd+Shift+V: the preview
@@ -891,7 +891,7 @@ function buildMenus() {
     { id: "view", label: t("menuView"), items: [
       { id: "side", label: t("mSide"), keys: "Mod+B", checked: !$("side").hidden, run: toggleSide },
       { id: "minimap", label: t("mMinimap"), checked: s.minimap, run: () => settings.update({ minimap: !s.minimap }) },
-      { id: "wrap", label: t("mWrap"), keys: menu.isMac ? "" : "Alt+Z", checked: s.wordWrap === "on", run: () => settings.update({ wordWrap: s.wordWrap === "on" ? "off" : "on" }) },
+      { id: "wrap", label: t("mWrap"), checked: s.wordWrap === "on", run: toggleWrap },
       { id: "preview", label: t("mPreview"), keys: "Mod+Shift+V", checked: previewing(), disabled: !previewKindOfTab(), run: () => togglePreview() },
       { id: "browser", label: t("mOpenBrowser"), disabled: !canBrowse(active), run: () => openInBrowser() },
       { id: "showhtml", label: t("mShowHtml"), disabled: !active || kindOf(active) !== "editor", run: () => showAsHtml() },
@@ -973,10 +973,10 @@ function settingsChanged(s) {
   if (s.language !== shownLanguage) {
     shownLanguage = s.language;
     settings.retranslate();
-    view.setMenuActions(editorMenuActions());
   }
   applyAppearance(s);
   view.applySettings(s);
+  view.setMenuActions(editorMenuActions()); // the entry for the word wrap names the other state
   clearTimeout(settingsTimer);
   settingsTimer = setTimeout(() => backend.saveSettings(JSON.stringify(settings.get())), 500);
 }
