@@ -93,6 +93,14 @@ Linux `~/.config/MonacoFrame`, macOS `~/Library/Application Support/MonacoFrame`
 folder a second after a change, the cursor after five seconds of calm; nothing is written if nothing changed.
 So a crash loses almost nothing.
 
+## Color theme
+
+Ctrl/Cmd+K, then Ctrl/Cmd+T (File > Color Theme …) opens one list of all color schemes, light and dark, the ones of
+the look that is shown now first. Up/Down show the theme at once on the whole window, Enter keeps it, Esc (or a click
+outside) brings back the old one. Typing searches ("dark", "desert"). A theme of the other look changes the
+appearance setting too ("like the system" stays when the system shows that look already). The same choice is on the
+settings page; the list is `frontend/js/picker.js`, what a choice sets is `frontend/js/themepick.js`.
+
 ## Quick Open
 
 Ctrl/Cmd+P opens a small window: type a few letters of a file name (or of its path, `js/set`) and the files of

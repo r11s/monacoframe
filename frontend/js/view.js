@@ -59,6 +59,13 @@ export function start(element, listeners, settings, dark) {
   editor.onDidChangeModelContent(() => listeners.change());
 }
 
+// chord(run): Ctrl+K Ctrl+T (Cmd on macOS) in the editor calls run. Monaco keeps Ctrl+K for its own
+// two-key commands, so this has to be one of them; outside the editor app.js listens itself.
+export function chord(run) {
+  const { KeyMod, KeyCode } = monaco;
+  editor.addCommand(KeyMod.chord(KeyMod.CtrlCmd | KeyCode.KeyK, KeyMod.CtrlCmd | KeyCode.KeyT), run);
+}
+
 // applySettings puts changed settings into the editor and into all texts.
 export function applySettings(settings) {
   indentation = { tabSize: settings.tabSize, insertSpaces: settings.insertSpaces, detectIndentation: settings.detectIndentation };

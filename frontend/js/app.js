@@ -12,6 +12,8 @@ import { ask } from "./dialog.js";
 import * as settings from "./settings.js";
 import * as colors from "./schemes.js";
 import * as quick from "./quickopen.js";
+import * as picker from "./picker.js";
+import * as themepick from "./themepick.js";
 import * as menu from "./menu.js";
 import * as help from "./help.js";
 import * as popup from "./contextmenu.js";
@@ -439,6 +441,24 @@ async function quickOpen() {
   });
 }
 
+// pickTheme (Ctrl+K Ctrl+T): the color themes in one list. Moving through it shows each theme at once;
+// Enter keeps the one that is shown, Esc brings back the old one. What a choice sets: themepick.js.
+function pickTheme() {
+  const s = settings.get();
+  const list = themepick.items(wantsDark(s) ? "dark" : "light");
+  const now = themepick.current(s, wantsDark(s));
+  const look = theme => ({ ...settings.get(), ...themepick.patch(theme, settings.get(), darkQuery.matches) });
+  picker.open({
+    placeholder: t("themePlaceholder"),
+    hint: t("themeHint"),
+    items: list.map(theme => ({ name: theme.name, detail: t(theme.type === "dark" ? "opt_theme_dark" : "opt_theme_light"), value: theme })),
+    current: list.findIndex(theme => theme.type === now.type && theme.id === now.id),
+    preview: theme => applyAppearance(look(theme)),
+    accept: theme => settings.update(themepick.patch(theme, settings.get(), darkQuery.matches)),
+    cancel: () => applyAppearance(settings.get()),
+  });
+}
+
 function toggleSide() {
   const hide = !$("side").hidden;
   $("side").hidden = hide;
@@ -558,6 +578,7 @@ const folderName = path => path.split(/[\\/]/).filter(Boolean).pop() || path;
 // --- Keys ---
 // Cmd on macOS, Ctrl elsewhere. Monaco handles all keys of editing itself.
 const isLinux = !isWindows && !menu.isMac;
+let chordAt = 0;   // when Ctrl+K was pressed last
 document.addEventListener("keydown", event => {
   // Alt+Z: word wrap (not on macOS, where Option+Z types a character).
   if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !menu.isMac && event.code === "KeyZ") {
@@ -568,6 +589,14 @@ document.addEventListener("keydown", event => {
   }
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
   const key = event.key.toLowerCase();
+  // Ctrl+K Ctrl+T: in the editor Monaco does it (view.chord); anywhere else it is done here.
+  if (key === "k") chordAt = Date.now();
+  else if (key === "t" && Date.now() - chordAt < 3000 && !event.target.closest?.(".monaco-editor")) {
+    chordAt = 0;
+    event.preventDefault();
+    pickTheme();
+    return;
+  }
   const size = settings.get().fontSize;
   const actions = {
     "+": () => settings.update({ fontSize: size + 1 }),
@@ -624,6 +653,7 @@ function buildMenus() {
       "-",
       { id: "closeTab", label: t("mCloseTab"), keys: "Mod+W", run: () => closeTab(active) },
       { id: "settings", label: t("mSettings"), keys: "Mod+,", run: settings.open },
+      { id: "theme", label: t("mTheme"), keys: "Mod+K Mod+T", run: pickTheme },
       "-",
       { id: "quit", label: t("mQuit"), keys: quitKeys, run: quitProgram },
     ] },
@@ -741,6 +771,7 @@ async function main() {
   shownLanguage = settings.get().language;
 
   view.start($("editor"), { change: refresh, cursor: showPosition }, settings.get(), wantsDark(settings.get()));
+  view.chord(pickTheme);
   applyAppearance(settings.get());
   darkQuery.addEventListener("change", () => {
     if (settings.get().theme === "system") applyAppearance(settings.get());

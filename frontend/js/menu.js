@@ -23,6 +23,8 @@ const arrows = { Up: "↑", Down: "↓", Left: "←", Right: "→", Plus: "+" };
 // shortcut("Mod+Shift+S") gives the text for the user: "Strg+Umschalt+S", on macOS "⇧⌘S".
 export function shortcut(keys) {
   if (!keys) return "";
+  // Two keys one after the other ("Mod+K Mod+T").
+  if (keys.includes(" ")) return keys.split(" ").map(shortcut).join(" ");
   const parts = keys.split("+").map(key => arrows[key] || key);
   if (isMac) {
     const symbols = { Mod: "⌘", Shift: "⇧", Alt: "⌥", Ctrl: "⌃" };

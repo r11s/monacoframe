@@ -162,6 +162,7 @@ eq(pc.shortcut("Mod+-"), "Strg+-");
 eq(pc.shortcut("Alt+Up"), "Alt+↑");
 eq(pc.shortcut("Ctrl+Shift+Tab"), "Strg+Umschalt+Tab");
 eq(pc.shortcut("Alt+F4"), "Alt+F4");
+eq(pc.shortcut("Mod+K Mod+T"), "Strg+K Strg+T");
 setLanguage("en");
 eq(pc.shortcut("Mod+Shift+S"), "Ctrl+Shift+S");
 eq(pc.shortcut("Shift+Alt+Down"), "Shift+Alt+↓");
@@ -173,6 +174,35 @@ eq(mac.shortcut("Mod+Shift+Z"), "⇧⌘Z");
 eq(mac.shortcut("Alt+Mod+F"), "⌥⌘F");
 eq(mac.shortcut("Ctrl+Tab"), "⌃Tab");
 eq(mac.shortcut("Mod+Plus"), "⌘+");
+eq(mac.shortcut("Mod+K Mod+T"), "⌘K ⌘T");
+
+// ---------- Color theme list ----------
+
+const themepick = await import(pathToFileURL(path.join(js, "themepick.js")));
+const schemes = await import(pathToFileURL(path.join(js, "schemes.js")));
+const lightFirst = themepick.items("light");
+const darkFirst = themepick.items("dark");
+eq(lightFirst.length, darkFirst.length);
+eq(lightFirst.length, schemes.ids("light").length + schemes.ids("dark").length);
+ok(lightFirst.slice(0, schemes.ids("light").length).every(item => item.type === "light"), "light themes first");
+ok(darkFirst.slice(0, schemes.ids("dark").length).every(item => item.type === "dark"), "dark themes first");
+eq(lightFirst[0], { type: "light", id: schemes.standard, name: "MonacoFrame" });
+eq(darkFirst[0], { type: "dark", id: schemes.standard, name: "MonacoFrame" });
+ok(lightFirst.every(item => schemes.ids(item.type).includes(item.id)), "every theme is a known scheme");
+eq(themepick.current({ schemeLight: "morning", schemeDark: "desert" }, false), { type: "light", id: "morning" });
+eq(themepick.current({ schemeLight: "morning", schemeDark: "desert" }, true), { type: "dark", id: "desert" });
+const light = { type: "light", id: "morning" };
+const dark = { type: "dark", id: "desert" };
+// The theme of the look that is shown: only its scheme is set.
+eq(themepick.patch(dark, { theme: "dark" }, false), { schemeDark: "desert" });
+eq(themepick.patch(light, { theme: "light" }, true), { schemeLight: "morning" });
+eq(themepick.patch(dark, { theme: "system" }, true), { schemeDark: "desert" });
+eq(themepick.patch(light, { theme: "system" }, false), { schemeLight: "morning" });
+// The other look: the look changes as well (also from "like the system", else nothing would change).
+eq(themepick.patch(light, { theme: "dark" }, false), { schemeLight: "morning", theme: "light" });
+eq(themepick.patch(dark, { theme: "light" }, true), { schemeDark: "desert", theme: "dark" });
+eq(themepick.patch(light, { theme: "system" }, true), { schemeLight: "morning", theme: "light" });
+eq(themepick.patch(dark, { theme: "system" }, false), { schemeDark: "desert", theme: "dark" });
 
 eq(pc.plain("&Datei"), "Datei");
 eq(pc.plain("Datei"), "Datei");

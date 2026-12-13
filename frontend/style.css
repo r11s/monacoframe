@@ -221,21 +221,23 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .set select:focus, .set input:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 
 /* Quick Open */
-#quick { width: min(42em, 92vw); max-width: none; margin: 8vh auto auto; padding: 8px; }
-#quick-input {
+#quick, #pick { width: min(42em, 92vw); max-width: none; margin: 8vh auto auto; padding: 8px; }
+#quick-input, #pick-input {
   width: 100%; box-sizing: border-box; font: inherit; color: inherit; background: var(--bar);
   border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; outline: none;
 }
-#quick-input:focus { border-color: var(--accent); }
-#quick-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 50vh; overflow-y: auto; }
-#quick-list li { display: flex; gap: 10px; align-items: baseline; padding: 3px 8px; border-radius: 3px; cursor: pointer; white-space: nowrap; }
-#quick-list li.chosen { background: var(--accent); color: #fff; }
+#quick-input:focus, #pick-input:focus { border-color: var(--accent); }
+#quick-list, #pick-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+#quick-list li, #pick-list li { display: flex; gap: 10px; align-items: baseline; padding: 3px 8px; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+#quick-list li.chosen, #pick-list li.chosen { background: var(--accent); color: #fff; }
 #quick-list li.quick-empty { cursor: default; opacity: 0.7; }
 .quick-name { flex: none; }
 .quick-folder { overflow: hidden; text-overflow: ellipsis; opacity: 0.6; font-size: 0.9em; }
-#quick-list mark { background: none; color: inherit; font-weight: bold; text-decoration: underline; }
-#quick-note, #quick-hint { margin: 6px 8px 0; font-size: 12px; opacity: 0.65; }
+#quick-list mark, #pick-list mark { background: none; color: inherit; font-weight: bold; text-decoration: underline; }
+#quick-note, #quick-hint, #pick-hint { margin: 6px 8px 0; font-size: 12px; opacity: 0.65; }
 #quick-note:empty { display: none; }
+/* The color theme list: no dimming behind it, the preview is the point. */
+#pick::backdrop { background: transparent; }
 
 /* Menu bar */
 #bar { padding: 0 4px; }
