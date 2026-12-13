@@ -3,6 +3,8 @@
 A simple editor in its own window: the editor of VS Code (Monaco) in a
 [Wails](https://wails.io) program. No plugins, no surprises. Windows, Linux, macOS.
 
+Website: <https://r11s.github.io/monacoframe/> (the folder `docs/`, shown by GitHub Pages: Settings > Pages > Branch `main`, folder `/docs`).
+
 Status: step 8. Menu bar. Open, edit and save text files, several at a time in tabs, with a file tree. Remembers the last session. Settings. Notices when a file was changed by another program.
 
 ## Build

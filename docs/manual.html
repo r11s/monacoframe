@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MonacoFrame manual</title>
+<meta name="description" content="The manual of MonacoFrame: the window, keys, files, preview, browser and printing, color schemes and settings.">
+<!-- seo -->
+<link rel="canonical" href="https://r11s.github.io/monacoframe/manual.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonacoFrame">
+<meta property="og:title" content="MonacoFrame manual">
+<meta property="og:description" content="The manual of MonacoFrame: the window, keys, files, preview, browser and printing, color schemes and settings.">
+<meta property="og:url" content="https://r11s.github.io/monacoframe/manual.html">
+<meta property="og:image" content="https://r11s.github.io/monacoframe/monacoframe.jpg">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<!-- /seo -->
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<script src="copy.js"></script>
+</head>
+<body>
+<button id="theme" type="button" hidden></button>
+<main>
+  <nav>
+    <a class="logo" href="index.html" aria-label="MonacoFrame"><img src="favicon.png" alt="" width="28" height="28"></a>
+    <a href="index.html">Home</a>
+    <a href="windows.html">Windows</a>
+    <a href="linux.html">Linux</a>
+    <a href="macos.html">macOS</a>
+    <a href="manual.html" aria-current="page">Manual</a>
+    <a class="lang" href="https://github.com/r11s/monacoframe">GitHub</a>
+  </nav>
+
+  <h1 class="page">MonacoFrame manual</h1>
+  <p class="lead">The window, the keys, files, the preview, the browser and the settings.</p>
+<p class="contents">
+    <a href="#what">What it is</a>
+    <a href="#start">First start</a>
+    <a href="#window">The window</a>
+    <a href="#keys">Keys</a>
+    <a href="#files">Files and folders</a>
+    <a href="#preview">Preview</a>
+    <a href="#browser">Browser and printing</a>
+    <a href="#other">Pictures and hex</a>
+    <a href="#themes">Color schemes</a>
+    <a href="#settings">Settings</a>
+    <a href="#saved">What is saved</a>
+    <a href="#limits">Limits</a>
+  </p>
+  <div class="readme">
+
+  <h2 id="what">What MonacoFrame is</h2>
+  <p>MonacoFrame is a simple editor in its own window. The editing is done by Monaco, the
+    editor of VS Code, so typing, selecting, find and replace work as you know them. MonacoFrame
+    adds the window around it: menu bar, file tree, tabs, a status bar, a preview, and
+    settings. It has no extensions, no terminal and no Git view, on purpose.</p>
+
+  <h2 id="start">The first start</h2>
+  <p>On the first start the window is empty. Use <strong>File &gt; Open Folder …</strong> to choose a
+    folder: its files appear in the file tree on the left, and a click opens a file in a tab.
+    You can also start MonacoFrame with a folder or files on the command line:</p>
+  <pre><code>monacoframe C:\work\project
+monacoframe notes.md todo.txt</code></pre>
+  <p>Files and folders named on the command line come on top of the last session.</p>
+
+  <h2 id="window">The window</h2>
+  <h3>Menu bar</h3>
+  <p>File, Edit, View, Go and Help. The menus are part of the page, so they are the same on Windows,
+    Linux and macOS. Click, or press Alt and a letter (Alt+F, Alt+E and so on on Windows and
+    Linux; the letter is underlined while Alt is held), then use the arrow keys, Enter and Esc.
+    <strong>Help &gt; Keyboard Shortcuts</strong> lists all shortcuts. It is made from the menus,
+    so it is always right.</p>
+  <h3>File tree</h3>
+  <p>Click opens a file in a tab. In the tree the arrow keys, Enter and Space work. The folders
+    <code>.git</code>, <code>node_modules</code>, <code>.svn</code> and <code>.hg</code> are not shown.
+    The tree reads the folders again when the window gets the focus, and with the reload button.
+    The side bar is shown or hidden with <strong>View &gt; Side Bar</strong> (Ctrl/Cmd+B).</p>
+  <h3>Tabs</h3>
+  <p>Every open file is a tab, marked when it has unsaved changes. Ctrl+Tab and Ctrl+Shift+Tab
+    switch between the tabs.</p>
+  <h3>Status bar</h3>
+  <p>Line and column, the encoding, the line ending and the language of the file.</p>
+  <h3>Context menus</h3>
+  <p>Right-click works as in VS Code. <strong>A tab:</strong> Close, Close Others, Close to the Right, Close
+    Saved, Close All, Copy Path, Copy Relative Path, Reveal in File Explorer (Finder, file manager),
+    Reveal in Side Bar. <strong>The tree:</strong> New File, New Folder, Reveal in File Explorer, Cut,
+    Copy, Paste, Copy Path, Copy Relative Path, Rename (F2) and Delete. A new name is typed in the row
+    itself. Delete asks first and moves the item to the trash of the system; where that is not
+    possible it asks again before deleting for good. Open tabs follow a rename or a move. Cut and Copy
+    work inside the tree, one item at a time. <strong>The editor:</strong> the usual clipboard actions, Word
+    Wrap, and the entries of the preview and the browser below.</p>
+
+  <h2 id="keys">Keys</h2>
+  <p>Ctrl on Windows and Linux, Cmd on macOS. There are no special keys of MonacoFrame beyond
+    those of the menus.</p>
+  <table>
+    <tr><th>Key</th><th>What it does</th></tr>
+    <tr><td><code>Ctrl+N</code></td><td>New file</td></tr>
+    <tr><td><code>Ctrl+O</code></td><td>Open file</td></tr>
+    <tr><td><code>Ctrl+S</code>, <code>Ctrl+Shift+S</code></td><td>Save, Save As</td></tr>
+    <tr><td><code>Ctrl+W</code></td><td>Close the tab</td></tr>
+    <tr><td><code>Ctrl+Tab</code>, <code>Ctrl+Shift+Tab</code></td><td>Next, previous tab (also <code>Ctrl+PageDown</code>, <code>Ctrl+PageUp</code>)</td></tr>
+    <tr><td><code>Ctrl+P</code></td><td>Quick Open</td></tr>
+    <tr><td><code>Ctrl+G</code></td><td>Go to line</td></tr>
+    <tr><td><code>Ctrl+B</code></td><td>Show or hide the side bar</td></tr>
+    <tr><td><code>Ctrl+,</code></td><td>Settings</td></tr>
+    <tr><td><code>Ctrl+K</code>, then <code>Ctrl+T</code></td><td>Color theme</td></tr>
+    <tr><td><code>Ctrl+Shift+V</code></td><td>Preview of Markdown or HTML</td></tr>
+    <tr><td><code>Ctrl+F</code>, <code>Ctrl+H</code></td><td>Find, Replace (on macOS <code>Alt+Cmd+F</code> for Replace)</td></tr>
+    <tr><td><code>Alt+Up</code>, <code>Alt+Down</code></td><td>Move the line</td></tr>
+    <tr><td><code>Shift+Alt+Down</code></td><td>Duplicate the line</td></tr>
+    <tr><td><code>Alt+Click</code>, <code>Ctrl+Alt+Up/Down</code></td><td>More cursors</td></tr>
+    <tr><td><code>Ctrl+Plus</code>, <code>Ctrl+-</code>, <code>Ctrl+0</code></td><td>Larger, smaller, normal font</td></tr>
+    <tr><td><code>F2</code></td><td>Rename in the file tree</td></tr>
+    <tr><td><code>Ctrl+Q</code></td><td>Quit (Linux; Cmd+Q on macOS)</td></tr>
+  </table>
+  <p>Everything else is Monaco, with its usual keys: <code>Ctrl+Z</code> undo, <code>Ctrl+D</code> the next
+    match, <code>Ctrl+/</code> comment and so on.</p>
+
+  <h2 id="files">Files and folders</h2>
+  <h3>Quick Open</h3>
+  <p><code>Ctrl+P</code> opens a small window: type a few letters of a file name, or of its path
+    (<code>js/set</code>), and the files of the open folder appear, best match first. Up and Down
+    choose, Enter opens, Esc closes. With an empty field the files of the open tabs come first. The
+    list is read again every time, so new files are found. At most 20000 files are searched.</p>
+  <h3>Closing and unsaved files</h3>
+  <p>Closing the window (and Cmd+Q on macOS) asks once, in one dialog that names the files with unsaved
+    changes: Save All, Don't Save or Cancel.</p>
+  <h3>Files changed by another program</h3>
+  <p>Every file has a fingerprint from the moment it was read or saved. Before saving, MonacoFrame
+    compares it with the file on disk. If another program changed the file in the meantime, a dialog
+    asks: Overwrite, Save As, or Cancel. The check happens on saving only; open tabs are not
+    reloaded by themselves.</p>
+  <h3>The session</h3>
+  <p>On the next start MonacoFrame shows the window where it was (if that place is still on a
+    screen), the folder of the tree, the side bar, and the tabs with their files and cursors. Files
+    that are gone are left out. Texts that were not saved are not remembered: closing asks about
+    them.</p>
+
+  <h2 id="preview">Preview of Markdown and HTML</h2>
+  <p>For a file ending in <code>.md</code>, <code>.markdown</code>, <code>.html</code>,
+    <code>.htm</code> and a few more, <strong>View &gt; Preview</strong> (<code>Ctrl+Shift+V</code>) opens a
+    preview right of the editor. It follows what you type and the colors of the theme. The bar between
+    editor and preview can be dragged. The preview is also in the context menus of the editor, the tab and
+    the preview itself.</p>
+  <ul>
+    <li><strong>Scrolling</strong> goes both ways: the preview follows the editor, and the editor follows
+      when you scroll the preview.</li>
+    <li><strong>Markdown:</strong> a double click on a block goes back to the editor, with the cursor in its
+      line. <strong>Esc</strong> in the preview gives the focus back to the editor.</li>
+    <li><strong>Links:</strong> <code>#name</code> scrolls to a place in the page, a web address opens in
+      the browser of the system, a link to a file beside it (a <code>.md</code> file, say) opens it in a new
+      tab.</li>
+    <li><strong>HTML in Markdown:</strong> a short list of safe tags stays (<code>&lt;details&gt;</code>,
+      tables, aligned images, task list check boxes); scripts, event attributes, styles and forms are
+      removed.</li>
+  </ul>
+  <p>Nothing in the preview can run. It has no scripts, a strict content policy, and what would load
+    or lead somewhere is removed. Style sheets, images and fonts beside the file are read from the
+    opened folder (or the folder of the file) and put into the page; pictures from the web are not
+    loaded, their description is shown instead.</p>
+
+  <h2 id="browser">Browser and printing</h2>
+  <p>Two entries of the View menu (also in the context menus of the editor and the tab, and
+    <strong>Open in Browser</strong> in that of a file in the tree) show a file in your browser.</p>
+  <h3>Open in Browser</h3>
+  <p>Shows the saved file at its address on a small <strong>web server</strong>, like the one at a
+    hoster. The folder in the file tree is the site (<code>http://localhost:8080/</code>; if that port
+    is taken the next free one up to 8099, and the message at the top says which). Every sub-folder is a
+    site of its own: <code>shop/</code> is at <code>http://shop.localhost:8080/</code>, so links such as
+    <code>/css/style.css</code> work as they will at the hoster, scripts run, and <code>fetch()</code> works.
+    A folder shows its <code>index.html</code>, nothing is listed. A Markdown file is shown as a page, with
+    its local images; <code>?raw</code> at the end of the address gives the text. The browser shows the file
+    on the disk: unsaved changes are not in it, and a change shows after a reload.</p>
+  <p>The server listens on <code>127.0.0.1</code> only, answers only to the names
+    <code>localhost</code>, <code>127.0.0.1</code> and <code>*.localhost</code>, reads files and writes
+    nothing. Files and folders whose name starts with a dot (<code>.git</code>, <code>.env</code>) are never
+    sent, and no link leads out of the folder. It starts with the first use and ends with MonacoFrame.</p>
+  <h3>Show as HTML (for printing)</h3>
+  <p>Makes a page <strong>for printing</strong> and shows it in the browser, where you print it or save it
+    as PDF. For a Markdown or HTML file it is the page as the preview shows it. For any other file it is the
+    text with the colors of the editor and line numbers; long lines wrap. On paper it is black on white;
+    with a dark color scheme the syntax colors are left out too, a light scheme keeps them. The page is a
+    copy: show it again after a change.</p>
+
+  <h2 id="other">Pictures and hex</h2>
+  <p>A file ending in .png, .jpg, .jpeg, .gif, .bmp, .ico, .webp or .avif opens in a tab as a picture,
+    all of it in the window and never larger than it is. A click shows its real size, a second click goes
+    back. A checkerboard shows the transparent parts, and the status bar names the type and the size.
+    A picture cannot be edited. SVG is text and opens in the editor.</p>
+  <p>A file that is no text (programs, archives, documents) opens as <strong>hex and ASCII</strong>, read
+    only:</p>
+  <pre><code>00000000  25 50 44 46 2d 31 2e 37  0a 25 e2 e3 cf d3 0a 31  |%PDF-1.7.%.....1|</code></pre>
+  <p>Buttons move through the file, which is read in sections, so a file of any size opens at once. Control
+    characters are red and the bytes from 80 on (umlauts, byte order mark, no-break space) are orange, so
+    hidden characters stand out. <strong>View &gt; Hex View</strong> shows any file this way, also a text or a
+    picture, and takes it back.</p>
+
+  <h2 id="themes">Color schemes</h2>
+  <p><code>Ctrl+K</code>, then <code>Ctrl+T</code> (File &gt; Color Theme …) opens one list of all color
+    schemes, light and dark, the ones of the look that is shown now first. Up and Down show the theme at
+    once on the whole window, Enter keeps it, Esc brings back the old one. Typing searches.</p>
+  <p>The 34 color schemes are the ones of <a href="https://www.vim.org">Vim</a>
+    (<code>desert</code>, <code>evening</code>, <code>habamax</code>, <code>retrobox</code> and so on, with
+    the names Vim gives them), plus <strong>MonacoFrame</strong> as the standard. They color the editor, the
+    tabs, the side bar and the dialogs. Since the colors come from Vim, which does not care for this window,
+    MonacoFrame works out the colors of a chosen line, of messages and of dimmed text so that they are always
+    easy to read (contrast of at least 4.5:1). The colors of the code stay as Vim has them.</p>
+  <p><strong>Syntax colors like Vim</strong> (a setting in Editor): with a color scheme of Vim chosen, the code
+    is colored with the syntax rules of Vim itself, so it looks as it does in gVim. Vim does not have to be
+    installed. It works for 87 languages and formats; any other file keeps the colors of Monaco.</p>
+
+  <h2 id="settings">Settings</h2>
+  <p><strong>File &gt; Settings …</strong> (<code>Ctrl+,</code>) opens the settings page, like in VS Code. It has a tab
+    of its own (close it with Esc, <code>Ctrl+W</code> or the × of the tab). At the top is a search box, at the left
+    the categories, and each setting has a title, an explanation and its control. A setting that differs from
+    the default has a bar at its left edge and a Reset link; Reset all restores the defaults. Changes work
+    at once.</p>
+  <table>
+    <tr><th>Setting</th><th>What it does</th></tr>
+    <tr><td>Appearance</td><td>Like the system, light or dark</td></tr>
+    <tr><td>Color schemes</td><td>One for the light look and one for the dark look</td></tr>
+    <tr><td>Language</td><td>Automatic, German or English (the built-in menus and the find box of Monaco stay English)</td></tr>
+    <tr><td>Font size</td><td>8 to 40 pixels (also Ctrl+Plus, Ctrl+-, Ctrl+0)</td></tr>
+    <tr><td>Font</td><td>A list of known fonts, the font of the system, or an own name. It is used in the editor, the hex view and the print page. A font that is not installed gives the default font.</td></tr>
+    <tr><td>Tab width, spaces, detect indentation</td><td>How a tab is shown and what the Tab key inserts</td></tr>
+    <tr><td>Word wrap</td><td>Also in the View menu and the context menu of the editor</td></tr>
+    <tr><td>Minimap</td><td>The small overview at the right edge</td></tr>
+    <tr><td>Scroll bar</td><td>Can be hidden; scrolling by wheel, touch pad and keys still works</td></tr>
+    <tr><td>Show whitespace</td><td>None, selection or all</td></tr>
+    <tr><td>Syntax colors like Vim</td><td>On or off</td></tr>
+  </table>
+
+  <h2 id="saved">What is saved</h2>
+  <p>Two files in the settings folder of your user: <code>settings.json</code> and <code>session.json</code>.</p>
+  <table>
+    <tr><th>System</th><th>Folder</th></tr>
+    <tr><td>Windows</td><td><code>%AppData%\MonacoFrame</code></td></tr>
+    <tr><td>Linux</td><td><code>~/.config/MonacoFrame</code></td></tr>
+    <tr><td>macOS</td><td><code>~/Library/Application Support/MonacoFrame</code></td></tr>
+  </table>
+  <p>A wrong or missing value in <code>settings.json</code> is replaced by the default. Deleting
+    <code>session.json</code> starts clean. The session is written a second after a change, so a crash loses
+    almost nothing.</p>
+
+  <h2 id="limits">Limits</h2>
+  <ul>
+    <li>Text files in UTF-8, up to 20 MB. A file with mixed line endings gets one kind when saved.</li>
+    <li>Pictures up to 32 MB. Pictures and hex are shown, not edited.</li>
+    <li>No extensions, no terminal, no Git view, no search across all files. Use your terminal for those
+      (<code>git</code>, <code>grep</code>); start MonacoFrame again for another folder.</li>
+    <li>MonacoFrame is MIT licensed. The color schemes and the Vim coloring come from Vim and are under the
+      Vim license. All components are listed in
+      <a href="https://github.com/r11s/monacoframe/blob/main/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a>.</li>
+  </ul>
+
+  </div>
+
+</main>
+</body>
+</html>

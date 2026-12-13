@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MonacoFrame on macOS</title>
+<meta name="description" content="How to build and install MonacoFrame on macOS.">
+<!-- seo -->
+<link rel="canonical" href="https://r11s.github.io/monacoframe/macos.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonacoFrame">
+<meta property="og:title" content="MonacoFrame on macOS">
+<meta property="og:description" content="How to build and install MonacoFrame on macOS.">
+<meta property="og:url" content="https://r11s.github.io/monacoframe/macos.html">
+<meta property="og:image" content="https://r11s.github.io/monacoframe/monacoframe.jpg">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<!-- /seo -->
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<script src="copy.js"></script>
+</head>
+<body>
+<button id="theme" type="button" hidden></button>
+<main>
+  <nav>
+    <a class="logo" href="index.html" aria-label="MonacoFrame"><img src="favicon.png" alt="" width="28" height="28"></a>
+    <a href="index.html">Home</a>
+    <a href="windows.html">Windows</a>
+    <a href="linux.html">Linux</a>
+    <a href="macos.html" aria-current="page">macOS</a>
+    <a href="manual.html">Manual</a>
+    <a class="lang" href="https://github.com/r11s/monacoframe">GitHub</a>
+  </nav>
+
+  <h1 class="page">MonacoFrame on macOS</h1>
+  <p class="lead">macOS with the Xcode command line tools</p>
+<h2>Requirements</h2>
+  <ul>
+    <li><a href="https://go.dev/dl/">Go</a> 1.26 or newer, stable release</li>
+    <li>The Xcode command line tools (a C compiler and the system headers):
+      <code>xcode-select --install</code></li>
+    <li><a href="https://git-scm.com/downloads">Git</a> (it comes with the command line tools),
+      or download the source as a ZIP from GitHub</li>
+  </ul>
+  <p>Node.js is not needed.</p>
+
+  <h2 id="build">Build</h2>
+  <pre><code>git clone https://github.com/r11s/monacoframe.git
+cd monacoframe
+./build-macos.sh</code></pre>
+  <p>The first time, Go downloads the required modules and checks them against
+    <code>go.sum</code>. The script makes the program <code>monacoframe</code> and the
+    application <code>monacoframe.app</code>: the same program with its name and icon, for the Dock
+    and the Finder.</p>
+
+  <h2 id="install">Install</h2>
+  <p>In the <code>monacoframe</code> folder:</p>
+  <pre><code>sh install-macos.sh</code></pre>
+  <p>The script asks what it needs to know. It installs for the current user only: it copies
+    <code>monacoframe.app</code> to <code>~/Applications</code> and puts an alias on the desktop if
+    you want one. If MonacoFrame is running, the script waits until you have closed it.</p>
+
+  <h2>Start</h2>
+  <p>Open MonacoFrame from <code>~/Applications</code> (or with Spotlight), or from a terminal:</p>
+  <pre><code>~/Applications/monacoframe.app/Contents/MacOS/monacoframe ~/work/project</code></pre>
+  <p>Cmd+Q quits. Closing the window and Cmd+Q ask first if a file has unsaved changes.</p>
+
+  <h2 id="delete-clone">Delete the clone</h2>
+  <p>After installing, the <code>monacoframe</code> folder is no longer needed. Go one level
+    up and delete it:</p>
+  <pre><code>cd ..
+rm -rf monacoframe</code></pre>
+
+  <h2 id="update">Update</h2>
+  <p>Get the new source, build it and run the install script. It finds the installation and
+    asks: Update, Remove or Cancel. Choose Update.</p>
+  <pre><code>cd monacoframe
+git pull
+./build-macos.sh
+sh install-macos.sh</code></pre>
+
+  <h2 id="remove">Remove</h2>
+  <p>Run <code>sh install-macos.sh</code> again and choose Remove. If you deleted the folder,
+    download only the script:</p>
+  <pre><code>curl -O https://raw.githubusercontent.com/r11s/monacoframe/main/install-macos.sh
+sh install-macos.sh</code></pre>
+
+  <h2>Settings</h2>
+  <p>Settings are stored in <code>~/Library/Application Support/MonacoFrame</code>:
+    <code>settings.json</code> and <code>session.json</code>. The install script never
+    touches them. Delete <code>session.json</code> to start clean.</p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MonacoFrame: a simple editor in its own window</title>
+<meta name="description" content="MonacoFrame: a simple editor in its own window. The editor of VS Code (Monaco) with the functions you need, without endless plugins. Menu bar, file tree, tabs, Markdown and HTML preview, color schemes of Vim. For Windows, Linux and macOS.">
+<!-- seo -->
+<link rel="canonical" href="https://r11s.github.io/monacoframe/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonacoFrame">
+<meta property="og:title" content="MonacoFrame: a simple editor in its own window">
+<meta property="og:description" content="MonacoFrame: a simple editor in its own window. The editor of VS Code (Monaco) with the functions you need, without endless plugins. Menu bar, file tree, tabs, Markdown and HTML preview, color schemes of Vim. For Windows, Linux and macOS.">
+<meta property="og:url" content="https://r11s.github.io/monacoframe/">
+<meta property="og:image" content="https://r11s.github.io/monacoframe/monacoframe.jpg">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<!-- /seo -->
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<script src="copy.js"></script>
+</head>
+<body>
+<button id="theme" type="button" hidden></button>
+<main>
+  <nav>
+    <a class="logo" href="index.html" aria-label="MonacoFrame"><img src="favicon.png" alt="" width="28" height="28"></a>
+    <a href="index.html" aria-current="page">Home</a>
+    <a href="windows.html">Windows</a>
+    <a href="linux.html">Linux</a>
+    <a href="macos.html">macOS</a>
+    <a href="manual.html">Manual</a>
+    <a class="lang" href="https://github.com/r11s/monacoframe">GitHub</a>
+  </nav>
+
+  <header>
+    <!-- Screenshot: light or dark like the page (theme.js sets data-theme, style.css shows one of them). -->
+    <figure class="shot">
+      <img class="light" src="monacoframe_light.png" width="1611" height="646" alt="The MonacoFrame window: menu bar and tabs at the top, the file tree at the left, a C file with syntax colors at the right, the status bar at the bottom">
+      <img class="dark" src="monacoframe_dark.png" width="1612" height="649" alt="The MonacoFrame window: menu bar and tabs at the top, the file tree at the left, a C file with syntax colors at the right, the status bar at the bottom">
+    </figure>
+    <h1>MonacoFrame</h1>
+    <p class="claim">A simple editor in its own window: the editor of VS Code with the functions you need, without endless plugins and without keys that behave strangely.</p>
+    <p class="buttons">
+      <a class="button main" href="windows.html">Windows</a>
+      <a class="button main" href="linux.html">Linux</a>
+      <a class="button main" href="macos.html">macOS</a>
+      <a class="button" href="https://github.com/r11s/monacoframe">Source on GitHub</a>
+    </p>
+    <p class="note">The user interface is available in English and German.</p>
+  </header>
+
+  <h2>Why MonacoFrame?</h2>
+  <p class="intro">An editor that does what you need and nothing you don't have to
+    switch off first.</p>
+  <p>You want an editor like VS Code: a clear window, tabs, a file tree, search and
+    replace, a text editor that is good to type in. But not the rest: extensions,
+    a terminal, panels for Git, notifications, and keys that do something else
+    depending on what is installed.</p>
+  <p>MonacoFrame has been built step by step, and only what makes sense went
+    in. The editing is done by Monaco, the editor of VS Code itself, so the
+    keys and the feel are the ones you know. Around it there is a plain window
+    that looks and works the same on Windows, Linux and macOS:</p>
+  <ul>
+    <li><strong>See your project.</strong> Open a folder: the file tree is on the
+      left, the open files are tabs, and a menu has the usual actions. Right-click
+      a tab or an item of the tree for the rest: new file, rename, delete (to the
+      trash), copy path, show in the file manager.</li>
+    <li><strong>Find files fast.</strong> Ctrl+P opens Quick Open: type a few
+      letters of a name or a path and the best match comes first.</li>
+    <li><strong>Pick up where you left off.</strong> Window, folder, tabs and
+      cursor positions come back on the next start.</li>
+    <li><strong>Never lose a change.</strong> If another program changed a file
+      you have open, MonacoFrame asks before it saves: Overwrite, Save As or Cancel.
+      Closing asks once and names the files with unsaved changes.</li>
+    <li><strong>Read Markdown and HTML as pages.</strong> A preview next to the
+      editor follows what you type and scrolls with you, in both directions.
+      Links work, and nothing in the page can run.</li>
+    <li><strong>See your pages as they will be online.</strong> One menu entry shows
+      a file in your browser, served from a small web server of your own folder,
+      like a hoster does.</li>
+    <li><strong>Print your code.</strong> Show as HTML makes a page with the
+      colors and line numbers you see. Print it or save it as PDF from the browser.</li>
+    <li><strong>Look at things that are not text.</strong> Pictures show as pictures.
+      Any file can be shown as hex and ASCII, to find the hidden character
+      that breaks your build.</li>
+    <li><strong>Make it look the way you like.</strong> The 34 color schemes of Vim
+      are built in, light and dark, and the whole window follows them. The code can
+      be colored with the syntax rules of Vim itself. Font, size, tab width, word
+      wrap, minimap and even the scroll bar are settings.</li>
+  </ul>
+  <p><strong>Settings like in VS Code.</strong> A settings page with a search box;
+    a setting that differs from the default is marked and can be reset. There
+    is no settings file you must edit by hand.</p>
+  <p><strong>Who it is for.</strong> People who write code, Markdown, HTML or plain
+    text and want a clean editor with the comforts of a modern one. People who
+    work on Windows, Linux and macOS and want the same editor everywhere.</p>
+  <p><strong>Who it is not for.</strong> If you need extensions, an integrated
+    terminal, a Git view, a debugger or a search across all files, MonacoFrame is
+    not that, and it will stay that way on purpose. Use your terminal for those
+    (<code>git</code>, <code>grep</code>), and start MonacoFrame once more
+    for another folder.</p>
+
+  <h2>How it works</h2>
+  <p>MonacoFrame is a program in Go. A window of the system shows a web page with
+    Monaco, the editor of VS Code, built with <a href="https://wails.io">Wails</a>.
+    Go reads and writes the files; the page shows them. The parts are kept apart
+    (model, controller, view), so each of them is small and tested by itself.</p>
+  <p>Monaco is part of the program, and MonacoFrame does not need the internet.
+    The preview loads nothing from the web, and the web server that shows your
+    files in the browser listens on your own computer only.</p>
+
+  <h2>Features</h2>
+  <ul>
+    <li>Monaco 0.58, the editor of VS Code: find and replace, several cursors, folding,
+      bracket pair colors, move and duplicate lines, comment lines.</li>
+    <li>Menu bar (File, Edit, View, Go, Help), the same on every system, with the keyboard
+      (Alt+letter) or the mouse.</li>
+    <li>File tree with context menus, tabs with context menus, status bar with line,
+      column, encoding, line ending and language.</li>
+    <li>Quick Open (Ctrl+P), Go to Line (Ctrl+G), a list of the shortcuts in the Help menu.</li>
+    <li>Session: window, folder, side bar, tabs and cursors come back.</li>
+    <li>Changed files are noticed before saving; closing asks once for all unsaved files.</li>
+    <li>Preview of Markdown and HTML, live, with links, in both scroll directions.</li>
+    <li>Open in Browser through a local web server; Show as HTML for printing and PDF.</li>
+    <li>Pictures (PNG, JPEG, GIF, BMP, ICO, WebP, AVIF) and a hex view for any file.</li>
+    <li>34 color schemes of Vim, light and dark, with a contrast check; optional syntax
+      colors of Vim itself for 87 languages and formats.</li>
+    <li>Settings page with search: appearance, color schemes, language, font size,
+      font, tab width, spaces, indentation, word wrap, minimap, scroll bar, whitespace.</li>
+    <li>Interface in English and German.</li>
+    <li>Works with files in UTF-8, up to 20 MB.</li>
+  </ul>
+
+  <h2>Installation</h2>
+  <p>There are no ready-made downloads. You build MonacoFrame yourself, which
+    takes a few commands. Choose your system:</p>
+  <ul>
+    <li><a href="windows.html">Windows</a> 10 or 11</li>
+    <li><a href="linux.html">Linux</a>, described for Ubuntu 24.04 or newer</li>
+    <li><a href="macos.html">macOS</a></li>
+  </ul>
+  <p>The <a href="manual.html">manual</a> explains the window, the keys, files,
+    the preview, the browser and printing, and the settings.</p>
+
+</main>
+</body>
+</html>

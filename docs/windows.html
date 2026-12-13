@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MonacoFrame on Windows</title>
+<meta name="description" content="How to build and install MonacoFrame on Windows 10 or 11.">
+<!-- seo -->
+<link rel="canonical" href="https://r11s.github.io/monacoframe/windows.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonacoFrame">
+<meta property="og:title" content="MonacoFrame on Windows">
+<meta property="og:description" content="How to build and install MonacoFrame on Windows 10 or 11.">
+<meta property="og:url" content="https://r11s.github.io/monacoframe/windows.html">
+<meta property="og:image" content="https://r11s.github.io/monacoframe/monacoframe.jpg">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<!-- /seo -->
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<script src="copy.js"></script>
+</head>
+<body>
+<button id="theme" type="button" hidden></button>
+<main>
+  <nav>
+    <a class="logo" href="index.html" aria-label="MonacoFrame"><img src="favicon.png" alt="" width="28" height="28"></a>
+    <a href="index.html">Home</a>
+    <a href="windows.html" aria-current="page">Windows</a>
+    <a href="linux.html">Linux</a>
+    <a href="macos.html">macOS</a>
+    <a href="manual.html">Manual</a>
+    <a class="lang" href="https://github.com/r11s/monacoframe">GitHub</a>
+  </nav>
+
+  <h1 class="page">MonacoFrame on Windows</h1>
+  <p class="lead">Windows 10 or 11</p>
+<h2>Requirements</h2>
+  <ul>
+    <li><a href="https://go.dev/dl/">Go</a> 1.26 or newer, stable release</li>
+    <li><a href="https://git-scm.com/downloads">Git</a>, or download the
+      source as a ZIP from GitHub</li>
+    <li>Microsoft Edge WebView2 (already part of Windows 11)</li>
+  </ul>
+  <p>Node.js and a C compiler are not needed.</p>
+
+  <h2 id="build">Build</h2>
+  <p>In PowerShell:</p>
+  <pre><code>git clone https://github.com/r11s/monacoframe.git
+cd monacoframe
+.\build-windows.ps1</code></pre>
+  <p>The first time, Go downloads the required modules and checks them against
+    <code>go.sum</code>. The result is <code>monacoframe.exe</code> in the same
+    folder. Close MonacoFrame first if it is running, otherwise the file cannot be
+    written.</p>
+  <p>If PowerShell refuses to run the script (execution policy), start it like this:</p>
+  <pre><code>powershell -ExecutionPolicy Bypass -File .\build-windows.ps1</code></pre>
+
+  <h2 id="install">Install</h2>
+  <p>The build only makes <code>monacoframe.exe</code> in the <code>monacoframe</code>
+    folder. The install script puts it in place for you, so that you do not have
+    to start it from there. In PowerShell, in the <code>monacoframe</code> folder:</p>
+  <pre><code>.\install-windows.ps1</code></pre>
+  <p>The script asks for</p>
+  <ol>
+    <li>the folder (Enter takes <code>%LocalAppData%\Programs\MonacoFrame</code>; no
+      administrator rights are needed), and</li>
+    <li>whether to put a shortcut on the desktop.</li>
+  </ol>
+  <p>Then it copies <code>monacoframe.exe</code> and adds MonacoFrame to the Start menu.
+    If MonacoFrame is running, the script waits until you have closed it. It never closes
+    MonacoFrame itself, so nothing that is open gets lost. Your settings stay as they
+    are.</p>
+
+  <h2>Start</h2>
+  <p>Open MonacoFrame from the Start menu (type <code>MonacoFrame</code>) or with the
+    shortcut on the desktop. To start it with a folder or files, in PowerShell:</p>
+  <pre><code>&amp; "$env:LocalAppData\Programs\MonacoFrame\monacoframe.exe" C:\work\project</code></pre>
+  <p>(Without installing, double-click <code>monacoframe.exe</code> in the
+    <code>monacoframe</code> folder.)</p>
+
+  <h2 id="delete-clone">Delete the clone</h2>
+  <p>After installing, the <code>monacoframe</code> folder is no longer needed: the
+    Start menu entry and the shortcut point to the installed copy. Go one level
+    up and delete it (in PowerShell):</p>
+  <pre><code>cd ..
+Remove-Item -Recurse -Force monacoframe</code></pre>
+
+  <h2 id="update">Update</h2>
+  <p>An update works like the first installation: get the new source, build it and
+    run the install script. It finds the installation and asks: Update, Remove or
+    Cancel. Choose Update.</p>
+  <pre><code>cd monacoframe
+git pull
+.\build-windows.ps1
+.\install-windows.ps1</code></pre>
+  <p>If you deleted the folder, go back to <a href="#build">Build</a> and clone the
+    source again. The script asks Update as well.</p>
+
+  <h2 id="remove">Remove</h2>
+  <p>The install script also removes MonacoFrame: run it again and choose Remove. If you
+    deleted the <code>monacoframe</code> folder, download only the script (nothing is built for
+    this):</p>
+  <pre><code>irm https://raw.githubusercontent.com/r11s/monacoframe/main/install-windows.ps1 -OutFile install-windows.ps1
+.\install-windows.ps1</code></pre>
+
+  <h2>Settings</h2>
+  <p>Settings are stored in <code>%AppData%\MonacoFrame</code>:
+    <code>settings.json</code> (appearance, color schemes, font and so on) and
+    <code>session.json</code> (the state of the last session). The install script never
+    touches them. Delete <code>session.json</code> to start clean.</p>
+
+</main>
+</body>
+</html>
