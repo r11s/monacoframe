@@ -14,6 +14,7 @@ import * as colors from "./schemes.js";
 import * as quick from "./quickopen.js";
 import * as picker from "./picker.js";
 import * as themepick from "./themepick.js";
+import { derive } from "./contrast.js";
 import * as menu from "./menu.js";
 import * as help from "./help.js";
 import * as popup from "./contextmenu.js";
@@ -717,6 +718,15 @@ function applyAppearance(s) {
   root.dataset.theme = dark ? "dark" : "light";
   for (const [key, variable] of Object.entries(colorVariables)) {
     if (scheme) root.style.setProperty(variable, scheme.ui[key]);
+    else root.style.removeProperty(variable);
+  }
+  // The letters that are readable on these colors (contrast.js): a scheme of Vim does not care for our window.
+  const computed = getComputedStyle(root);
+  const read = name => computed.getPropertyValue(name).trim();
+  const safe = derive({ bg: read("--bg"), fg: read("--fg"), bar: read("--bar"), accent: read("--accent"),
+    errorBg: read("--error-bg"), errorFg: read("--error-fg") });
+  for (const [key, variable] of Object.entries({ accentFg: "--accent-fg", errorText: "--error-text", dim: "--dim" })) {
+    if (key in safe) root.style.setProperty(variable, String(safe[key]));
     else root.style.removeProperty(variable);
   }
   view.setColors(dark, scheme, s.vimColoring);

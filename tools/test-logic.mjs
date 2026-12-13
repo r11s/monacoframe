@@ -204,6 +204,48 @@ eq(themepick.patch(dark, { theme: "light" }, true), { schemeDark: "desert", them
 eq(themepick.patch(light, { theme: "system" }, true), { schemeLight: "morning", theme: "light" });
 eq(themepick.patch(dark, { theme: "system" }, false), { schemeDark: "desert", theme: "dark" });
 
+// ---------- Contrast ----------
+
+const contrast = await import(pathToFileURL(path.join(js, "contrast.js")));
+const rgbOf = contrast.parse;
+eq(rgbOf("#fff"), [255, 255, 255]);
+eq(rgbOf("#0066B8"), [0, 102, 184]);
+eq(rgbOf("red"), null);
+eq(rgbOf("#12345"), null);
+ok(Math.abs(contrast.ratio([0, 0, 0], [255, 255, 255]) - 21) < 1e-9, "black on white is 21");
+eq(contrast.ratio([10, 20, 30], [10, 20, 30]), 1);
+// White on white: the letters become something else.
+eq(contrast.derive({ bg: "#333333", fg: "#ffffff", bar: "#454545", accent: "#ffffff", errorBg: "#662626", errorFg: "#ffffff" }).accentFg, "#333333");
+eq(contrast.derive({ bg: "#ffffff", fg: "#000000", bar: "#e8e8e8", accent: "#0066b8", errorBg: "#fde7e9", errorFg: "#a1260d" }).accentFg, "#ffffff");
+eq(contrast.derive({ bg: "#ffffff", fg: "#000000", bar: "#e8e8e8", accent: "#0066b8", errorBg: "#fde7e9", errorFg: "#a1260d" }).errorText, "#a1260d");
+eq(contrast.derive({ bg: "#ffffff", fg: "#000000", bar: "#e8e8e8", accent: "nonsense", errorBg: "#fde7e9", errorFg: "#a1260d" }), {});
+eq(contrast.dimFloor("#ffffff", ["#ffffff"]), 1, "nothing to see: no dimming");
+const gray = contrast.dimFloor("#000000", ["#ffffff"]);
+ok(gray > 0.5 && gray < 0.6, "black on white: about #767676 is the lightest gray that is readable");
+
+// The colors of every scheme (and of style.css) give readable text for all that app.js derives.
+const css = readFileSync(path.join(root, "frontend", "style.css"), "utf8");
+const cssColors = block => Object.fromEntries([...block.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{3,6});/gi)].map(m => [m[1], m[2]]));
+const lightCss = cssColors(css.match(/:root\s*\{([^}]*)\}/)[1]);
+const darkCss = cssColors(css.match(/:root\[data-theme="dark"\]\s*\{([^}]*)\}/)[1]);
+const sets = [["MonacoFrame light", lightCss], ["MonacoFrame dark", darkCss],
+  ...schemes.schemes.map(x => [x.id, { bg: x.ui.bg, fg: x.ui.fg, bar: x.ui.bar, accent: x.ui.accent, "error-bg": x.ui.errorBg, "error-fg": x.ui.errorFg }])];
+for (const [name, c] of sets) {
+  const colors = { bg: c.bg, fg: c.fg, bar: c.bar, accent: c.accent, errorBg: c["error-bg"], errorFg: c["error-fg"] };
+  const d = contrast.derive(colors);
+  ok(d.accentFg && d.errorText, `${name}: colors for contrast`);
+  const p = rgbOf;
+  ok(contrast.ratio(p(d.accentFg), p(colors.accent)) >= 4.5, `${name}: chosen line is readable`);
+  ok(contrast.ratio(p(d.errorText), p(colors.errorBg)) >= 4.5, `${name}: error text is readable`);
+  ok(d.dim >= 0 && d.dim <= 1, `${name}: dim`);
+  // The dimmest text (the floor, as opacity over the background and over the bar) is still readable.
+  for (const surface of [colors.bg, colors.bar]) {
+    const f = p(colors.fg), b = p(surface);
+    const dimmed = f.map((v, i) => d.dim * v + (1 - d.dim) * b[i]);
+    ok(contrast.ratio(dimmed, b) >= 4.5 - 1e-9, `${name}: dimmed text on ${surface} is readable`);
+  }
+}
+
 eq(pc.plain("&Datei"), "Datei");
 eq(pc.plain("Datei"), "Datei");
 

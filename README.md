@@ -101,6 +101,15 @@ outside) brings back the old one. Typing searches ("dark", "desert"). A theme of
 appearance setting too ("like the system" stays when the system shows that look already). The same choice is on the
 settings page; the list is `frontend/js/picker.js`, what a choice sets is `frontend/js/themepick.js`.
 
+## Contrast
+
+The colors of the schemes come from Vim, which does not care for our window (a chosen line in white letters on a white
+accent color). So `frontend/js/contrast.js` works out, from the colors of the scheme, the letters of a chosen line,
+the letters of an error message, and how far a dimmed text (hints, paths, key names) may fade; each is at least
+4.5:1, the WCAG limit for easy reading. `app.js` sets the results as `--accent-fg`, `--error-text` and `--dim`.
+`node tools/test-logic.mjs` checks this for every scheme. The colors of the *editor* (code, line numbers, comments)
+are left as Vim has them.
+
 ## Quick Open
 
 Ctrl/Cmd+P opens a small window: type a few letters of a file name (or of its path, `js/set`) and the files of

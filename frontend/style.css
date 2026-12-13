@@ -53,7 +53,7 @@ body {
   flex: none;
   padding: 6px 12px;
   background: var(--error-bg);
-  color: var(--error-fg);
+  color: var(--error-text, var(--error-fg));
   border-bottom: 1px solid var(--line);
 }
 #editor { flex: 1 1 auto; min-height: 0; }
@@ -99,7 +99,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
   border-top: 2px solid transparent;
   cursor: pointer;
   user-select: none;
-  opacity: 0.75;
+  opacity: max(0.75, var(--dim, 0));
 }
 .tab:hover { opacity: 1; }
 .tab.active { background: var(--bg); border-top-color: var(--accent); opacity: 1; }
@@ -155,7 +155,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 #refresh { padding: 0 6px; line-height: 18px; text-transform: none; }
 #tree { flex: 1 1 auto; overflow: auto; outline: none; padding: 2px 0; }
 #side-empty { padding: 12px; }
-#side-empty p { margin: 0 0 8px; opacity: 0.8; }
+#side-empty p { margin: 0 0 8px; opacity: max(0.8, var(--dim, 0)); }
 #side.has-root #side-empty { display: none; }
 #side:not(.has-root) #tree { display: none; }
 .row {
@@ -196,22 +196,22 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .settings-top button:disabled:hover { border-color: var(--line); }
 .settings-body { flex: 1; min-height: 0; display: flex; }
 .settings-nav { flex: none; width: 150px; padding: 8px 0 8px 20px; display: flex; flex-direction: column; gap: 2px; }
-#settings .settings-nav button { border: 0; border-radius: 3px; padding: 4px 8px; text-align: left; opacity: 0.8; }
+#settings .settings-nav button { border: 0; border-radius: 3px; padding: 4px 8px; text-align: left; opacity: max(0.8, var(--dim, 0)); }
 #settings .settings-nav button:hover { background: var(--line); opacity: 1; }
 .settings-list { flex: 1; min-width: 0; overflow: auto; padding: 0 24px 40px 12px; }
 .settings-inner { max-width: 720px; }
 .settings-cat { margin: 22px 0 6px; font-size: 15px; font-weight: 600; }
 .settings-cat:first-child { margin-top: 6px; }
-.settings-empty { margin: 24px 0; opacity: 0.7; }
-.settings-note { margin: 28px 0 0; font-size: 12px; opacity: 0.6; }
+.settings-empty { margin: 24px 0; opacity: max(0.7, var(--dim, 0)); }
+.settings-note { margin: 28px 0 0; font-size: 12px; opacity: max(0.6, var(--dim, 0)); }
 .set { position: relative; padding: 10px 0 10px 12px; border-left: 3px solid transparent; }
 .set.changed { border-left-color: var(--accent); }
 .set-head { display: flex; align-items: baseline; gap: 10px; }
 .set-title { font-weight: 600; }
 #settings .set-reset { margin-left: auto; border: 0; padding: 0; background: none; color: var(--accent); }
 #settings .set-reset:hover { text-decoration: underline; }
-.set-desc { margin: 3px 0 6px; line-height: 1.45; opacity: 0.75; }
-.set-flag { display: flex; align-items: flex-start; gap: 8px; margin-top: 3px; line-height: 1.45; opacity: 0.85; }
+.set-desc { margin: 3px 0 6px; line-height: 1.45; opacity: max(0.75, var(--dim, 0)); }
+.set-flag { display: flex; align-items: flex-start; gap: 8px; margin-top: 3px; line-height: 1.45; opacity: max(0.85, var(--dim, 0)); }
 .set-flag input { flex: none; margin: 2px 0 0; width: 15px; height: 15px; accent-color: var(--accent); }
 .set select, .set input[type="number"] {
   font: inherit; color: inherit; background: var(--bar);
@@ -229,12 +229,12 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 #quick-input:focus, #pick-input:focus { border-color: var(--accent); }
 #quick-list, #pick-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 50vh; overflow-y: auto; }
 #quick-list li, #pick-list li { display: flex; gap: 10px; align-items: baseline; padding: 3px 8px; border-radius: 3px; cursor: pointer; white-space: nowrap; }
-#quick-list li.chosen, #pick-list li.chosen { background: var(--accent); color: #fff; }
-#quick-list li.quick-empty { cursor: default; opacity: 0.7; }
+#quick-list li.chosen, #pick-list li.chosen { background: var(--accent); color: var(--accent-fg, #fff); }
+#quick-list li.quick-empty { cursor: default; opacity: max(0.7, var(--dim, 0)); }
 .quick-name { flex: none; }
-.quick-folder { overflow: hidden; text-overflow: ellipsis; opacity: 0.6; font-size: 0.9em; }
+.quick-folder { overflow: hidden; text-overflow: ellipsis; opacity: max(0.6, var(--dim, 0)); font-size: 0.9em; }
 #quick-list mark, #pick-list mark { background: none; color: inherit; font-weight: bold; text-decoration: underline; }
-#quick-note, #quick-hint, #pick-hint { margin: 6px 8px 0; font-size: 12px; opacity: 0.65; }
+#quick-note, #quick-hint, #pick-hint { margin: 6px 8px 0; font-size: 12px; opacity: max(0.65, var(--dim, 0)); }
 #quick-note:empty { display: none; }
 /* The color theme list: no dimming behind it, the preview is the point. */
 #pick::backdrop { background: transparent; }
@@ -254,23 +254,25 @@ body:not(.alt) .menu-title u { text-decoration: none; }
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); user-select: none; cursor: default;
 }
 .menu-item { position: relative; display: flex; align-items: baseline; gap: 28px; padding: 4px 14px 4px 28px; white-space: nowrap; }
-.menu-item.chosen { background: var(--accent); color: #fff; }
+.menu-item.chosen { background: var(--accent); color: var(--accent-fg, #fff); }
+/* On a chosen line nothing is dimmed: the dimming was worked out for the normal background. */
+.menu-item.chosen .menu-keys, #quick-list li.chosen .quick-folder, #pick-list li.chosen .quick-folder { opacity: 1; }
 .menu-item.disabled { opacity: 0.45; }
 .menu-check { position: absolute; left: 9px; }
-.menu-keys { margin-left: auto; opacity: 0.7; }
+.menu-keys { margin-left: auto; opacity: max(0.7, var(--dim, 0)); }
 .menu-sep { height: 1px; margin: 4px 0; background: var(--line); }
 
 /* Help */
 #help { min-width: 24em; max-width: 36em; }
 #help h2 { margin: 0 0 10px; font-size: 15px; }
-#help h3 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; opacity: 0.7; }
+#help h3 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; opacity: max(0.7, var(--dim, 0)); }
 #help-body { max-height: 60vh; overflow-y: auto; }
 #help-body table { border-collapse: collapse; width: 100%; }
 #help-body td { padding: 2px 0; }
-#help-body td.help-keys { text-align: right; padding-left: 24px; opacity: 0.8; white-space: nowrap; }
+#help-body td.help-keys { text-align: right; padding-left: 24px; opacity: max(0.8, var(--dim, 0)); white-space: nowrap; }
 #help-body p { margin: 8px 0; }
 #help-body .help-name { font-size: 16px; font-weight: bold; }
-#help-body .help-note { font-size: 12px; opacity: 0.7; }
+#help-body .help-note { font-size: 12px; opacity: max(0.7, var(--dim, 0)); }
 #help-buttons { display: flex; justify-content: flex-end; margin-top: 14px; }
 .help-about { display: flex; gap: 20px; align-items: flex-start; }
 .help-icon { width: 96px; height: 96px; flex: none; }
@@ -288,7 +290,7 @@ body:not(.alt) .menu-title u { text-decoration: none; }
 .row-input.invalid { border-color: var(--error-fg, #d33); }
 .row-note {
   padding: 2px 8px 3px 24px; font-size: 12px; white-space: normal;
-  color: var(--error-fg, #d33); background: var(--error-bg, rgba(221, 51, 51, 0.12));
+  color: var(--error-text, var(--error-fg, #d33)); background: var(--error-bg, rgba(221, 51, 51, 0.12));
 }
 .row.cut { opacity: 0.5; }
 
