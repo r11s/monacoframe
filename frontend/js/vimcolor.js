@@ -48,10 +48,6 @@ const PAGES = 3;
 const MARGIN = 50;
 const FIRST = 1000;
 
-let monaco = null;
-let requests = 0;              // how often Monaco asked (for tests)
-let jobs = 0;                  // how many texts were colored (for tests)
-let lastCovered = 0;           // how many lines the last one had (for tests)
 let current = null;            // { scheme, background, colored: [names of groups] } or null
 
 const legend = vim.legend;
@@ -98,7 +94,6 @@ function giveUp() {
 
 // The list of tokens (see vim-colorer.js) of a text.
 async function colorize(text, type, scheme, doc) {
-  jobs++;
   const args = [text, type, scheme.scheme, scheme.background, scheme.colored, doc];
   const w = workerFor();
   if (w) {
@@ -179,7 +174,6 @@ async function work(model, last, extra, token) {
   const list = await colorize(part, type, scheme, model.id);
   if (!list || scheme !== current || version !== model.getVersionId()) return null;
   seen = { version, scheme, type, list, covered: want };
-  lastCovered = want;
   cache.set(model, seen);
   return seen;
 }
@@ -188,7 +182,6 @@ async function work(model, last, extra, token) {
 const provider = {
   getLegend: () => ({ tokenTypes: legend, tokenModifiers: [] }),
   async provideDocumentRangeSemanticTokens(model, range, token) {
-    requests++;
     const first = range.startLineNumber - 1;
     const last = range.endLineNumber - 1;
     const extra = PAGES * (last - first + 1);
@@ -198,15 +191,8 @@ const provider = {
   },
 };
 
-// For tests: the data for the whole text of a model.
-export const compute = async model => {
-  const seen = await tokensOf(model, model.getLineCount(), 0, { isCancellationRequested: false });
-  return seen && { data: encode(seen.list, 0, model.getLineCount()) };
-};
-
 // init: once, with the Monaco of view.js.
-export function init(instance) {
-  monaco = instance;
+export function init(monaco) {
   // The range provider, because the build of Monaco has the viewport feature and not the one
   // for the whole document (features/register.all).
   monaco.languages.registerDocumentRangeSemanticTokensProvider("*", provider);
@@ -220,10 +206,3 @@ export function setScheme(scheme) {
   if (next && current && next.scheme === current.scheme && next.background === current.background) return;
   current = next;
 }
-
-export const available = () => monaco !== null;
-
-export const asked = () => requests;
-
-// For tests: how many texts were colored, how many lines the last one had, and whether the worker is used.
-export const stats = () => ({ jobs, covered: lastCovered, worker: worker !== null, failed });

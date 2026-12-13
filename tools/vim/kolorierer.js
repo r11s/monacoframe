@@ -7,7 +7,6 @@
 //   c.update(text)  ->  { from, to, relexed }: die Zeilen from..to-1 (neue Zaehlung) sind neu
 //   c.lines         ->  je Zeile die Tokens { start, length, type }
 //   c.flat()        ->  alle Tokens wie highlight(): { line, start, length, type } (nur ohne convert)
-//   c.text          ->  die Zeilen des Textes, wie er gefaerbt wurde
 // Mit { convert(tokens, lineText) } wird jede Zeile einmal umgewandelt, wenn sie neu gefaerbt wird,
 // und das Ergebnis statt der Tokens gemerkt (zum Beispiel schon als Zahlen fuer Monaco).
 function normalize(src) { return src.replace(/^﻿/, '').replace(/\r\n/g, '\n').replace(/\n+$/, ''); }
@@ -27,7 +26,6 @@ function makeKolorierer(engine, { scheme = 'default', background = 'light', look
 
   const self = {
     get lines() { return perLine; },
-    get text() { return lines; },
     flat() {
       const out = [];
       perLine.forEach((list, line) => { for (const t of list) out.push({ line, start: t.start, length: t.length, type: t.type }); });
