@@ -19,6 +19,8 @@ after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Ma
 - [ ] The window opens at a sensible size; the icon is right in the title bar, taskbar or Dock, and in Explorer / the launcher.
 - [ ] Move and resize the window, quit, start again: it is where you left it. With a second monitor unplugged it comes back on screen.
 - [ ] Start from the command line with a file, with two files, with a folder: tabs and tree are as named.
+- [ ] Open Folder with another folder while files are open: they are closed; with unsaved changes one question names them (Cancel keeps everything). The same folder again closes nothing.
+- [ ] Open two files of the same name from two folders: both tabs show the folder (`main.go  src`); close one and the hint is gone.
 
 **Files**
 - [ ] Open (dialog), edit, save, save as, close the tab: the file on disk is right.

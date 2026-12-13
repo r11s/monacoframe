@@ -371,6 +371,20 @@ eq(md.slug("Hallo Welt!", new Map()), "hallo-welt");
 // ---------- Page for printing (export.js) ----------
 
 const ex = await import(pathToFileURL(path.join(js, "export.js")));
+const tablabels = await import(pathToFileURL(path.join(js, "tablabels.js")));
+{
+  const h = tablabels.hints;
+  eq(h([]), [], "no tabs");
+  eq(h(["/p/a.go", "/p/b.go", ""]), ["", "", ""], "different names: no hint");
+  eq(h(["/p/src/main.go", "/p/cmd/main.go"]), ["src", "cmd"], "the folder of two files of the same name");
+  eq(h(["/p/src/main.go", "/p/cmd/main.go", "/p/x.txt"]), ["src", "cmd", ""], "only the files with a double name");
+  eq(h(["/a/src/main.go", "/b/src/main.go"]), ["a/src", "b/src"], "as many folders as it takes");
+  eq(h(["/x/main.go", "/y/x/main.go"]), ["x", "y/x"], "different depth");
+  eq(h(["C:\\work\\a\\main.go", "C:\\work\\b\\main.go"]), ["a", "b"], "Windows paths");
+  eq(h(["/p/a.txt", "", "/q/a.txt", ""]), ["p", "", "q", ""], "texts without a file are skipped");
+  eq(h(["/p/A.txt", "/q/a.txt"]), ["", ""], "a different case is a different name");
+  eq(h(["/a/main.go", "/b/main.go", "/c/main.go"]), ["a", "b", "c"], "three files");
+}
 {
   const page = ex.codePage({ title: "x", lines: [], fontFamily: fonts.stack("JetBrains Mono") }); // fonts: see above
   ok(page.includes('font: 14px/1.45 "JetBrains Mono", Consolas'), "the font is in the print page");

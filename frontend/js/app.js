@@ -25,6 +25,7 @@ import * as menu from "./menu.js";
 import * as help from "./help.js";
 import * as popup from "./contextmenu.js";
 import { copyText } from "./clipboard.js";
+import { hints } from "./tablabels.js";
 import { t, setLanguage } from "./i18n.js";
 
 const $ = id => document.getElementById(id);
@@ -41,7 +42,8 @@ function renderTabs() {
   const bar = $("tabs");
   bar.replaceChildren();
   const page = settings.visible(); // the settings page has a tab of its own, at the end
-  for (const tab of tabs) {
+  const where = hints(tabs.map(tab => tab.path || "")); // the folder, for files of the same name
+  for (const [index, tab] of tabs.entries()) {
     const item = document.createElement("div");
     item.className = "tab" + (tab === active && !page ? " active" : "") + (view.isDirty(tab.buffer) ? " dirty" : "");
     item.title = tab.path || label(tab);
@@ -58,7 +60,14 @@ function renderTabs() {
     close.setAttribute("aria-label", t("closeTab"));
     close.addEventListener("click", event => { event.stopPropagation(); closeTab(tab); });
 
-    item.append(name, close);
+    item.append(name);
+    if (where[index]) {
+      const hint = document.createElement("span");
+      hint.className = "tab-hint";
+      hint.textContent = where[index];
+      item.append(hint);
+    }
+    item.append(close);
     item.addEventListener("click", () => show(tab));
     item.addEventListener("contextmenu", event => {
       event.preventDefault();
@@ -574,6 +583,36 @@ let quitting = false;
 // quitProgram is called when the window is closed or the program is quit (on
 // every system). It always asks once, in one dialog that names the files with
 // unsaved changes, if there are any.
+// unsavedChoice asks once about all files with unsaved changes, in one dialog that names them:
+// "yes" (Save All), "no" (Don't Save) or "cancel".
+function unsavedChoice(changed) {
+  const shown = changed.slice(0, 8).map(tab => "• " + label(tab));
+  if (changed.length > shown.length) shown.push(t("moreFiles", changed.length - shown.length));
+  return ask(t("unsavedAsk", shown.join("\n")), [
+    { id: "yes", label: t("saveAll") },
+    { id: "no", label: t("no") },
+    { id: "cancel", label: t("cancel") },
+  ]);
+}
+
+// closeAllTabs closes every tab, after one question about the unsaved files. false: the user
+// cancelled (or a save failed) and nothing was closed.
+async function closeAllTabs() {
+  const changed = tabs.filter(tab => view.isDirty(tab.buffer));
+  if (changed.length > 0) {
+    const choice = await unsavedChoice(changed);
+    if (choice === "cancel") return false;
+    if (choice === "yes") {
+      for (const tab of changed) {
+        show(tab); // so the user sees which one it is (a file without a name asks for one)
+        if (!(await save(tab))) return false;
+      }
+    }
+  }
+  for (const tab of [...tabs]) discard(tab);
+  return true;
+}
+
 async function quitProgram() {
   if (quitting || $("ask").open) return; // already asking
   quitting = true;
@@ -587,13 +626,7 @@ async function quitProgram() {
         { id: "cancel", label: t("cancel") },
       ]);
     } else {
-      const shown = changed.slice(0, 8).map(tab => "• " + label(tab));
-      if (changed.length > shown.length) shown.push(t("moreFiles", changed.length - shown.length));
-      choice = await ask(t("unsavedAsk", shown.join("\n")), [
-        { id: "yes", label: t("saveAll") },
-        { id: "no", label: t("no") },
-        { id: "cancel", label: t("cancel") },
-      ]);
+      choice = await unsavedChoice(changed);
     }
     if (choice === "cancel") return;
     if (choice === "yes") {
@@ -632,10 +665,18 @@ async function openFolder() {
     return;
   }
   clearError();
+  // Another folder replaces the work: its files are closed, after one question about unsaved changes
+  // (as in VS Code). The same folder again, or the first folder, leaves the open files alone.
+  if (folderPath && !sameFolder(result.path, folderPath) && !(await closeAllTabs())) return;
   $("side").hidden = false;
   $("splitter").hidden = false;
   await showFolder(result);
 }
+
+const sameFolder = (a, b) => {
+  const clean = path => path.replace(/[\\/]+$/, "");
+  return isWindows ? clean(a).toLowerCase() === clean(b).toLowerCase() : clean(a) === clean(b);
+};
 
 // quickOpen (Ctrl+P): search a file of the folder by a few letters of its name.
 // Without a folder it first asks for one.

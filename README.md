@@ -70,7 +70,11 @@ Ctrl+Tab / Ctrl+Shift+Tab (or Ctrl+PageDown / PageUp) next and previous tab,
 Ctrl/Cmd+B show or hide the side bar, Ctrl/Cmd+P quick open, Ctrl/Cmd+, settings. Closing the window and Cmd+Q on macOS always ask first in one dialog,
 which names the files with unsaved changes (Save All, Don't Save, Cancel).
 
-File tree: "Open Folder" (or a folder on the command line, `monacoframe C:\work\project`). Click opens a
+File tree: "Open Folder" (or a folder on the command line, `monacoframe C:\work\project`). Opening **another** folder
+closes the open files first (one question about unsaved changes: Save All, Don't Save, Cancel; Cancel keeps everything as it is);
+the same folder again, or the first folder when none was open, leaves the tabs alone. If two open files have the same name
+(`main.go` in two folders) their tabs show the last folders of the path beside the name (`main.go  src`, `main.go  cmd`),
+as few as it takes to tell them apart (`frontend/js/tablabels.js`); the full path is in the tooltip. Click opens a
 file in a tab; in the tree the arrow keys, Enter and Space work. `.git`, `node_modules`, `.svn`, `.hg` are
 not shown. The tree reads folders again when the window gets the focus and with the reload button.
 

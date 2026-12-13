@@ -114,6 +114,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .tab:hover { opacity: 1; }
 .tab.active { background: var(--bg); border-top-color: var(--accent); opacity: 1; }
 .tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The folder of a file whose name is in two tabs. An inactive tab is dimmed as a whole already; in the
+   shown or hovered tab the hint is dimmed as far as the contrast allows (--dim). */
+.tab-hint { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab.active .tab-hint, .tab:hover .tab-hint { opacity: max(0.75, var(--dim, 0)); }
 .tab.dirty .tab-name { font-style: italic; }
 .tab-close {
   width: 18px;
