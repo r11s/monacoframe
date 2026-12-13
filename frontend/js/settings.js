@@ -9,7 +9,7 @@
 
 import { t } from "./i18n.js";
 import { ids, nameOf, standard } from "./schemes.js";
-import { clean } from "./fonts.js";
+import { fontNames, validFont } from "./fonts.js";
 
 // The categories of the page, in the order they are shown (texts: cat_<name>).
 export const categories = ["general", "editor"];
@@ -25,8 +25,8 @@ export const schema = [
   { key: "schemeDark", cat: "general", kind: "select", options: ids("dark"), value: standard, label: nameOf },
   { key: "language", cat: "general", kind: "select", options: ["auto", "de", "en"], value: "auto" },
   { key: "fontSize", cat: "editor", kind: "number", min: 8, max: 40, value: 14 },
-  // Names of installed fonts, separated by commas; empty: the default fonts (fonts.js).
-  { key: "fontFamily", cat: "editor", kind: "text", value: "" },
+  // A font of the list or an own name (fonts.js); empty: the default fonts.
+  { key: "fontFamily", cat: "editor", kind: "font", value: "" },
   { key: "tabSize", cat: "editor", kind: "number", min: 1, max: 8, value: 4 },
   { key: "insertSpaces", cat: "editor", kind: "bool", value: true },
   { key: "detectIndentation", cat: "editor", kind: "bool", value: true },
@@ -49,8 +49,9 @@ export function normalize(raw) {
       result[item.key] = typeof value === "boolean" ? value : item.value;
     } else if (item.kind === "select") {
       result[item.key] = item.options.includes(value) ? value : item.value;
-    } else if (item.kind === "text") {
-      result[item.key] = typeof value === "string" ? clean(value) : item.value;
+    } else if (item.kind === "font") {
+      const name = typeof value === "string" ? value.trim() : "";
+      result[item.key] = validFont(name) ? name : item.value;
     } else {
       // Only a number, or a text that is a number ("18"); not true, [], "" or "  ".
       const given = typeof value === "number" ? value
@@ -135,6 +136,8 @@ function buildRow(item) {
   const description = t("d_" + item.key);
   const id = "set-" + item.key;
   let control;
+  let after = []; // more elements below the control
+  let show = null; // sets the controls of a setting that has more than one
   let words = "";
   if (item.kind === "bool") {
     const label = element("label", "set-flag");
@@ -154,13 +157,56 @@ function buildRow(item) {
         words += " " + el.textContent;
       }
       control.addEventListener("change", () => change({ ...current, [item.key]: control.value }));
-    } else if (item.kind === "text") {
-      control = element("input");
-      control.type = "text";
-      control.spellcheck = false;
-      control.autocomplete = "off";
-      control.maxLength = 200;
-      control.addEventListener("change", () => change({ ...current, [item.key]: control.value }));
+    } else if (item.kind === "font") {
+      // A list of fonts, ending with "Custom ...": then a field for any name. A name that is not in
+      // the list (also from the settings file) shows there.
+      const options = ["", ...fontNames, "monospace"];
+      const own = "__own__";
+      let ownMode = false; // "Custom ..." was chosen, the name follows
+      control = element("select");
+      for (const value of [...options, own]) {
+        const text = value === "" ? t("fontDefault") : value === "monospace" ? t("fontSystem") : value === own ? t("fontCustom") : value;
+        const el = element("option", "", text);
+        el.value = value;
+        control.append(el);
+        words += " " + text;
+      }
+      const custom = element("input", "set-custom");
+      custom.type = "text";
+      custom.spellcheck = false;
+      custom.autocomplete = "off";
+      custom.placeholder = t("fontCustomName");
+      custom.setAttribute("aria-label", t("fontCustomName"));
+      custom.hidden = true;
+      const problem = element("p", "set-error", t("fontInvalid"));
+      problem.hidden = true;
+      control.addEventListener("change", () => {
+        problem.hidden = true;
+        if (control.value === own) {
+          ownMode = true;
+          custom.hidden = false;
+          custom.focus();
+          return;
+        }
+        ownMode = false;
+        change({ ...current, [item.key]: control.value });
+      });
+      // The name is checked and saved when the field is left or Enter is pressed.
+      custom.addEventListener("change", () => {
+        const name = custom.value.trim();
+        problem.hidden = !name || validFont(name);
+        if (!problem.hidden) return;
+        ownMode = false;
+        change({ ...current, [item.key]: name });
+      });
+      after = [custom, problem];
+      show = value => {
+        const known = options.includes(value);
+        const showOwn = ownMode || !known;
+        control.value = showOwn ? own : value;
+        custom.hidden = !showOwn;
+        if (document.activeElement !== custom) custom.value = known ? "" : value;
+      };
     } else {
       control = element("input");
       control.type = "number";
@@ -168,10 +214,10 @@ function buildRow(item) {
       control.max = item.max;
       control.addEventListener("change", () => change({ ...current, [item.key]: control.value }));
     }
-    root.append(control);
+    root.append(control, ...after);
   }
   control.id = id;
-  return { item, root, control, reset, haystack: [t("set_" + item.key), description, words].join(" ").toLowerCase() };
+  return { item, root, control, show, reset, haystack: [t("set_" + item.key), description, words].join(" ").toLowerCase() };
 }
 
 // The values of the controls, and the marks of the settings that are changed.
@@ -179,7 +225,8 @@ function refresh() {
   if (!shown) return;
   for (const row of rows) {
     const value = current[row.item.key];
-    if (row.item.kind === "bool") row.control.checked = value;
+    if (row.show) row.show(value);
+    else if (row.item.kind === "bool") row.control.checked = value;
     else row.control.value = value;
     const changed = value !== row.item.value;
     row.root.classList.toggle("changed", changed);

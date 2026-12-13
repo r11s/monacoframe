@@ -1,28 +1,25 @@
-// fonts.js: the font of the editor (setting fontFamily). The user writes the names of fonts that are
-// installed on the computer, like "JetBrains Mono, Cascadia Code"; stack() makes the CSS list out of
-// that. Pure, no DOM. The list always ends with the default fonts, so a name that is not installed
-// does no harm.
+// fonts.js: the font of the editor (setting fontFamily), the same way as in VimFrame: a list of well
+// known fonts, "the font of the system" and an own name. Pure, no DOM. The CSS list always ends with the
+// default fonts, so a font that is not installed does not give a proportional one.
 
 // The fonts without a setting, also the end of every list. The same as the hex view had before.
 export const defaultStack = 'Consolas, Menlo, Monaco, "DejaVu Sans Mono", "Droid Sans Mono", "Courier New", monospace';
 
-const maxLength = 200;
+// The fonts of the list on the settings page. "" is the default; "monospace" stands for the font of the
+// system and is labeled there.
+export const fontNames = ["Cascadia Code", "Consolas", "JetBrains Mono", "Fira Code", "Source Code Pro",
+  "DejaVu Sans Mono", "Menlo", "Courier New"];
 
-// The words of CSS that are no font names and must stay without quotes.
-const generic = new Set(["monospace", "serif", "sans-serif", "cursive", "fantasy", "system-ui", "ui-monospace", "ui-sans-serif", "ui-serif"]);
+// Letters, digits, space and a few signs: no quotes, no backslash, nothing that could end the font name
+// in a style sheet or a page.
+const namePattern = /^[\p{L}\p{N} ._+-]{1,60}$/u;
 
-// clean makes the text of the setting safe: only text, no control characters and nothing that
-// could end a CSS rule or a page (; { } < > \), one line, at most 200 characters.
-export function clean(value) {
-  if (typeof value !== "string") return "";
-  return value.replace(/[\u0000-\u001f\u007f;{}<>\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLength).trim();
-}
+// validFont tells if a font name may be used.
+export const validFont = name => name === "monospace" || (typeof name === "string" && namePattern.test(name));
 
 // stack: the value of the setting as the CSS list for font-family.
-export function stack(value) {
-  const names = clean(value).split(",")
-    .map(name => name.replace(/["'`]/g, "").trim())
-    .filter(Boolean)
-    .map(name => (generic.has(name.toLowerCase()) ? name.toLowerCase() : `"${name}"`));
-  return names.length ? [...names, defaultStack].join(", ") : defaultStack;
+export function stack(name) {
+  if (!name || typeof name !== "string" || !validFont(name)) return defaultStack;
+  if (name === "monospace") return "monospace";
+  return '"' + name + '", ' + defaultStack;
 }

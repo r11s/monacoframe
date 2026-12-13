@@ -48,7 +48,7 @@ after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Ma
 - [ ] Ctrl+= / Ctrl+- / Ctrl+0 change the font size (also with the numpad and on a German keyboard).
 
 **Settings**
-- [ ] Each setting works at once and is still there after a restart: theme, language, font size, font (type `JetBrains Mono` or another installed font; empty goes back to the default; also in the hex view and in View > Show as HTML), tab width, spaces/tab, detect indentation, word wrap, minimap, scroll bar, whitespace.
+- [ ] Each setting works at once and is still there after a restart: theme, language, font size, font (pick one from the list, "System font", or "Custom …" with the name of an installed font; "Default" goes back; also in the hex view and in View > Show as HTML), tab width, spaces/tab, detect indentation, word wrap, minimap, scroll bar, whitespace.
 - [ ] Theme "like the system" follows the system when you switch it while MonacoFrame runs.
 - [ ] Language: menus, dialogs, status bar and the open settings page change together.
 - [ ] Color schemes (Settings, General): pick a light and a dark one (e.g. morning, desert); with Appearance "like the system" the right one follows the system. Editor, tabs, side bar, status bar, the menus and the dialogs (Quick Open, Help) all take the colors; the text stays readable. "Reset" brings back MonacoFrame's colors.

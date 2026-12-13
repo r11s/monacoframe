@@ -200,7 +200,7 @@ tab of its own (close it with Esc, Ctrl/Cmd+W, the × of the tab, or by clicking
 box; at the left the categories (General, Editor); each setting has a title, an explanation and its control. A
 setting that differs from the default has a bar at its left edge and a "Reset" link; "Reset all" restores all defaults.
 Changes work at once and are kept in `settings.json` next to `session.json`: appearance (like the system, light,
-dark), a color scheme for each of light and dark, language (automatic, German, English), font size, font (names of installed fonts, for the editor, the hex view and the print page), tab width, indent with spaces, detect indentation, word wrap,
+dark), a color scheme for each of light and dark, language (automatic, German, English), font size, font (a list of known fonts, the font of the system or an own name, for the editor, the hex view and the print page), tab width, indent with spaces, detect indentation, word wrap,
 minimap, scroll bar (it can be hidden), show whitespace. The 34 color schemes of Vim are there to choose from ("MonacoFrame" is the standard); they make the editor, the tabs, the side bar and the dialogs look like Vim's schemes, see `THIRD-PARTY-NOTICES.md` (made by `node tools/build-schemes.mjs` from the themes in `tools/themes/`). A wrong or missing value is replaced by the default, so the file can be edited by hand.
 The language applies to MonacoFrame; the built-in menus and the find box of Monaco stay English.
 

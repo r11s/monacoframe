@@ -263,6 +263,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 }
 .set input[type="number"] { width: 6em; }
 .set input[type="text"] { width: min(32em, 100%); box-sizing: border-box; }
+.set .set-custom { display: block; margin-top: 6px; }
+.set .set-custom[hidden], .set .set-error[hidden] { display: none; }
+.set .set-error { margin: 4px 0 0; color: #c4361f; }
+:root[data-theme="dark"] .set .set-error { color: #ff8b78; }
 .set select:focus, .set input:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 
 /* Quick Open */
