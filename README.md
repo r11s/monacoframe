@@ -112,6 +112,10 @@ right of the editor. It follows what you type (after a pause of 0.2 s), the scro
 between editor and preview can be dragged. The setting belongs to the tab. A click on a link in the preview scrolls to a place in
 the page (`#name`), opens a web address in the browser of the system, or opens a file beside it (a `.md` file, say) in a new tab.
 
+The preview is also in the context menus (right click in the editor, on the tab, and in the preview itself). For HTML files
+**View > Open in Browser** shows the saved file in the browser of the system, where scripts run and web pictures load (unsaved
+changes are asked about first; the browser does not follow the editor, reload it there).
+
 Nothing in the page can run. The frame has no scripts (`sandbox`), the page gets a strict Content-Security-Policy (only what is
 in the page itself), and what would load or lead somewhere is removed (`frontend/js/page.js`). Style sheets, images and fonts beside the file
 are read by Go (`page.go`, only inside the opened folder or the folder of the file, only these file types, at most 5 MB each) and put

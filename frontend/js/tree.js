@@ -86,16 +86,21 @@ export async function reload() {
   const paths = [root.path, ...expanded];
   const results = await Promise.all(paths.map(path => backend.listDir(path)));
   if (edit) return;
+  let changed = false;
   results.forEach((result, i) => {
     if (result.err) {
       // The folder is gone or unreadable: close it (the root stays, empty).
+      changed = changed || expanded.has(paths[i]) || (lists.get(paths[i]) || []).length > 0;
       expanded.delete(paths[i]);
       lists.set(paths[i], []);
     } else {
+      changed = changed || JSON.stringify(lists.get(paths[i])) !== JSON.stringify(result.entries);
       lists.set(paths[i], result.entries);
     }
   });
-  render();
+  // Nothing changed (the usual case when the window gets the focus): leave the rows alone. A new
+  // drawing between the press and the release of the mouse button would swallow the click.
+  if (changed) render();
 }
 
 // reveal opens the folders above a path and selects it (a file or folder below the root).

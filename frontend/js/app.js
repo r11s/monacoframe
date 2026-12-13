@@ -168,6 +168,7 @@ function layout(page = settings.visible()) {
   hexview.show(kind === "hex" && !page ? active : null, !!active && !active.binary && view.isDirty(active.buffer));
   if (previewing() && !page) preview.show(previewRequest());
   else preview.hide();
+  setEditorConditions();
 }
 
 // --- Preview of Markdown and HTML ---
@@ -200,12 +201,53 @@ function previewSoon() {
 }
 
 // View > Preview (Ctrl/Cmd+Shift+V): the preview of a Markdown or HTML file right of the editor, and back.
-function togglePreview() {
-  if (!active || !previewKindOfTab()) return;
+function togglePreview(tab = active) {
+  if (!tab || kindOf(tab) !== "editor" || !previewKind(tab.name)) return;
+  if (tab !== active) show(tab);
   active.preview = !active.preview;
   layout();
   refresh();
   view.focus();
+}
+
+// View > Open in Browser: a saved HTML file in the browser of the system, where scripts run and web
+// pictures load. Unsaved changes are asked about first (the browser would not see them).
+async function openInBrowser(tab = active) {
+  if (!tab || previewKind(tab.name) !== "html") return;
+  if (view.isDirty(tab.buffer) || !tab.path) {
+    if (!(await confirmDiscard(tab))) return;
+  }
+  if (!tab.path) return; // never saved
+  const result = await backend.openInBrowser(tab.path);
+  if (result.err) showError(result.err, result.detail, result.name);
+}
+
+// The entries for the preview in the context menus (editor, tab and the preview itself).
+function previewEntries(tab) {
+  const kind = previewKind(tab.name);
+  if (!kind || kindOf(tab) !== "editor") return [];
+  const entries = [{ label: t("mPreview"), keys: "Mod+Shift+V", checked: tab.preview === true, run: () => togglePreview(tab) }];
+  if (kind === "html") entries.push({ label: t("mOpenBrowser"), run: () => openInBrowser(tab) });
+  return entries;
+}
+
+// The right click in the preview.
+function previewMenu(x, y) {
+  if (!active) return;
+  popup.show(x, y, previewEntries(active));
+}
+
+// The entries of the context menu of the editor (Monaco shows them where the conditions hold).
+function editorMenuActions() {
+  return [
+    { id: "preview", label: t("mPreview"), when: "mfPreviewable", run: () => togglePreview() },
+    { id: "browser", label: t("mOpenBrowser"), when: "mfHtml", run: () => openInBrowser() },
+  ];
+}
+function setEditorConditions() {
+  const name = active && kindOf(active) === "editor" ? previewKind(active.name) : "";
+  view.setCondition("mfPreviewable", name !== "");
+  view.setCondition("mfHtml", name === "html");
 }
 
 // View > Hex View: the bytes of the file on the disk instead of the text or the picture, and back.
@@ -338,6 +380,7 @@ function tabMenu(tab) {
       if (result.err) showError(result.err, result.detail, result.name);
     } },
     { label: t("cmRevealTree"), disabled: !inFolder, run: () => revealInTree(tab.path) },
+    ...(previewEntries(tab).length ? ["-", ...previewEntries(tab)] : []),
   ];
 }
 
@@ -793,7 +836,8 @@ function buildMenus() {
       { id: "side", label: t("mSide"), keys: "Mod+B", checked: !$("side").hidden, run: toggleSide },
       { id: "minimap", label: t("mMinimap"), checked: s.minimap, run: () => settings.update({ minimap: !s.minimap }) },
       { id: "wrap", label: t("mWrap"), keys: menu.isMac ? "" : "Alt+Z", checked: s.wordWrap === "on", run: () => settings.update({ wordWrap: s.wordWrap === "on" ? "off" : "on" }) },
-      { id: "preview", label: t("mPreview"), keys: "Mod+Shift+V", checked: previewing(), disabled: !previewKindOfTab(), run: togglePreview },
+      { id: "preview", label: t("mPreview"), keys: "Mod+Shift+V", checked: previewing(), disabled: !previewKindOfTab(), run: () => togglePreview() },
+      { id: "browser", label: t("mOpenBrowser"), disabled: !active || kindOf(active) !== "editor" || previewKind(active.name) !== "html", run: () => openInBrowser() },
       { id: "hex", label: t("mHex"), checked: !!active && kindOf(active) === "hex", disabled: !active || active.binary || !active.path, run: toggleHex },
       { id: "whitespace", label: t("mWhitespace"), checked: s.renderWhitespace === "all", run: () => settings.update({ renderWhitespace: s.renderWhitespace === "all" ? "none" : "all" }) },
       "-",
@@ -872,6 +916,7 @@ function settingsChanged(s) {
   if (s.language !== shownLanguage) {
     shownLanguage = s.language;
     settings.retranslate();
+    view.setMenuActions(editorMenuActions());
   }
   applyAppearance(s);
   view.applySettings(s);
@@ -901,7 +946,11 @@ async function main() {
 
   view.start($("editor"), { change: () => { refresh(); previewSoon(); }, cursor: showPosition }, settings.get(), wantsDark(settings.get()));
   view.onScroll(() => { if (previewing()) preview.follow(view.topLine(), view.lineCount(active.buffer)); });
-  preview.init({ openFile: async path => openResult(await backend.readFile(path)) });
+  preview.init({ openFile: async path => openResult(await backend.readFile(path)), openWeb: async url => {
+      const result = await backend.openURL(url);
+      if (result.err) showError(result.err, result.detail, result.name);
+    }, contextMenu: previewMenu });
+  view.setMenuActions(editorMenuActions());
   view.chord(pickTheme);
   hexview.init((code, detail, name) => showError(code, detail, name));
   applyAppearance(settings.get());

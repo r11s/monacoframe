@@ -7,6 +7,7 @@
 // What is allowed into the page is in page.js.
 
 import * as backend from "./backend.js";
+import * as popup from "./contextmenu.js";
 import { t } from "./i18n.js";
 import { prepare } from "./page.js";
 import { render } from "./markdown.js";
@@ -18,18 +19,29 @@ const frame = document.getElementById("preview-frame");
 const sash = document.getElementById("preview-sash");
 
 const DELAY = 200;       // ms after the last keystroke
-let hooks = { openFile: () => {} };
+let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {} };
 let request = null;      // what is shown (the last show or update)
-let shown = "";          // "markdown" or "html": what the frame holds now
+let shown = "";          // "markdown" or "html": what the frame holds now (or is about to)
+let loaded = false;      // the page of the frame is loaded (only then can its text be replaced in place)
 let shownCss = "";       // the style sheet of the Markdown page in the frame
 let generation = 0;      // an older page that took too long is dropped
 let timer = 0;
 let following = 0;
 
-// init({ openFile(path) }): openFile is called for a link to a file.
+// init({ openFile(path), openWeb(url), contextMenu(x, y) }): openFile is called for a link to a file, openWeb for
+// a web address, contextMenu for a
+// right click in the page (x, y in the window).
 export function init(options) {
   hooks = { ...hooks, ...options };
   setupSash();
+  // Every page that is loaded gets the listeners, however many pages were started before it: a page that was
+  // replaced while it loaded must not be left without them.
+  frame.addEventListener("load", () => {
+    if (!shown) return; // the empty page after hide()
+    loaded = true;
+    listen(frame.contentDocument);
+    scrollTo(request);
+  });
 }
 
 export const visible = () => !pane.hidden;
@@ -59,6 +71,7 @@ export function hide() {
   sash.hidden = true;
   shown = "";
   shownCss = "";
+  loaded = false;
   frame.srcdoc = "";
 }
 
@@ -115,19 +128,14 @@ async function build(req) {
   if (mine !== generation) return;
   const doc = frame.contentDocument;
   // A Markdown page with the same style: only the text is replaced, so nothing flickers and the place stays.
-  if (req.kind === "markdown" && shown === "markdown" && css === shownCss && doc && doc.body) {
+  if (req.kind === "markdown" && shown === "markdown" && css === shownCss && loaded && doc && doc.body) {
     doc.body.innerHTML = new DOMParser().parseFromString(page, "text/html").body.innerHTML;
     return;
   }
   shown = req.kind;
   shownCss = css;
-  await new Promise(done => {
-    frame.addEventListener("load", done, { once: true });
-    frame.srcdoc = page;
-  });
-  if (mine !== generation) return;
-  listen(frame.contentDocument);
-  scrollTo(request || req);
+  loaded = false;
+  frame.srcdoc = page; // the load listener (init) does the rest
 }
 
 // A click on a link and the keys of the program in the frame (it hears no scripts, but we can listen to it).
@@ -138,9 +146,15 @@ function listen(doc) {
     event.preventDefault();
     follow_(link.getAttribute("data-href"), doc);
   });
-  // Ctrl/Cmd and Alt keys belong to the program (Ctrl+S ...), as when the editor has the focus.
+  doc.addEventListener("contextmenu", event => {
+    event.preventDefault();
+    const box = frame.getBoundingClientRect();
+    hooks.contextMenu(box.left + event.clientX, box.top + event.clientY);
+  });
+  // Ctrl/Cmd and Alt keys belong to the program (Ctrl+S ...), as when the editor has the focus; so do all
+  // keys while a context menu is open (Esc, arrows, Enter).
   doc.addEventListener("keydown", event => {
-    if (!(event.ctrlKey || event.metaKey || event.altKey)) return;
+    if (!(event.ctrlKey || event.metaKey || event.altKey || popup.isOpen())) return;
     const copy = new KeyboardEvent("keydown", {
       key: event.key, code: event.code, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey,
       shiftKey: event.shiftKey, bubbles: true, cancelable: true,
@@ -156,7 +170,7 @@ function follow_(href, doc) {
     const place = target.id ? doc.getElementById(target.id) || doc.getElementsByName(target.id)[0] : doc.body;
     if (place) place.scrollIntoView();
   } else if (target.type === "web") {
-    backend.openURL(target.url);
+    hooks.openWeb(target.url);
   } else if (target.type === "file") {
     hooks.openFile(target.path);
   }

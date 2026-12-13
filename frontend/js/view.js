@@ -64,6 +64,28 @@ export const topLine = () => (editor.getVisibleRanges()[0] || { startLineNumber:
 export const lineCount = buffer => buffer.model.getLineCount();
 export const onScroll = listener => editor.onDidScrollChange(listener);
 
+// The entries that app.js adds to the context menu of the editor. items: [{ id, label, when, run }]; "when"
+// names a condition (setCondition) under which the entry is there. Called again when the language changes.
+let menuActions = [];
+const conditions = {};
+export function setMenuActions(items) {
+  for (const action of menuActions) action.dispose();
+  menuActions = items.map((item, index) => {
+    conditions[item.when] ||= editor.createContextKey(item.when, false);
+    return editor.addAction({
+      id: "monacoframe." + item.id,
+      label: item.label,
+      precondition: item.when,
+      contextMenuGroupId: "9_monacoframe",
+      contextMenuOrder: index,
+      run: item.run,
+    });
+  });
+}
+export function setCondition(name, value) {
+  (conditions[name] ||= editor.createContextKey(name, false)).set(!!value);
+}
+
 // chord(run): Ctrl+K Ctrl+T (Cmd on macOS) in the editor calls run. Monaco keeps Ctrl+K for its own
 // two-key commands, so this has to be one of them; outside the editor app.js listens itself.
 export function chord(run) {

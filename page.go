@@ -34,6 +34,7 @@ var scheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*:`)
 const (
 	errOutside     = "outsideFolder" // the reference leads out of the folder of the page or the opened folder
 	errResourceBig = "resourceTooBig"
+	errNotHTML     = "notHTML" // OpenInBrowser: not a file for the browser
 )
 
 // ResourceResult is the answer of PageResource. Data arrives in JavaScript as Base64.
@@ -142,6 +143,44 @@ func (s *FileService) OpenURL(address string) Result {
 	}
 	if err := openURL(strings.TrimSpace(address)); err != nil {
 		return fail(err, "")
+	}
+	return Result{}
+}
+
+// isHTMLName tells the files that OpenInBrowser takes.
+func isHTMLName(name string) bool {
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".html", ".htm", ".xhtml":
+		return true
+	}
+	return false
+}
+
+// fileURL is the address of a file for the browser: file:///C:/dir/a%20b.html or file:///home/x/a.html.
+func fileURL(p string) string {
+	p = filepath.ToSlash(p)
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p // C:/dir
+	}
+	return (&url.URL{Scheme: "file", Path: p}).String()
+}
+
+// OpenInBrowser shows a saved HTML file in the browser of the system (View > Open in Browser). There
+// scripts run and web pictures load, which the preview does not do.
+func (s *FileService) OpenInBrowser(file string) Result {
+	name := filepath.Base(file)
+	if !filepath.IsAbs(file) || !isHTMLName(file) {
+		return fail(&CodeError{errNotHTML, name}, name)
+	}
+	info, err := os.Stat(file)
+	if err != nil {
+		return fail(err, name)
+	}
+	if !info.Mode().IsRegular() {
+		return fail(&CodeError{errNotHTML, name}, name)
+	}
+	if err := openURL(fileURL(file)); err != nil {
+		return fail(err, name)
 	}
 	return Result{}
 }

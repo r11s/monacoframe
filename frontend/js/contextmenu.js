@@ -4,7 +4,7 @@
 // size of the window or leaving it closes the menu.
 //
 // show(x, y, items): an item is { label, keys, run, disabled } ("keys" like in menu.js, only shown)
-// or "-" for a line. The menu is closed before run() is called. If it closes without an item, the
+// (and "checked": a check mark) or "-" for a line. The menu is closed before run() is called. If it closes without an item, the
 // focus goes back to where it was.
 
 import { shortcut } from "./menu.js";
@@ -49,6 +49,7 @@ export function show(x, y, items) {
     if (item.disabled) row.setAttribute("aria-disabled", "true");
     const check = document.createElement("span");
     check.className = "menu-check";
+    check.textContent = item.checked ? "✓" : "";
     const label = document.createElement("span");
     label.textContent = item.label;
     const keys = document.createElement("span");
