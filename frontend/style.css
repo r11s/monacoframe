@@ -184,6 +184,14 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 
 /* Settings page (settings.js): lies over the editor, with its own tab. A setting
    that differs from the default has a bar at its left edge. */
+/* A picture in the place of the editor: all of it in the window (never larger than it is), a click shows its real size. */
+#image { display: flex; flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; box-sizing: border-box; }
+#image[hidden] { display: none; }
+#image img {
+  margin: auto; max-width: 100%; max-height: 100%; cursor: zoom-in; object-fit: contain;
+  background: repeating-conic-gradient(var(--line) 0 25%, var(--bg) 0 50%) 0 0 / 16px 16px;
+}
+#image.actual img { max-width: none; max-height: none; cursor: zoom-out; }
 #settings { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 #settings[hidden], #settings [hidden] { display: none; }
 .settings-top { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 24px 8px 182px; }

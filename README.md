@@ -93,6 +93,15 @@ Linux `~/.config/MonacoFrame`, macOS `~/Library/Application Support/MonacoFrame`
 folder a second after a change, the cursor after five seconds of calm; nothing is written if nothing changed.
 So a crash loses almost nothing.
 
+## Pictures
+
+A file with the ending .png, .jpg, .jpeg, .jpe, .gif, .bmp, .ico, .webp or .avif opens in a tab like any file (tree, Quick Open,
+Open, command line, the session) but shows the picture instead of text: all of it in the window, never larger than it is;
+a click shows its real size (the window scrolls) and a second click goes back. A checkerboard shows the transparent
+parts. The status bar names the type, the size in pixels and the size of the file. A picture is not edited and cannot be
+saved. SVG is text and opens in the editor. Go reads the bytes (`image.go`, at most 32 MB), `frontend/js/imageview.js`
+shows them; what the web view of the system cannot decode (a damaged file) gives a message and no tab.
+
 ## Color theme
 
 Ctrl/Cmd+K, then Ctrl/Cmd+T (File > Color Theme …) opens one list of all color schemes, light and dark, the ones of

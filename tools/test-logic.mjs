@@ -34,7 +34,7 @@ ok(used.size > 50, "found the texts the code uses");
 for (const key of used) ok(key in texts.de, `t("${key}") is used but missing`);
 
 // Texts that the code chooses at run time (the names are not written out as t("name")).
-for (const key of ["askTrash", "askTrashFolder", "askDeleteForGood", "trash", "trashWindows", "deleteForGood", "cmRevealWindows", "cmRevealMac", "cmRevealLinux"]) {
+for (const key of ["askTrash", "askTrashFolder", "askDeleteForGood", "trash", "trashWindows", "deleteForGood", "cmRevealWindows", "cmRevealMac", "cmRevealLinux", "err_badImage"]) {
   ok(key in texts.de && key in texts.en, `missing: ${key}`);
 }
 
@@ -203,6 +203,27 @@ eq(themepick.patch(light, { theme: "dark" }, false), { schemeLight: "morning", t
 eq(themepick.patch(dark, { theme: "light" }, true), { schemeDark: "desert", theme: "dark" });
 eq(themepick.patch(light, { theme: "system" }, true), { schemeLight: "morning", theme: "light" });
 eq(themepick.patch(dark, { theme: "system" }, false), { schemeDark: "desert", theme: "dark" });
+
+// ---------- Pictures ----------
+
+const picture = await import(pathToFileURL(path.join(js, "picture.js")));
+eq(picture.typeName("image/png"), "PNG");
+eq(picture.typeName("image/jpeg"), "JPEG");
+eq(picture.typeName("image/x-icon"), "ICO");
+eq(picture.typeName("image/webp"), "WEBP");
+eq(picture.typeName("image/avif"), "AVIF");
+eq(picture.sizeText(0), "0 B");
+eq(picture.sizeText(900), "900 B");
+eq(picture.sizeText(1024), "1.0 KB");
+eq(picture.sizeText(12800), "13 KB");
+eq(picture.sizeText(3.2 * 1024 * 1024), "3.2 MB");
+eq(picture.sizeText(5 * 1024 ** 3), "5.0 GB");
+eq(picture.sizeText(-1), "");
+eq(picture.sizeText(NaN), "");
+const blob = picture.toBlob(Buffer.from([1, 2, 3, 250]).toString("base64"), "image/png");
+eq(blob.size, 4);
+eq(blob.type, "image/png");
+eq([...new Uint8Array(await blob.arrayBuffer())], [1, 2, 3, 250]);
 
 // ---------- Contrast ----------
 

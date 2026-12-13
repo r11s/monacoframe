@@ -13,6 +13,7 @@ import * as settings from "./settings.js";
 import * as colors from "./schemes.js";
 import * as quick from "./quickopen.js";
 import * as picker from "./picker.js";
+import * as imageview from "./imageview.js";
 import * as themepick from "./themepick.js";
 import { derive } from "./contrast.js";
 import * as menu from "./menu.js";
@@ -101,12 +102,22 @@ function refresh() {
     shownTitle = document.title;
     backend.setTitle(shownTitle);
   }
+  if (active.picture) {
+    // A picture: its type, size in pixels and size of the file instead of the text details.
+    const info = imageview.info(active.picture);
+    $("language").textContent = info.type;
+    $("encoding").textContent = info.dimensions;
+    $("eol").textContent = info.size;
+    $("position").textContent = "";
+    return;
+  }
   $("language").textContent = view.language(active.buffer);
   $("eol").textContent = view.eol(active.buffer);
   $("encoding").textContent = active.bom ? "UTF-8 BOM" : "UTF-8";
 }
 
 function showPosition({ line, column }) {
+  if (active && active.picture) return; // a picture has no cursor
   $("position").textContent = `${t("line")} ${line}, ${t("column")} ${column}`;
   remember(CURSOR_DELAY); // the cursor moves all the time: save it calmly
 }
@@ -123,6 +134,7 @@ function show(tab) {
   clearError();
   settings.close(); // the page of the settings makes room
   active = tab;
+  layout();
   view.activate(tab.buffer);
   tree.setActive(tab.path);
   refresh();
@@ -130,9 +142,31 @@ function show(tab) {
   remember();
 }
 
-// addTab opens a text in a new tab and shows it.
-function addTab({ path, name, text, bom, stamp = "" }) {
-  const tab = { path, name, bom, stamp, buffer: view.createBuffer(text, path) };
+// What fills the place under the tabs: the editor, a picture or the page of the settings.
+function layout(page = settings.visible()) {
+  const picture = active && active.picture;
+  $("editor").hidden = page || !!picture;
+  imageview.show(picture && !page ? picture : null);
+}
+
+// A picture is decoded (or cannot be): its size is known now.
+function pictureLoaded(picture, ok) {
+  const tab = tabs.find(x => x.picture === picture);
+  if (!tab) return;
+  if (!ok) {
+    // Not a picture after all (damaged, or the ending lies): no tab with nothing in it.
+    discard(tab);
+    showError("badImage", picture.name);
+  } else if (active === tab) {
+    refresh();
+  }
+}
+
+// addTab opens a text, or a picture ({ image, mime }: bytes as base64), in a new tab and shows it. A picture
+// has an empty text for the tab, which is never shown: all the rest (tabs, closing, the session) is the same.
+function addTab({ path, name, text, bom, stamp = "", image, mime }) {
+  const picture = image ? imageview.make({ image, mime, name }, pictureLoaded) : null;
+  const tab = { path, name, bom, stamp, picture, buffer: view.createBuffer(picture ? "" : text, picture ? undefined : path) };
   tabs.push(tab);
   show(tab);
   return tab;
@@ -176,6 +210,7 @@ function discard(tab) {
   } else {
     renderTabs();
   }
+  if (tab.picture) imageview.release(tab.picture);
   view.dispose(tab.buffer);
   remember();
 }
@@ -305,6 +340,7 @@ async function open() {
 
 // true: saved, false: not saved (error or cancelled).
 async function save(tab = active) {
+  if (tab.picture) return true; // a picture is only shown
   if (!tab.path) return saveAs(tab);
   let result = await backend.save(tab.path, view.text(tab.buffer), tab.bom, tab.stamp);
   if (result.err === "changed") {
@@ -331,6 +367,7 @@ async function save(tab = active) {
 }
 
 async function saveAs(tab = active) {
+  if (tab.picture) return false;
   const result = await backend.saveAs(tab.name, view.text(tab.buffer), tab.bom);
   if (result.cancelled) return false;
   if (result.err) {
@@ -762,9 +799,9 @@ function settingsChanged(s) {
 
 // The page of the settings was shown or hidden: it covers the editor and has a tab.
 function settingsShown(shown) {
-  $("editor").hidden = shown;
+  layout(shown);
   renderTabs();
-  if (!shown) view.focus();
+  if (!shown && !(active && active.picture)) view.focus();
 }
 
 // --- Start ---

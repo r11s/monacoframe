@@ -8,6 +8,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"log"
@@ -29,6 +30,8 @@ type Result struct {
 	Text      string `json:"text"`
 	BOM       bool   `json:"bom"`
 	Stamp     string `json:"stamp"`     // which content the file has (see Document)
+	Image     string `json:"image"`     // a picture (image.go): its bytes as base64, then Text is empty
+	Mime      string `json:"mime"`      // the type of the picture
 	Err       string `json:"err"`       // code of an error, "" if all is well
 	Detail    string `json:"detail"`    // number or text for the sentence of the error
 	Cancelled bool   `json:"cancelled"` // the user closed the dialog
@@ -84,6 +87,24 @@ func fromDocument(doc Document) Result {
 	return Result{Path: doc.Path, Name: doc.Name, Text: doc.Text, BOM: doc.BOM, Stamp: doc.Stamp}
 }
 
+// read reads a file for the user interface: a picture (by its ending) as bytes, anything else as text.
+func (s *FileService) read(path string) Result {
+	if imageMime(path) != "" {
+		pic, err := readPicture(path)
+		if err != nil {
+			return fail(err, filepath.Base(path))
+		}
+		s.remember(pic.Path)
+		return Result{Path: pic.Path, Name: pic.Name, Mime: pic.Mime, Image: base64.StdEncoding.EncodeToString(pic.Data)}
+	}
+	doc, err := readDocument(path)
+	if err != nil {
+		return fail(err, filepath.Base(path))
+	}
+	s.remember(doc.Path)
+	return fromDocument(doc)
+}
+
 // StartFiles reads the files named on the command line, one Result each.
 // Folders among them are left to StartFolder.
 func (s *FileService) StartFiles() []Result {
@@ -92,13 +113,7 @@ func (s *FileService) StartFiles() []Result {
 		if isFolder(arg) {
 			continue
 		}
-		doc, err := readDocument(arg)
-		if err != nil {
-			results = append(results, fail(err, filepath.Base(arg)))
-			continue
-		}
-		s.remember(doc.Path)
-		results = append(results, fromDocument(doc))
+		results = append(results, s.read(arg))
 	}
 	return results
 }
@@ -245,12 +260,7 @@ func (s *FileService) Reveal(path string) Result {
 
 // ReadFile reads the file with this path (a click in the file tree).
 func (s *FileService) ReadFile(path string) Result {
-	doc, err := readDocument(path)
-	if err != nil {
-		return fail(err, filepath.Base(path))
-	}
-	s.remember(doc.Path)
-	return fromDocument(doc)
+	return s.read(path)
 }
 
 // OpenDialog lets the user choose a file and reads it.
@@ -268,12 +278,7 @@ func (s *FileService) OpenDialog() Result {
 	if err != nil {
 		return fail(err, "")
 	}
-	doc, err := readDocument(path)
-	if err != nil {
-		return fail(err, filepath.Base(path))
-	}
-	s.remember(doc.Path)
-	return fromDocument(doc)
+	return s.read(path)
 }
 
 // Save writes the text into the file with this path. stamp is the stamp of the
