@@ -105,6 +105,18 @@ eq(normalize({ wordWrap: "on" }).wordWrap, "on");
 eq(normalize({ wordWrap: true }).wordWrap, defaults.wordWrap);
 eq(normalize({ minimap: false }).minimap, false);
 eq(normalize({ minimap: "false" }).minimap, defaults.minimap, "a switch must be a real boolean");
+const fonts = await import(pathToFileURL(path.join(js, "fonts.js")));
+eq(defaults.fontFamily, "", "no font set: the default fonts");
+eq(normalize({ fontFamily: "  JetBrains Mono ,  Fira Code " }).fontFamily, "JetBrains Mono , Fira Code", "spaces are trimmed");
+eq(normalize({ fontFamily: 5 }).fontFamily, "", "a font is a text");
+eq(normalize({ fontFamily: "a;b{c}<d>\\e" }).fontFamily, "a b c d e", "nothing that ends a CSS rule");
+eq(normalize({ fontFamily: "x".repeat(500) }).fontFamily.length, 200, "at most 200 characters");
+eq(fonts.stack(""), fonts.defaultStack, "empty: the default fonts");
+eq(fonts.stack("   ,  , "), fonts.defaultStack, "only commas: the default fonts");
+eq(fonts.stack("JetBrains Mono"), '"JetBrains Mono", ' + fonts.defaultStack, "one name, quoted, default fonts as the end");
+eq(fonts.stack("'Fira Code', \"Cascadia Code\", Monospace"), '"Fira Code", "Cascadia Code", monospace, ' + fonts.defaultStack, "quotes of the user, generic names without quotes");
+eq(fonts.stack("7x Mono").startsWith('"7x Mono"'), true, "a name that starts with a digit is quoted");
+ok(!/[;{}<>\\]/.test(fonts.stack("a;b{c}<d>")), "the list is safe");
 eq(defaults.scrollbar, true, "the scroll bar is shown as before");
 eq(normalize({ scrollbar: false }).scrollbar, false);
 eq(normalize({ scrollbar: 0 }).scrollbar, true, "a switch must be a real boolean");
@@ -354,6 +366,11 @@ eq(md.slug("Hallo Welt!", new Map()), "hallo-welt");
 // ---------- Page for printing (export.js) ----------
 
 const ex = await import(pathToFileURL(path.join(js, "export.js")));
+{
+  const page = ex.codePage({ title: "x", lines: [], fontFamily: fonts.stack("JetBrains Mono") }); // fonts: see above
+  ok(page.includes('font: 14px/1.45 "JetBrains Mono", Consolas'), "the font is in the print page");
+  ok(ex.codePage({ title: "x", lines: [], fontFamily: "a}</style><script>" }).indexOf("<script>") < 0, "a font can not break the page");
+}
 {
   const lines = [
     [{ text: "func ", color: "#aa0000", bold: true }, { text: "main() <x> & y" }],

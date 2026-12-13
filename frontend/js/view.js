@@ -6,6 +6,7 @@
 
 import monaco from "../vendor/monaco/monaco.js";
 import * as vimcolor from "./vimcolor.js";
+import { stack } from "./fonts.js";
 
 // Monaco runs its heavy work (finding lines, folding ...) in a worker. It is
 // one file, built by tools/build-monaco.mjs, and loaded from the program.
@@ -23,6 +24,7 @@ let indentation = { tabSize: 4, insertSpaces: true, detectIndentation: true };
 function editorOptions(s) {
   return {
     fontSize: s.fontSize,
+    fontFamily: stack(s.fontFamily),
     tabSize: s.tabSize,
     insertSpaces: s.insertSpaces,
     detectIndentation: s.detectIndentation,

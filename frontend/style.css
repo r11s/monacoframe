@@ -222,7 +222,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .hex-nav button:disabled { opacity: 0.35; }
 #hex pre {
   margin: 0; padding: 8px 16px; width: max-content; min-width: 100%; box-sizing: border-box; user-select: text;
-  font-family: Consolas, Menlo, Monaco, "DejaVu Sans Mono", "Droid Sans Mono", "Courier New", monospace;
+  font-family: var(--editor-font-family, Consolas, Menlo, Monaco, "DejaVu Sans Mono", "Droid Sans Mono", "Courier New", monospace);
   font-size: var(--editor-font-size, 14px); line-height: 1.4;
 }
 #hex b { font-weight: normal; }
@@ -257,11 +257,12 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .set-desc { margin: 3px 0 6px; line-height: 1.45; opacity: max(0.75, var(--dim, 0)); }
 .set-flag { display: flex; align-items: flex-start; gap: 8px; margin-top: 3px; line-height: 1.45; opacity: max(0.85, var(--dim, 0)); }
 .set-flag input { flex: none; margin: 2px 0 0; width: 15px; height: 15px; accent-color: var(--accent); }
-.set select, .set input[type="number"] {
+.set select, .set input[type="number"], .set input[type="text"] {
   font: inherit; color: inherit; background: var(--bar);
   border: 1px solid var(--line); border-radius: 3px; padding: 3px 6px;
 }
 .set input[type="number"] { width: 6em; }
+.set input[type="text"] { width: min(32em, 100%); box-sizing: border-box; }
 .set select:focus, .set input:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 
 /* Quick Open */

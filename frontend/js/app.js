@@ -17,6 +17,7 @@ import * as imageview from "./imageview.js";
 import * as hexview from "./hexview.js";
 import * as preview from "./preview.js";
 import { codePage } from "./export.js";
+import { stack as fontStack } from "./fonts.js";
 import { kindOf as previewKind } from "./previewlib.js";
 import * as themepick from "./themepick.js";
 import { derive, textOn } from "./contrast.js";
@@ -266,7 +267,7 @@ async function showAsHtml(tab = active) {
   } else {
     const { lines, colors } = await view.coloredLines(tab.buffer);
     const s = settings.get();
-    page = codePage({ title: name, lines, colors, dark: wantsDark(s), fontSize: s.fontSize, tabSize: s.tabSize });
+    page = codePage({ title: name, lines, colors, dark: wantsDark(s), fontSize: s.fontSize, fontFamily: fontStack(s.fontFamily), tabSize: s.tabSize });
   }
   const result = await backend.showPage(tab.path || "untitled:" + name, name, page);
   if (result.err) showError(result.err, result.detail, result.name);
@@ -934,7 +935,8 @@ function applyAppearance(s) {
   const scheme = colors.find(dark ? s.schemeDark : s.schemeLight);
   const root = document.documentElement;
   root.dataset.theme = dark ? "dark" : "light";
-  root.style.setProperty("--editor-font-size", s.fontSize + "px"); // the hex view has the size of the editor
+  root.style.setProperty("--editor-font-size", s.fontSize + "px"); // the hex view has the size and the font of the editor
+  root.style.setProperty("--editor-font-family", fontStack(s.fontFamily));
   for (const [key, variable] of Object.entries(colorVariables)) {
     if (scheme) root.style.setProperty(variable, scheme.ui[key]);
     else root.style.removeProperty(variable);

@@ -4,14 +4,16 @@
 // dark color scheme the colors are left out too (they are made for a dark background), a light scheme
 // keeps them.
 
+import { defaultStack } from "./fonts.js";
+
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 const escapeHtml = text => String(text).replace(/[&<>"]/g, ch => escapes[ch]);
 
-// codePage({ title, lines, colors, dark, fontSize, tabSize }) makes the page.
+// codePage({ title, lines, colors, dark, fontSize, fontFamily, tabSize }) makes the page.
 //   lines:  [[{ text, color, bold, italic, underline }]] for each line the pieces
 //   colors: { bg, fg, number } of the editor (texts for CSS; "" for the defaults)
 //   dark:   the color scheme is a dark one
-export function codePage({ title, lines, colors = {}, dark = false, fontSize = 14, tabSize = 4 }) {
+export function codePage({ title, lines, colors = {}, dark = false, fontSize = 14, fontFamily = defaultStack, tabSize = 4 }) {
   const bg = colors.bg || (dark ? "#1e1e1e" : "#ffffff");
   const fg = colors.fg || (dark ? "#d4d4d4" : "#1f2328");
   const number = colors.number || "#888888";
@@ -41,6 +43,7 @@ export function codePage({ title, lines, colors = {}, dark = false, fontSize = 1
     return `<div class="l"><span class="n">${i + 1}</span><span class="c">${text}</span></div>`;
   }).join("\n");
   const size = Math.max(8, Math.min(40, Number(fontSize) || 14));
+  const family = String(fontFamily).replace(/[;{}<>\\]/g, " ");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -50,7 +53,7 @@ export function codePage({ title, lines, colors = {}, dark = false, fontSize = 1
 <style>
 html { background: ${bg}; }
 body { margin: 0; padding: 16px 24px 32px; background: ${bg}; color: ${fg};
-  font: ${size}px/1.45 Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace; }
+  font: ${size}px/1.45 ${family}; }
 h1 { font: 600 14px/1.3 system-ui, "Segoe UI", sans-serif; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid ${number}; }
 .l { display: flex; min-height: 1.45em; }
 .n { flex: none; width: ${width}ch; text-align: right; padding-right: 1.2em; color: ${number}; user-select: none; }

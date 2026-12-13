@@ -9,6 +9,7 @@
 
 import { t } from "./i18n.js";
 import { ids, nameOf, standard } from "./schemes.js";
+import { clean } from "./fonts.js";
 
 // The categories of the page, in the order they are shown (texts: cat_<name>).
 export const categories = ["general", "editor"];
@@ -24,6 +25,8 @@ export const schema = [
   { key: "schemeDark", cat: "general", kind: "select", options: ids("dark"), value: standard, label: nameOf },
   { key: "language", cat: "general", kind: "select", options: ["auto", "de", "en"], value: "auto" },
   { key: "fontSize", cat: "editor", kind: "number", min: 8, max: 40, value: 14 },
+  // Names of installed fonts, separated by commas; empty: the default fonts (fonts.js).
+  { key: "fontFamily", cat: "editor", kind: "text", value: "" },
   { key: "tabSize", cat: "editor", kind: "number", min: 1, max: 8, value: 4 },
   { key: "insertSpaces", cat: "editor", kind: "bool", value: true },
   { key: "detectIndentation", cat: "editor", kind: "bool", value: true },
@@ -46,6 +49,8 @@ export function normalize(raw) {
       result[item.key] = typeof value === "boolean" ? value : item.value;
     } else if (item.kind === "select") {
       result[item.key] = item.options.includes(value) ? value : item.value;
+    } else if (item.kind === "text") {
+      result[item.key] = typeof value === "string" ? clean(value) : item.value;
     } else {
       // Only a number, or a text that is a number ("18"); not true, [], "" or "  ".
       const given = typeof value === "number" ? value
@@ -148,6 +153,13 @@ function buildRow(item) {
         control.append(el);
         words += " " + el.textContent;
       }
+      control.addEventListener("change", () => change({ ...current, [item.key]: control.value }));
+    } else if (item.kind === "text") {
+      control = element("input");
+      control.type = "text";
+      control.spellcheck = false;
+      control.autocomplete = "off";
+      control.maxLength = 200;
       control.addEventListener("change", () => change({ ...current, [item.key]: control.value }));
     } else {
       control = element("input");
