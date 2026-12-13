@@ -14,6 +14,8 @@ import * as colors from "./schemes.js";
 import * as quick from "./quickopen.js";
 import * as menu from "./menu.js";
 import * as help from "./help.js";
+import * as popup from "./contextmenu.js";
+import { copyText } from "./clipboard.js";
 import { t, setLanguage } from "./i18n.js";
 
 const $ = id => document.getElementById(id);
@@ -49,6 +51,11 @@ function renderTabs() {
 
     item.append(name, close);
     item.addEventListener("click", () => show(tab));
+    item.addEventListener("contextmenu", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      popup.show(event.clientX, event.clientY, tabMenu(tab));
+    });
     // The middle button closes, as in browsers.
     item.addEventListener("auxclick", event => { if (event.button === 1) closeTab(tab); });
     item.addEventListener("mousedown", event => { if (event.button === 1) event.preventDefault(); });
@@ -70,6 +77,11 @@ function renderTabs() {
     close.addEventListener("click", event => { event.stopPropagation(); settings.close(); });
     item.append(name, close);
     item.addEventListener("auxclick", event => { if (event.button === 1) settings.close(); });
+    item.addEventListener("contextmenu", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      popup.show(event.clientX, event.clientY, [{ label: t("cmClose"), keys: "Mod+W", run: () => settings.close() }]);
+    });
     item.addEventListener("mousedown", event => { if (event.button === 1) event.preventDefault(); });
     bar.append(item);
     item.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -183,6 +195,90 @@ async function closeTab(tab) {
   if (!(await confirmDiscard(tab))) return;
   discard(tab);
   view.focus();
+}
+
+// closeMany closes tabs one after the other, asking about unsaved changes of each; it stops when the
+// user cancels one.
+async function closeMany(list) {
+  for (const tab of list) {
+    if (!tabs.includes(tab)) continue;
+    if (!(await confirmDiscard(tab))) break;
+    discard(tab);
+  }
+  view.focus();
+}
+
+// The path of a file relative to the folder of the file tree (the separators of the system), or null.
+const relativePath = path => tree.relative(path);
+
+// The context menu of a tab (right click), as in VS Code.
+function tabMenu(tab) {
+  const index = tabs.indexOf(tab);
+  const named = !!tab.path;
+  const inFolder = named && relativePath(tab.path) !== null;
+  return [
+    { label: t("cmClose"), keys: "Mod+W", run: () => closeTab(tab) },
+    { label: t("cmCloseOthers"), disabled: tabs.length < 2, run: () => closeMany(tabs.filter(x => x !== tab)) },
+    { label: t("cmCloseRight"), disabled: index === tabs.length - 1, run: () => closeMany(tabs.slice(index + 1)) },
+    { label: t("cmCloseSaved"), run: () => closeMany(tabs.filter(x => !view.isDirty(x.buffer))) },
+    { label: t("cmCloseAll"), run: () => closeMany([...tabs]) },
+    "-",
+    { label: t("cmCopyPath"), keys: "Shift+Alt+C", disabled: !named, run: () => copyText(tab.path) },
+    { label: t("cmCopyRelative"), disabled: !inFolder, run: () => copyText(relativePath(tab.path)) },
+    "-",
+    { label: tree.revealLabel(), keys: tree.revealKeys, disabled: !named, run: async () => {
+      const result = await backend.reveal(tab.path);
+      if (result.err) showError(result.err, result.detail, result.name);
+    } },
+    { label: t("cmRevealTree"), disabled: !inFolder, run: () => revealInTree(tab.path) },
+  ];
+}
+
+// Shows a file in the file tree: opens the side bar and the folders above it.
+function revealInTree(path) {
+  $("side").hidden = false;
+  $("splitter").hidden = false;
+  tree.reveal(path);
+  remember();
+}
+
+// An item of the file tree has another path (renamed, moved): the tabs of the files in it follow.
+function pathChanged(from, to) {
+  const prefix = from + (isWindows ? "\\" : "/");
+  const startsWith = (path, start) => (isWindows ? path.toLowerCase().startsWith(start.toLowerCase()) : path.startsWith(start));
+  for (const tab of tabs) {
+    if (!tab.path) continue;
+    let target = "";
+    if (samePath(tab.path, from)) target = to;
+    else if (startsWith(tab.path, prefix)) target = to + tab.path.slice(from.length);
+    if (!target) continue;
+    tab.path = target;
+    tab.name = target.split(/[\\/]/).pop();
+    view.rename(tab.buffer, target);
+  }
+  tree.setActive(active ? active.path : "");
+  refresh();
+  remember();
+}
+
+// An item of the file tree is gone: tabs of its files without changes are closed. A tab with changes
+// stays, without a path: its text is not lost, and saving asks for a name.
+function pathGone(path) {
+  const prefix = path + (isWindows ? "\\" : "/");
+  const startsWith = (p, start) => (isWindows ? p.toLowerCase().startsWith(start.toLowerCase()) : p.startsWith(start));
+  const gone = tabs.filter(tab => tab.path && (samePath(tab.path, path) || startsWith(tab.path, prefix)));
+  for (const tab of gone) {
+    if (view.isDirty(tab.buffer)) {
+      tab.path = "";
+      tab.stamp = "";
+      view.rename(tab.buffer, "");
+    } else {
+      discard(tab);
+    }
+  }
+  tree.setActive(active ? active.path : "");
+  refresh();
+  remember();
 }
 
 // Next or previous tab, around the end.
@@ -653,7 +749,12 @@ async function main() {
   tree.init($("tree"), {
     open: async path => openResult(await backend.readFile(path)),
     error: (code, detail, path) => showError(code, detail, path),
+    renamed: pathChanged,
+    deleted: pathGone,
   });
+  // The web view's own menu never opens over the tabs, and a right click leaves the focus where it is.
+  $("tabs").addEventListener("contextmenu", event => event.preventDefault());
+  $("tabs").addEventListener("mousedown", event => { if (event.button === 2) event.preventDefault(); });
   // The files may have changed while another program was in front.
   window.addEventListener("focus", () => tree.reload());
   // Closing the window, Cmd+Q: Go keeps the program open and asks us first.

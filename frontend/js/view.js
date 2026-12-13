@@ -156,9 +156,11 @@ export function run(command) {
   editor.trigger("menu", command, null);
 }
 
-// A new name (after "Save As"): the language may change with the extension.
+// A new name (after "Save As", rename, move): the language may change with the extension. "" is no name (the file is gone).
 // The text and the undo history stay.
 export function rename(buffer, path) {
+  vimcolor.setPath(buffer.model, path); // the file type of Vim follows the name (the model keeps its first one)
+  if (!path) return;
   const name = path.split(/[\\/]/).pop().toLowerCase();
   const found = monaco.languages.getLanguages().find(l =>
     (l.filenames || []).some(f => f.toLowerCase() === name) ||

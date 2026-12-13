@@ -170,9 +170,15 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .row:hover { background: var(--line); }
 .row.current { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 #tree:focus .row.focus { outline: 1px solid var(--accent); outline-offset: -1px; }
-.row-mark { flex: none; width: 16px; text-align: center; font-size: 10px; opacity: 0.8; }
-.row.dir.open .row-mark::before { content: "▾"; }
-.row.dir:not(.open) .row-mark::before { content: "▸"; }
+/* The arrow of a folder is drawn (a thin angle, as in VS Code), not a character: a character comes
+   from whatever font the system has and is large and heavy on some of them. */
+.row-mark { flex: none; display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; opacity: 0.75; }
+.row.dir .row-mark::before {
+  content: ""; width: 5px; height: 5px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateX(-1px) rotate(-45deg);
+}
+.row.dir.open .row-mark::before { transform: translateY(-1px) rotate(45deg); }
 .row-name { overflow: hidden; text-overflow: ellipsis; }
 .row.dir .row-name { font-weight: 500; }
 
@@ -267,3 +273,19 @@ body:not(.alt) .menu-title u { text-decoration: none; }
 .help-about { display: flex; gap: 20px; align-items: flex-start; }
 .help-icon { width: 96px; height: 96px; flex: none; }
 .help-about p:first-child { margin-top: 0; }
+
+/* Context menus (contextmenu.js) look like the menus of the menu bar. */
+.menu-drop.context { min-width: 15em; }
+
+/* The file tree: a name that is typed in a row (new item, rename), and a message below it. */
+.row-input {
+  flex: 1 1 auto; min-width: 0; height: 18px; padding: 0 3px; margin-right: 4px;
+  font: inherit; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--accent); border-radius: 2px; outline: none;
+}
+.row-input.invalid { border-color: var(--error-fg, #d33); }
+.row-note {
+  padding: 2px 8px 3px 24px; font-size: 12px; white-space: normal;
+  color: var(--error-fg, #d33); background: var(--error-bg, rgba(221, 51, 51, 0.12));
+}
+.row.cut { opacity: 0.5; }

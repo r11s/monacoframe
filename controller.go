@@ -170,6 +170,79 @@ func (s *FileService) ListFiles(root string) FilesResult {
 	return FilesResult{Files: files, Cut: cut}
 }
 
+// The context menu of the file tree. Each of these gives a Result: Path is the path of the new
+// or changed item, Err the error ("exists", "badName" ...).
+
+// CreateFile makes an empty file in a folder.
+func (s *FileService) CreateFile(dir, name string) Result {
+	path, err := createFile(dir, name)
+	if err != nil {
+		return fail(err, name)
+	}
+	return Result{Path: path, Name: name}
+}
+
+// CreateFolder makes a folder in a folder.
+func (s *FileService) CreateFolder(dir, name string) Result {
+	path, err := createFolder(dir, name)
+	if err != nil {
+		return fail(err, name)
+	}
+	return Result{Path: path, Name: name}
+}
+
+// Rename gives a file or folder another name.
+func (s *FileService) Rename(path, name string) Result {
+	target, err := renamePath(path, name)
+	if err != nil {
+		return fail(err, name)
+	}
+	return Result{Path: target, Name: filepath.Base(target)}
+}
+
+// Copy copies a file or folder into a folder.
+func (s *FileService) Copy(path, dir string) Result {
+	target, err := copyInto(path, dir)
+	if err != nil {
+		return fail(err, filepath.Base(path))
+	}
+	return Result{Path: target, Name: filepath.Base(target)}
+}
+
+// Move moves a file or folder into a folder.
+func (s *FileService) Move(path, dir string) Result {
+	target, err := moveInto(path, dir)
+	if err != nil {
+		return fail(err, filepath.Base(path))
+	}
+	return Result{Path: target, Name: filepath.Base(target)}
+}
+
+// Trash puts a file or folder into the trash of the system. If that does not work the error is
+// "noTrash" and the user interface asks whether to delete it for good (Delete).
+func (s *FileService) Trash(path string) Result {
+	if err := moveToTrash(path); err != nil {
+		return fail(err, filepath.Base(path))
+	}
+	return Result{Path: path, Name: filepath.Base(path)}
+}
+
+// Delete deletes a file or folder for good.
+func (s *FileService) Delete(path string) Result {
+	if err := removePath(path); err != nil {
+		return fail(err, filepath.Base(path))
+	}
+	return Result{Path: path, Name: filepath.Base(path)}
+}
+
+// Reveal shows a file or folder in the file manager of the system.
+func (s *FileService) Reveal(path string) Result {
+	if err := reveal(path); err != nil {
+		return fail(err, filepath.Base(path))
+	}
+	return Result{Path: path, Name: filepath.Base(path)}
+}
+
 // ReadFile reads the file with this path (a click in the file tree).
 func (s *FileService) ReadFile(path string) Result {
 	doc, err := readDocument(path)

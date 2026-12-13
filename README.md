@@ -70,7 +70,15 @@ which names the files with unsaved changes (Save All, Don't Save, Cancel).
 
 File tree: "Open Folder" (or a folder on the command line, `monacoframe C:\work\project`). Click opens a
 file in a tab; in the tree the arrow keys, Enter and Space work. `.git`, `node_modules`, `.svn`, `.hg` are
-not shown. The tree reads folders again when the window gets the focus and with the reload button. Everything else is Monaco: Ctrl+F find,
+not shown. The tree reads folders again when the window gets the focus and with the reload button.
+
+Context menus (right click, or the menu key in the tree), as in VS Code. A tab: Close, Close Others, Close to the Right, Close Saved,
+Close All, Copy Path, Copy Relative Path, Reveal in File Explorer (Finder, file manager), Reveal in Side Bar. The tree: New File, New Folder,
+Reveal in File Explorer, Cut, Copy, Paste, Copy Path, Copy Relative Path, Rename (F2) and Delete. A new name is typed in the row itself.
+Delete asks first and moves the item to the trash of the system (Recycle Bin, Trash); where that is not possible it asks again before
+deleting for good. Open tabs follow a rename or move; a file that is deleted closes its tab, or, if it has unsaved changes, keeps the text in
+a tab without a name. Cut and Copy work inside the tree (not with other programs), and there is one item at a time.
+Everything else is Monaco: Ctrl+F find,
 Ctrl+H replace, Alt+click or Ctrl+Alt+Up/Down more cursors, Ctrl+Z undo, and so on.
 
 ## Session
@@ -138,7 +146,7 @@ rsrc_windows_amd64.syso` (or `windres`, see `icon/monacoframe.rc`).
 ## Limits
 
 Only UTF-8 files up to 20 MB. A file with mixed line endings gets one kind (Monaco's choice)
-when saved. The tree cannot create, rename or delete.
+when saved.
 
 MonacoFrame is MIT licensed (`LICENSE`), except the color schemes (`frontend/js/schemes.js`, `tools/themes/`) and the Vim coloring
 (`frontend/vendor/vim/`, `tools/vim/`): they come from Vim and are under the Vim license (`licenses/Vim-license.txt`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.

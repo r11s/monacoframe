@@ -52,9 +52,21 @@ let current = null;            // { scheme, background, colored: [names of group
 
 const legend = vim.legend;
 
+// The path of a model after it got another name (Monaco cannot change the address of a model): ""
+// is no file. Without an entry the address of the model is the path.
+const paths = new WeakMap();
+const changed = new Set(); // what Monaco listens with: it asks for the tokens again
+
+// setPath tells that the file of a model has another path (Save As, rename, move).
+export function setPath(model, path) {
+  paths.set(model, path);
+  cache.delete(model);
+  for (const listener of changed) listener();
+}
+
 // Which rules for this text? Vim's detection for a saved file, the language otherwise.
 function typeOf(model, text) {
-  const file = model.uri.scheme === "file" ? model.uri.fsPath : "";
+  const file = paths.has(model) ? paths.get(model) : model.uri.scheme === "file" ? model.uri.fsPath : "";
   const found = file ? vim.typeFor(file, text) : null;
   return found || (file ? null : languages[model.getLanguageId()] || null);
 }
@@ -180,6 +192,10 @@ async function work(model, last, extra, token) {
 
 // Monaco asks for the part that is on the screen (Monaco has no "whole document" asking here, see init).
 const provider = {
+  onDidChange: listener => {
+    changed.add(listener);
+    return { dispose: () => changed.delete(listener) };
+  },
   getLegend: () => ({ tokenTypes: legend, tokenModifiers: [] }),
   async provideDocumentRangeSemanticTokens(model, range, token) {
     const first = range.startLineNumber - 1;

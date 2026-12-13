@@ -46,6 +46,10 @@ const (
 	errBinary   = "binary"
 	errReadOnly = "readOnly"
 	errChanged  = "changed" // the file was changed by another program since it was read
+	errExists   = "exists"  // there is something with that name already (fileops.go)
+	errBadName  = "badName" // the name cannot be the name of a file or folder
+	errInside   = "inside"  // a folder cannot go into itself
+	errNoTrash  = "noTrash" // the item cannot be moved to the trash (the user may delete it for good)
 )
 
 // CodeError is an error that the user interface can explain.

@@ -33,6 +33,11 @@ for (const file of readdirSync(js).filter(name => name.endsWith(".js"))) {
 ok(used.size > 50, "found the texts the code uses");
 for (const key of used) ok(key in texts.de, `t("${key}") is used but missing`);
 
+// Texts that the code chooses at run time (the names are not written out as t("name")).
+for (const key of ["askTrash", "askTrashFolder", "askDeleteForGood", "trash", "trashWindows", "deleteForGood", "cmRevealWindows", "cmRevealMac", "cmRevealLinux"]) {
+  ok(key in texts.de && key in texts.en, `missing: ${key}`);
+}
+
 // Texts that are put together: set_<setting>, d_<setting>, opt_<setting>_<option>, cat_<category>.
 for (const cat of settings.categories) ok(`cat_${cat}` in texts.de, `missing: cat_${cat}`);
 for (const item of settings.schema) {

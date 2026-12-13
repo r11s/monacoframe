@@ -28,6 +28,21 @@ export const readFile = path => Call.ByName(files + "ReadFile", path);
 export const save = (path, text, bom, stamp) => Call.ByName(files + "Save", path, text, bom, stamp);
 // Shows the dialog "Save As" and writes the file.
 export const saveAs = (name, text, bom) => Call.ByName(files + "SaveAs", name, text, bom);
+// The context menu of the file tree. The answers have the path of the new or changed item (path) or
+// an error (err: "exists", "badName", "inside", "noTrash" ...).
+// Makes an empty file / a folder with this name in a folder.
+export const createFile = (dir, name) => Call.ByName(files + "CreateFile", dir, name);
+export const createFolder = (dir, name) => Call.ByName(files + "CreateFolder", dir, name);
+// Gives a file or folder another name (in its folder).
+export const rename = (path, name) => Call.ByName(files + "Rename", path, name);
+// Copies / moves a file or folder into a folder.
+export const copy = (path, dir) => Call.ByName(files + "Copy", path, dir);
+export const move = (path, dir) => Call.ByName(files + "Move", path, dir);
+// Puts it into the trash of the system (err "noTrash" if that does not work); deletes it for good.
+export const trash = path => Call.ByName(files + "Trash", path);
+export const remove = path => Call.ByName(files + "Delete", path);
+// Shows it in the file manager of the system.
+export const reveal = path => Call.ByName(files + "Reveal", path);
 // The user interface is loaded: from now on Go asks before closing the window.
 export const ready = () => Call.ByName(files + "Ready");
 // The part of the last session that belongs to the user interface, as a JSON

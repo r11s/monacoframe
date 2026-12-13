@@ -31,6 +31,9 @@ after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Ma
 **Tabs, tree, Quick Open**
 - [ ] Ctrl+Tab, Ctrl+PageUp/PageDown, close with the mouse and with Ctrl+W (also with unsaved changes).
 - [ ] Open a folder: expand, open a file, the refresh button, a new file made outside shows after switching back to the window.
+- [ ] Right click on a tab: Close, Close Others, Close to the Right, Close Saved, Close All (with unsaved changes it asks, Cancel stops), Copy Path and Copy Relative Path (paste somewhere to check), Reveal in File Explorer / Finder / file manager shows the file, Reveal in Side Bar opens the folders and selects it.
+- [ ] Right click in the tree (on a file, on a folder, on the empty space; also the menu key): New File and New Folder (name typed in the row, a taken name or a/b shows a message and stays, Esc stops), Rename (F2; the open tab follows), Cut/Copy/Paste (also Ctrl/Cmd+X/C/V; a copy in the same folder is "name copy"), Delete (asks, the item is in the Recycle Bin / Trash and can be put back; a file with unsaved changes keeps its tab).
+- [ ] macOS: the first Delete may ask whether MonacoFrame may control the Finder; "Don't Allow" gives the question about deleting for good. Windows: a file on a network drive asks about deleting for good.
 - [ ] Ctrl+P in a big folder (a few thousand files): opens at once, typing is smooth, Enter opens, Esc closes.
 
 **Quit and session**
