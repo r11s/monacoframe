@@ -2,7 +2,8 @@
 // Beim ersten Mal wird der ganze Text gefaerbt und der Zustand der Engine am Anfang jeder Zeile
 // gemerkt. Danach wird der Text mit dem alten verglichen (gleicher Anfang, gleiches Ende); die Engine
 // setzt ein paar Zeilen vor der Aenderung wieder auf und hoert auf, sobald ihr Zustand am Anfang
-// einer Zeile gleich dem alten ist.
+// einer Zeile gleich dem alten ist. Auch hinter der Aenderung werden lookahead Zeilen neu gerechnet,
+// weil Muster mit Blick zurueck (\@<=) den Text der Zeile davor mitlesen (der Zustand zeigt das nicht).
 //   const c = makeKolorierer(highlighter, { scheme, background, lookback: 2 });
 //   c.update(text)  ->  { from, to, relexed }: die Zeilen from..to-1 (neue Zaehlung) sind neu
 //   c.lines         ->  je Zeile die Tokens { start, length, type }
@@ -11,7 +12,7 @@
 // und das Ergebnis statt der Tokens gemerkt (zum Beispiel schon als Zahlen fuer Monaco).
 function normalize(src) { return src.replace(/^﻿/, '').replace(/\r\n/g, '\n').replace(/\n+$/, ''); }
 
-function makeKolorierer(engine, { scheme = 'default', background = 'light', lookback = 2, convert = null } = {}) {
+function makeKolorierer(engine, { scheme = 'default', background = 'light', lookback = 2, lookahead = 2, convert = null } = {}) {
   let lines = null; // der Text, in Zeilen
   let states = [];  // Zustand am Anfang jeder Zeile
   let perLine = []; // Tokens jeder Zeile (ohne Zeilennummer)
@@ -52,7 +53,7 @@ function makeKolorierer(engine, { scheme = 'default', background = 'light', look
       const delta = b - a;
       const s0 = Math.min(Math.max(0, p - lookback), lines.length - 1, next.length - 1);
       const old = states;
-      const until = (line, snap) => line >= p + b && old[line - delta] !== undefined && old[line - delta].key === snap.key;
+      const until = (line, snap) => line >= p + b + lookahead && old[line - delta] !== undefined && old[line - delta].key === snap.key;
       const rec = [];
       const tokens = engine.highlight(text, { ...opts, from: { line: s0, state: old[s0] }, record: rec, until });
       const stop = tokens.stoppedAt ?? next.length;

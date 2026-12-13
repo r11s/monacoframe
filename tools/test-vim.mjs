@@ -141,4 +141,18 @@ for (const [type, [unit, size]] of Object.entries(parts)) {
   ok(edits === 120, "all changes were checked");
 }
 
+// Patterns that look back (\\@<=) also read the line before: right behind a change the colors must be
+// calculated again, not taken over because the state looks the same. In R, "#' Title" is a title
+// only after an empty line.
+{
+  const before = ["a <- 1", "", "#' Title", "#'", "#' @param x", "f <- function(x) x"];
+  const equal = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  for (const insert of ["", "x = 1 /* c"]) {
+    const after = [...before.slice(0, 2), insert, ...before.slice(2)];
+    await colorer.list(before.join("\n"), "r", "desert", "dark", colored, "doc-r");
+    const same = await colorer.list(after.join("\n"), "r", "desert", "dark", colored, "doc-r");
+    ok(equal(same, await colorer.list(after.join("\n"), "r", "desert", "dark", colored)), `r: a line inserted before a line that looks back (${JSON.stringify(insert)})`);
+  }
+}
+
 console.log(`vim: ok (${checks} checks)`);

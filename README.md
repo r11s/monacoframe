@@ -125,7 +125,7 @@ first). A file type is loaded when it is first needed. Vim's rules read a text f
 part up to the end of the screen plus three pages is colored, and it grows as you scroll down. The engine runs in a Web
 Worker (`frontend/vendor/vim/worker.js`), so typing is not held up; where there is none, the page does the work itself.
 Limits: after a change only the lines it reaches are colored again (a few more above it), so typing in a large file stays
-fast (about 15 ms at most for 13000 lines of C, in the worker); texts of more than 100000 lines keep Monaco's colors, and brackets are not colored by depth while the Vim coloring is on.
+fast (about 15 ms at most for 13000 lines of C, in the worker); texts of more than 100000 lines keep Monaco's colors, brackets are not colored by depth while the Vim coloring is on, and backgrounds (of Todo and Error, for example) are not shown.
 
 
 ## Icon
