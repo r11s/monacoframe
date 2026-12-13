@@ -1,5 +1,5 @@
 // Tests of the Vim coloring (frontend/vendor/vim): node tools/test-vim.mjs
-// The engine and its data are those of vim-semantic; this checks that the bundle works in
+// The engine (tools/vim/) and its data are those of vim-semantic; this checks that the bundle works in
 // MonacoFrame (without Node's fs) and that the colors of a scheme reach every group it gives.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -101,6 +101,44 @@ for (const [type, [unit, size]] of Object.entries(parts)) {
     eq(of(part), of(whole), `${type}: the first ${cut - 5} lines of a part are those of the whole text`);
     ok(of(whole).length > 50, `${type}: there is something to compare`);
   }
+}
+
+// With a doc the colorer keeps the colors of the text and, after a change, colors only the lines the
+// change reaches. The result must be the same as coloring the whole text again, after every change
+// (typing, pasting, deleting, cutting off the end), also with two texts and a changed scheme.
+{
+  let seed = 12345;
+  const random = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+  const marks = ['"', "'", '/*', '*/', '#', '{', '}', '(', ')', '\\', '`', '//', ' ', 'x', '"""', '\n'];
+  const texts = {};
+  for (const [type, [unit]] of Object.entries(parts)) texts[type] = unit.repeat(40).split("\n");
+  const docs = Object.keys(texts);
+  const equal = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  let edits = 0;
+  for (let round = 0; round < 120; round++) {
+    const type = docs[round % docs.length];
+    const lines = texts[type];
+    const at = random(lines.length);
+    switch (random(5)) {
+      case 0: { const l = lines[at]; const p = random(l.length + 1); lines[at] = l.slice(0, p) + marks[random(marks.length)] + l.slice(p); break; }
+      case 1: lines.splice(at, 1 + random(3)); break;
+      case 2: lines.splice(at, 0, ...lines.slice(random(lines.length), random(lines.length) + 2)); break;
+      case 3: lines[at] = lines[random(lines.length)]; break;
+      default: if (lines.length > 30) lines.length -= random(10); break;
+    }
+    const text = lines.join("\n");
+    const same = await colorer.list(text, type, "desert", "dark", colored, "doc-" + type);
+    const whole = await colorer.list(text, type, "desert", "dark", colored);
+    ok(equal(same, whole), `${type}: change ${round}: only the changed lines colored again gives the same list`);
+    edits++;
+  }
+  // Another scheme for the same doc: nothing of the old state is used
+  const text = texts.c.join("\n");
+  const other = await colorer.list(text, "c", "default", "light", colored, "doc-c");
+  ok(equal(other, await colorer.list(text, "c", "default", "light", colored)), "c: another scheme for the same doc");
+  colorer.drop("doc-c");
+  ok(equal(await colorer.list(text, "c", "desert", "dark", colored, "doc-c"), await colorer.list(text, "c", "desert", "dark", colored)), "c: after drop");
+  ok(edits === 120, "all changes were checked");
 }
 
 console.log(`vim: ok (${checks} checks)`);

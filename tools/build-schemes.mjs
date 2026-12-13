@@ -2,10 +2,11 @@
 // the themes of vim-semantic (https://github.com/r11s/vim-semantic). Those are the color
 // schemes of Vim 9.2 as VS Code themes.
 //
-//   node tools/build-schemes.mjs <folder with the vim-semantic themes>
-//   node tools/build-schemes.mjs ../vim-semantic/themes
+//   node tools/build-schemes.mjs                      from the themes in tools/themes/
+//   node tools/build-schemes.mjs <folder with the vim-semantic themes>   from newer ones
 //
-// The result is part of the repository, so the program needs neither this nor vim-semantic.
+// tools/themes/ has a copy of the themes. The result is part of the repository, so the program
+// needs neither this nor vim-semantic.
 // For each scheme the file has
 //   ui      the colors of the window around the editor (tabs, side bar, dialogs): the
 //           variables of style.css
@@ -16,12 +17,9 @@ import { readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const from = process.argv[2];
-if (!from) {
-  console.error("usage: node tools/build-schemes.mjs <folder with the vim-semantic themes>");
-  process.exit(1);
-}
-const out = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "frontend", "js", "schemes.js");
+const here = path.dirname(fileURLToPath(import.meta.url));
+const from = process.argv[2] || path.join(here, "themes");
+const out = path.join(here, "..", "frontend", "js", "schemes.js");
 
 // --- Colors ---
 const rgb = hex => {

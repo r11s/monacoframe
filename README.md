@@ -108,7 +108,7 @@ box; at the left the categories (General, Editor); each setting has a title, an 
 setting that differs from the default has a bar at its left edge and a "Reset" link; "Reset all" restores all defaults.
 Changes work at once and are kept in `settings.json` next to `session.json`: appearance (like the system, light,
 dark), a color scheme for each of light and dark, language (automatic, German, English), font size, tab width, indent with spaces, detect indentation, word wrap,
-minimap, show whitespace. The 34 color schemes of Vim are there to choose from ("MonacoFrame" is the standard); they make the editor, the tabs, the side bar and the dialogs look like Vim's schemes, see `THIRD-PARTY-NOTICES.md` (made by `node tools/build-schemes.mjs <vim-semantic>/themes`). A wrong or missing value is replaced by the default, so the file can be edited by hand.
+minimap, show whitespace. The 34 color schemes of Vim are there to choose from ("MonacoFrame" is the standard); they make the editor, the tabs, the side bar and the dialogs look like Vim's schemes, see `THIRD-PARTY-NOTICES.md` (made by `node tools/build-schemes.mjs` from the themes in `tools/themes/`). A wrong or missing value is replaced by the default, so the file can be edited by hand.
 The language applies to MonacoFrame; the built-in menus and the find box of Monaco stay English.
 
 ## Syntax colors like Vim (experiment)
@@ -119,12 +119,13 @@ every piece of text the group Vim would give it (Comment, Constant, Statement ..
 tokens" in the colors of the scheme. It works for the 87 languages and formats that vim-semantic knows; the file type
 is detected as in Vim (by its name and content, so a file that is not saved yet has no Vim colors). Any other file keeps the
 colors of Monaco, which also happens when the setting "Syntax colors like Vim" (Editor) is off.
-The data (6 MB) is in `frontend/vendor/vim/`, made by `node tools/build-vim.mjs <vim-semantic>`; a file type is loaded
-when it is first needed. Vim's rules read a text from the top (what a line is depends on the lines before it), so only the
+The engine is in `tools/vim/` and the data (6 MB) in `frontend/vendor/vim/`; `node tools/build-vim.mjs` makes `vim.js` and
+`worker.js` from the engine (with the folder of a newer vim-semantic as argument it takes engine and data from there
+first). A file type is loaded when it is first needed. Vim's rules read a text from the top (what a line is depends on the lines before it), so only the
 part up to the end of the screen plus three pages is colored, and it grows as you scroll down. The engine runs in a Web
 Worker (`frontend/vendor/vim/worker.js`), so typing is not held up; where there is none, the page does the work itself.
-Limits: a change near the end of a large file colors the whole text before it again (0.4 s for 15000 lines of C, in the
-worker), texts of more than 100000 lines keep Monaco's colors, and brackets are not colored by depth while the Vim coloring is on.
+Limits: after a change only the lines it reaches are colored again (a few more above it), so typing in a large file stays
+fast (about 15 ms at most for 13000 lines of C, in the worker); texts of more than 100000 lines keep Monaco's colors, and brackets are not colored by depth while the Vim coloring is on.
 
 
 ## Icon
@@ -139,6 +140,6 @@ rsrc_windows_amd64.syso` (or `windres`, see `icon/monacoframe.rc`).
 Only UTF-8 files up to 20 MB. A file with mixed line endings gets one kind (Monaco's choice)
 when saved. The tree cannot create, rename or delete.
 
-MonacoFrame is MIT licensed (`LICENSE`), except the color schemes (`frontend/js/schemes.js`) and the Vim coloring
-(`frontend/vendor/vim/`): they come from Vim and are under the Vim license (`licenses/Vim-license.txt`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
+MonacoFrame is MIT licensed (`LICENSE`), except the color schemes (`frontend/js/schemes.js`, `tools/themes/`) and the Vim coloring
+(`frontend/vendor/vim/`, `tools/vim/`): they come from Vim and are under the Vim license (`licenses/Vim-license.txt`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
 All third-party components and their licenses are listed in `THIRD-PARTY-NOTICES.md` (texts in `licenses/`).

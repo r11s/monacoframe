@@ -1,34 +1,56 @@
-// build-vim.mjs: puts the Vim coloring of vim-semantic (https://github.com/r11s/vim-semantic)
-// into frontend/vendor/vim/.
+// build-vim.mjs: makes the Vim coloring of MonacoFrame in frontend/vendor/vim/: the engine of
+// vim-semantic (https://github.com/r11s/vim-semantic) and the rules of Vim's syntax files.
 //
-//   node tools/build-vim.mjs <folder of vim-semantic>
+//   node tools/build-vim.mjs                        bundles the engine in tools/vim/
+//   node tools/build-vim.mjs <folder of vim-semantic>   takes the engine and the data from there first
 //
-// It makes
-//   vim.js        the engine (faerben.js) and the file type detection (erkennen.js,
-//                 dateitypen.json), the list of the groups of Vim (scheme.json) and the
-//                 coloring itself (vim-colorer.js)
+// tools/vim/ has the engine, as it is bundled: faerben.js (runs the rules of Vim), kolorierer.js
+// (colors again only what a change reaches), erkennen.js and dateitypen.json (the file type, as in
+// Vim) and scheme.json (the groups of Vim). The first form needs nothing else. The second is for
+// a newer vim-semantic: it copies those files into tools/vim/ and writes the data again.
+// It makes in frontend/vendor/vim/
+//   vim.js        the engine and the coloring itself (vim-colorer.js)
 //   worker.js     the same coloring as a Web Worker (vim-worker.js), so that typing is
 //                 never held up
-//   syntax/       the rules of Vim's syntax files, one file per file type (syntaxdaten/)
-//   schemata/     where a color scheme gives a group another color (schemata/)
+//   syntax/       the rules of Vim's syntax files, one file per file type (second form only)
+//   schemata/     where a color scheme gives a group another color (second form only)
 // The result is part of the repository, so the program needs neither this nor vim-semantic.
 import { build } from "esbuild";
-import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const from = process.argv[2];
-if (!from) {
-  console.error("usage: node tools/build-vim.mjs <folder of vim-semantic>");
-  process.exit(1);
-}
 const here = path.dirname(fileURLToPath(import.meta.url));
+const src = path.join(here, "vim");
 const out = path.join(here, "..", "frontend", "vendor", "vim");
-await rm(out, { recursive: true, force: true });
-await mkdir(path.join(out, "syntax"), { recursive: true });
-await mkdir(path.join(out, "schemata"), { recursive: true });
 
-const q = file => JSON.stringify(path.join(from, file));
+if (from) {
+  // An update: the engine and the data of a newer vim-semantic (one with kolorierer.js).
+  const files = ["faerben.js", "kolorierer.js", "erkennen.js", "dateitypen.json", "scheme.json"];
+  for (const file of [...files, "syntaxdaten", "schemata"]) {
+    try { await access(path.join(from, file)); } catch {
+      console.error(`${file} is not in ${from}: is this a folder of vim-semantic with kolorierer.js?`);
+      process.exit(1);
+    }
+  }
+  for (const file of files) await copyFile(path.join(from, file), path.join(src, file));
+  let bytes = 0;
+  for (const [dir, target] of [["syntaxdaten", "syntax"], ["schemata", "schemata"]]) {
+    await rm(path.join(out, target), { recursive: true, force: true });
+    await mkdir(path.join(out, target), { recursive: true });
+    // The data, without the blanks.
+    for (const name of (await readdir(path.join(from, dir))).filter(file => file.endsWith(".json"))) {
+      const text = JSON.stringify(JSON.parse(await readFile(path.join(from, dir, name), "utf8")));
+      await writeFile(path.join(out, target, name), text);
+      bytes += text.length;
+    }
+  }
+  console.log(`data: ${(bytes / 1e6).toFixed(1)} MB -> ${path.relative(process.cwd(), out)}`);
+}
+await mkdir(out, { recursive: true });
+
+const q = file => JSON.stringify(path.join(src, file));
 const common = {
   bundle: true,
   minify: true,
@@ -37,8 +59,9 @@ const common = {
   alias: {
     fs: path.join(here, "vim-stub.cjs"),
     path: path.join(here, "vim-stub.cjs"),
-    "vim-faerben": path.join(from, "faerben.js"),
-    "vim-scheme": path.join(from, "scheme.json"),
+    "vim-faerben": path.join(src, "faerben.js"),
+    "vim-scheme": path.join(src, "scheme.json"),
+    "vim-kolorierer": path.join(src, "kolorierer.js"),
   },
   inject: [path.join(here, "vim-process.js")],
   logLevel: "info",
@@ -49,7 +72,7 @@ await build({
     contents: `export { highlighter, tokenType } from ${q("faerben.js")};
 export { typeFor } from ${q("erkennen.js")};
 export { legend, makeColorer } from ${JSON.stringify(path.join(here, "vim-colorer.js"))};`,
-    resolveDir: from,
+    resolveDir: src,
   },
   outfile: path.join(out, "vim.js"),
   format: "esm",
@@ -61,14 +84,3 @@ await build({
   outfile: path.join(out, "worker.js"),
   format: "iife",
 });
-
-// The data, without the blanks.
-let bytes = 0;
-for (const [dir, target] of [["syntaxdaten", "syntax"], ["schemata", "schemata"]]) {
-  for (const name of (await readdir(path.join(from, dir))).filter(file => file.endsWith(".json"))) {
-    const text = JSON.stringify(JSON.parse(await readFile(path.join(from, dir, name), "utf8")));
-    await writeFile(path.join(out, target, name), text);
-    bytes += text.length;
-  }
-}
-console.log(`data: ${(bytes / 1e6).toFixed(1)} MB -> ${path.relative(process.cwd(), out)}`);

@@ -1,12 +1,13 @@
 // vim-colorer.js: the work of the Vim coloring that needs the engine: the rules of a file type
 // and the list of the tokens of a text. It runs in a worker (vim-worker.js), and in the page
 // itself when the worker is not available (vimcolor.js). tools/build-vim.mjs bundles it with
-// the engine of vim-semantic into frontend/vendor/vim/.
+// the engine (tools/vim/, from vim-semantic) into frontend/vendor/vim/.
 //
-// "vim-faerben" and "vim-scheme" are faerben.js and scheme.json of vim-semantic (aliases of
-// the build).
+// "vim-faerben", "vim-scheme" and "vim-kolorierer" are faerben.js, scheme.json and kolorierer.js
+// in tools/vim/ (aliases of the build).
 import { highlighter } from "vim-faerben";
 import scheme from "vim-scheme";
+import { makeKolorierer } from "vim-kolorierer";
 
 // The groups of Vim as numbers, for the tokens of Monaco: this is the legend.
 export const legend = [...scheme.types];
@@ -21,6 +22,10 @@ export function makeColorer(base, fetchFile = async url => {
   return response.ok ? response.json() : null;
 }) {
   const engines = new Map(); // file type -> Promise of the engine (null: none)
+  // One state for each text (doc: any key, for example the id of the model of Monaco): the
+  // colors of the last text, so that after a change only what changed is colored again.
+  const docs = new Map(); // doc -> { key, kolorierer }; the last used are at the end
+  const MAX_DOCS = 6;
 
   // The engine for a file type: loads its rules the first time.
   const engineFor = type => {
@@ -42,9 +47,13 @@ export function makeColorer(base, fetchFile = async url => {
     // that the scheme colors are given (colored: their names); the other groups and the
     // text between the tokens are "Normal", so that nothing of Monaco's own coloring shows
     // through. Blanks have no token.
-    async list(text, type, schemeName, background, colored) {
+    //
+    // With a doc, the colors of the text are kept for that doc, and the next call with a changed
+    // text colors only the lines that the change reaches (kolorierer.js). The result is the same.
+    async list(text, type, schemeName, background, colored, doc) {
       const engine = await engineFor(type);
       if (!engine) return null;
+      if (doc !== undefined) return listOf(engine, text, type, schemeName, background, colored, doc);
       const tokens = engine.highlight(text, { scheme: schemeName, background });
       const has = new Set(colored);
       const lines = text.split("\n");
@@ -66,5 +75,52 @@ export function makeColorer(base, fetchFile = async url => {
       }
       return Uint32Array.from(list);
     },
+    // The text of a doc is gone (or not needed any more).
+    drop(doc) { docs.delete(doc); },
   };
+
+  // The tokens of one line as numbers, three for each token: start, length, type (as in list)
+  function lineConverter(colored) {
+    const has = new Set(colored);
+    return (tokens, line) => {
+      const out = [];
+      let pos = 0;
+      for (const token of tokens) {
+        if (token.start < pos) continue; // never happens; a safety
+        if (token.start > pos && /\S/.test(line.slice(pos, token.start))) out.push(pos, token.start - pos, NORMAL);
+        const kind = has.has(token.type.slice(4)) && index.has(token.type) ? index.get(token.type) : NORMAL;
+        out.push(token.start, token.length, kind);
+        pos = token.start + token.length;
+      }
+      if (pos < line.length && /\S/.test(line.slice(pos))) out.push(pos, line.length - pos, NORMAL);
+      return out;
+    };
+  }
+
+  function listOf(engine, text, type, schemeName, background, colored, doc) {
+    const key = [type, schemeName, background, colored.join(",")].join("|");
+    let entry = docs.get(doc);
+    if (!entry || entry.key !== key) {
+      entry = { key, kolorierer: makeKolorierer(engine, { scheme: schemeName, background, convert: lineConverter(colored) }) };
+    }
+    docs.delete(doc);
+    docs.set(doc, entry);
+    while (docs.size > MAX_DOCS) docs.delete(docs.keys().next().value);
+    entry.kolorierer.update(text);
+    const lines = entry.kolorierer.lines;
+    let count = 0;
+    for (const line of lines) count += line.length;
+    const list = new Uint32Array(count / 3 * 4);
+    let at = 0;
+    for (let n = 0; n < lines.length; n++) {
+      const line = lines[n];
+      for (let i = 0; i < line.length; i += 3) {
+        list[at++] = n;
+        list[at++] = line[i];
+        list[at++] = line[i + 1];
+        list[at++] = line[i + 2];
+      }
+    }
+    return list;
+  }
 }

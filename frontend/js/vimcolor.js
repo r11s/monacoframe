@@ -1,6 +1,6 @@
 // vimcolor.js: colors the text with the syntax rules of Vim (an experiment).
 //
-// The engine and the rules come from vim-semantic (vendor/vim/, see tools/build-vim.mjs).
+// The engine (tools/vim/) and the rules (vendor/vim/) come from vim-semantic, see tools/build-vim.mjs.
 // It gives for every piece of text the group that Vim would give it (Comment, Constant,
 // Statement ...). Here these groups become the "semantic tokens" of Monaco, and the color
 // scheme (schemes.js, semantic) gives them their colors. Monaco's own coloring (Monarch)
@@ -97,20 +97,32 @@ function giveUp() {
 }
 
 // The list of tokens (see vim-colorer.js) of a text.
-async function colorize(text, type, scheme) {
+async function colorize(text, type, scheme, doc) {
   jobs++;
-  const args = [text, type, scheme.scheme, scheme.background, scheme.colored];
+  const args = [text, type, scheme.scheme, scheme.background, scheme.colored, doc];
   const w = workerFor();
   if (w) {
     try {
       return await new Promise((resolve, reject) => {
         const id = ++counter;
         waiting.set(id, { resolve, reject });
-        w.postMessage({ id, text, type, scheme: args[2], background: args[3], colored: args[4] });
+        w.postMessage({ id, text, type, scheme: args[2], background: args[3], colored: args[4], doc });
       });
     } catch { /* the page does it */ }
   }
   return local.list(...args);
+}
+
+// The state that the engine keeps for a text (so that a change colors only what it reaches) is
+// let go when the model is closed.
+const watched = new WeakSet();
+function watch(model) {
+  if (watched.has(model)) return;
+  watched.add(model);
+  model.onWillDispose(() => {
+    local.drop(model.id);
+    if (worker) worker.postMessage({ drop: model.id });
+  });
 }
 
 // The tokens of the lines first to last (counted from 0) as Monaco wants them: numbers, five for
@@ -163,7 +175,8 @@ async function work(model, last, extra, token) {
   while (want < need) want *= 2;
   want = Math.min(count, want);
   const part = model.getValueInRange({ startLineNumber: 1, startColumn: 1, endLineNumber: want, endColumn: model.getLineMaxColumn(want) }, 1 /* LF */);
-  const list = await colorize(part, type, scheme);
+  watch(model);
+  const list = await colorize(part, type, scheme, model.id);
   if (!list || scheme !== current || version !== model.getVersionId()) return null;
   seen = { version, scheme, type, list, covered: want };
   lastCovered = want;

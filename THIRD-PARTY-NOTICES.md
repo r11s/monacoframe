@@ -39,7 +39,7 @@ International License, <https://creativecommons.org/licenses/by/4.0/>. Source:
 The color schemes in the settings (blue, desert, elflord, habamax, morning and so on, 34 in all) are the color
 schemes of [Vim](https://github.com/vim/vim) 9.2 (`colors/*.vim`, repository [vim/colorschemes](https://github.com/vim/colorschemes)).
 They came here through the themes of [vim-semantic](https://github.com/r11s/vim-semantic) (the author's own project),
-which turned them into VS Code themes. `tools/build-schemes.mjs` turns those into `frontend/js/schemes.js`.
+which turned them into VS Code themes (a copy is in `tools/themes/`). `tools/build-schemes.mjs` turns those into `frontend/js/schemes.js`.
 So the colors were **changed**: the colors of Vim's highlight groups (Comment, Constant, Statement ...) are given to
 the tokens of Monaco, and the colors of the tabs, the side bar and the dialogs are derived from them. The result looks
 like Vim, but it is not identical to Vim's own coloring.
@@ -90,6 +90,8 @@ folder by `tools/build-vim.mjs`:
 
 - `vim.js` and `worker.js`: the engine (`faerben.js`) and the detection of the file type (`erkennen.js`, `dateitypen.json`) of
   vim-semantic, bundled and minified (`worker.js` is the same engine as a Web Worker). The detection is derived from `filetype.vim` of Vim.
+- `tools/vim/`: the engine as it is bundled (`faerben.js`, `kolorierer.js`, `erkennen.js`, `dateitypen.json`, `scheme.json`), copied from
+  vim-semantic, so that `tools/build-vim.mjs` needs no other folder.
 - `syntax/*.json`: the rules of the syntax files of Vim 9.2 (`syntax/*.vim`), run through Vim and written down as data.
 - `schemata/*.json`: where a color scheme of Vim gives a group another color.
 
@@ -126,4 +128,4 @@ of that service. No other license is stated for it, so the license of the reposi
 
 esbuild (MIT) bundles Monaco (`npm run build-monaco`). Nothing of it is in the result.
 
-`tools/build-schemes.mjs` and `tools/build-vim.mjs` make the color schemes and the Vim coloring from vim-semantic (see above); they are run by hand and the results are in the repository.
+`tools/build-schemes.mjs` and `tools/build-vim.mjs` make the color schemes (from `tools/themes/`) and the Vim coloring (from `tools/vim/`) (see above); they are run by hand and the results are in the repository. Both can take the folder of a newer vim-semantic as input (see the first lines of each).
