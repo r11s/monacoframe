@@ -32,17 +32,22 @@ func main() {
 	files := &FileService{args: os.Args[1:], sessionFile: sessionPath(), settingsFile: settingsPath()}
 	files.session = loadSession(files.sessionFile)
 
+	webService := newWebService()
+
 	app := application.New(application.Options{
 		Name:     "MonacoFrame",
 		Icon:     appIcon, // Dock icon on macOS, see icon_darwin.go
-		Services: []application.Service{application.NewService(files)},
+		Services: []application.Service{application.NewService(files), application.NewService(webService)},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
 		// Quitting from outside the window (Cmd+Q on macOS) goes through the user
 		// interface too: it asks about unsaved changes.
 		ShouldQuit: files.shouldQuit,
-		OnShutdown: files.shutdown,
+		OnShutdown: func() {
+			files.shutdown()
+			webService.close()
+		},
 	})
 
 	options := application.WebviewWindowOptions{

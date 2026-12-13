@@ -16,6 +16,7 @@ import * as picker from "./picker.js";
 import * as imageview from "./imageview.js";
 import * as hexview from "./hexview.js";
 import * as preview from "./preview.js";
+import { codePage } from "./export.js";
 import { kindOf as previewKind } from "./previewlib.js";
 import * as themepick from "./themepick.js";
 import { derive, textOn } from "./contrast.js";
@@ -135,9 +136,13 @@ function showPosition({ line, column }) {
 
 function showError(code, detail, name) {
   $("message").textContent = t("err_" + code, detail || name);
+  $("message").classList.remove("info");
   $("message").hidden = false;
 }
-const clearError = () => { $("message").hidden = true; };
+const clearError = () => {
+  $("message").hidden = true;
+  $("message").classList.remove("info");
+};
 
 // --- Tabs ---
 
@@ -195,6 +200,15 @@ function previewRequest() {
   };
 }
 
+// Who leads the scrolling: "editor", "preview" or "" (none for a moment).
+let leader = "";
+let leaderTimer = 0;
+function lead(who) {
+  leader = who;
+  clearTimeout(leaderTimer);
+  leaderTimer = setTimeout(() => { leader = ""; }, 200);
+}
+
 // The text, the colors or the name changed: the page is made again (after a short pause).
 function previewSoon() {
   if (previewing() && !settings.visible()) preview.update(previewRequest());
@@ -210,24 +224,63 @@ function togglePreview(tab = active) {
   view.focus();
 }
 
-// View > Open in Browser: a saved HTML file in the browser of the system, where scripts run and web
-// pictures load. Unsaved changes are asked about first (the browser would not see them).
-async function openInBrowser(tab = active) {
-  if (!tab || previewKind(tab.name) !== "html") return;
-  if (view.isDirty(tab.buffer) || !tab.path) {
-    if (!(await confirmDiscard(tab))) return;
-  }
-  if (!tab.path) return; // never saved
-  const result = await backend.openInBrowser(tab.path);
-  if (result.err) showError(result.err, result.detail, result.name);
+// Shows a message that is no error (the bar of the errors, in the colors of the bar).
+function showInfo(text) {
+  $("message").textContent = text;
+  $("message").classList.add("info");
+  $("message").hidden = false;
 }
 
-// The entries for the preview in the context menus (editor, tab and the preview itself).
-function previewEntries(tab) {
+// View > Open in Browser: a saved file in the browser of the system, at its address on the web server
+// (the opened folder is the site). Scripts run there, web pictures load, and it can be printed. The
+// browser shows the file on the disk, so unsaved changes are not in it.
+const canBrowse = tab => !!tab && !!tab.path && !tab.binary && kindOf(tab) !== "hex";
+async function openInBrowser(tab = active) {
+  if (!canBrowse(tab)) return;
+  await browse(tab.path, view.isDirty(tab.buffer));
+}
+// path: a file; unsaved: the text in the editor is not the file.
+async function browse(path, unsaved = false) {
+  const result = await backend.openInBrowser(path);
+  if (result.err) {
+    showError(result.err, result.detail, result.name);
+    return;
+  }
+  if (unsaved) showInfo(t("webSaved"));
+  else if (result.started && result.root) showInfo(t("webStarted", result.root));
+}
+
+// View > Show as HTML: a page for the printer in the browser (print it or save it as PDF there). For a
+// Markdown or HTML file it is the page as the preview shows it; for any other file the text with the
+// colors of the editor and line numbers. The browser shows a copy: show it again after a change.
+async function showAsHtml(tab = active) {
+  if (!tab || kindOf(tab) !== "editor") return;
+  clearError();
+  if (tab !== active) show(tab);
   const kind = previewKind(tab.name);
-  if (!kind || kindOf(tab) !== "editor") return [];
-  const entries = [{ label: t("mPreview"), keys: "Mod+Shift+V", checked: tab.preview === true, run: () => togglePreview(tab) }];
-  if (kind === "html") entries.push({ label: t("mOpenBrowser"), run: () => openInBrowser(tab) });
+  const name = tab.name || t("untitled");
+  let page = "";
+  if (kind) {
+    const request = { ...previewRequest(), line: 1, lineCount: 1 };
+    ({ page } = await preview.makePage(request, { print: true, remote: true, title: name }));
+  } else {
+    const { lines, colors } = await view.coloredLines(tab.buffer);
+    const s = settings.get();
+    page = codePage({ title: name, lines, colors, dark: wantsDark(s), fontSize: s.fontSize, tabSize: s.tabSize });
+  }
+  const result = await backend.showPage(tab.path || "untitled:" + name, name, page);
+  if (result.err) showError(result.err, result.detail, result.name);
+  else if (result.started && result.root) showInfo(t("webStarted", result.root));
+}
+
+// The entries for showing a file (preview, browser, page for printing) in the context menus.
+function previewEntries(tab) {
+  const entries = [];
+  if (kindOf(tab) === "editor" && previewKind(tab.name)) {
+    entries.push({ label: t("mPreview"), keys: "Mod+Shift+V", checked: tab.preview === true, run: () => togglePreview(tab) });
+  }
+  if (canBrowse(tab)) entries.push({ label: t("mOpenBrowser"), run: () => openInBrowser(tab) });
+  if (kindOf(tab) === "editor") entries.push({ label: t("mShowHtml"), run: () => showAsHtml(tab) });
   return entries;
 }
 
@@ -241,13 +294,15 @@ function previewMenu(x, y) {
 function editorMenuActions() {
   return [
     { id: "preview", label: t("mPreview"), when: "mfPreviewable", run: () => togglePreview() },
-    { id: "browser", label: t("mOpenBrowser"), when: "mfHtml", run: () => openInBrowser() },
+    { id: "browser", label: t("mOpenBrowser"), when: "mfBrowse", run: () => openInBrowser() },
+    { id: "showhtml", label: t("mShowHtml"), when: "mfShowHtml", run: () => showAsHtml() },
   ];
 }
 function setEditorConditions() {
   const name = active && kindOf(active) === "editor" ? previewKind(active.name) : "";
   view.setCondition("mfPreviewable", name !== "");
-  view.setCondition("mfHtml", name === "html");
+  view.setCondition("mfBrowse", canBrowse(active));
+  view.setCondition("mfShowHtml", !!active && kindOf(active) === "editor");
 }
 
 // View > Hex View: the bytes of the file on the disk instead of the text or the picture, and back.
@@ -557,6 +612,7 @@ async function showFolder({ path, name }) {
   $("refresh").hidden = false;
   tree.setActive(active ? active.path : "");
   folderPath = path;
+  backend.setWebFolder(path);
   remember();
 }
 
@@ -837,7 +893,8 @@ function buildMenus() {
       { id: "minimap", label: t("mMinimap"), checked: s.minimap, run: () => settings.update({ minimap: !s.minimap }) },
       { id: "wrap", label: t("mWrap"), keys: menu.isMac ? "" : "Alt+Z", checked: s.wordWrap === "on", run: () => settings.update({ wordWrap: s.wordWrap === "on" ? "off" : "on" }) },
       { id: "preview", label: t("mPreview"), keys: "Mod+Shift+V", checked: previewing(), disabled: !previewKindOfTab(), run: () => togglePreview() },
-      { id: "browser", label: t("mOpenBrowser"), disabled: !active || kindOf(active) !== "editor" || previewKind(active.name) !== "html", run: () => openInBrowser() },
+      { id: "browser", label: t("mOpenBrowser"), disabled: !canBrowse(active), run: () => openInBrowser() },
+      { id: "showhtml", label: t("mShowHtml"), disabled: !active || kindOf(active) !== "editor", run: () => showAsHtml() },
       { id: "hex", label: t("mHex"), checked: !!active && kindOf(active) === "hex", disabled: !active || active.binary || !active.path, run: toggleHex },
       { id: "whitespace", label: t("mWhitespace"), checked: s.renderWhitespace === "all", run: () => settings.update({ renderWhitespace: s.renderWhitespace === "all" ? "none" : "all" }) },
       "-",
@@ -945,11 +1002,25 @@ async function main() {
   shownLanguage = settings.get().language;
 
   view.start($("editor"), { change: () => { refresh(); previewSoon(); }, cursor: showPosition }, settings.get(), wantsDark(settings.get()));
-  view.onScroll(() => { if (previewing()) preview.follow(view.topLine(), view.lineCount(active.buffer)); });
+  // Editor and preview follow each other; the one that was moved last leads, so that they do not
+  // chase each other.
+  view.onScroll(() => {
+    if (!previewing() || leader === "preview") return;
+    lead("editor");
+    preview.follow(view.topLine(), view.lineCount(active.buffer));
+  });
   preview.init({ openFile: async path => openResult(await backend.readFile(path)), openWeb: async url => {
       const result = await backend.openURL(url);
       if (result.err) showError(result.err, result.detail, result.name);
-    }, contextMenu: previewMenu });
+    }, contextMenu: previewMenu,
+    scrolled: line => {
+      if (leader === "editor" || !previewing()) return;
+      lead("preview");
+      view.scrollToLine(line);
+    },
+    edit: line => { if (active) view.goToLine(line); },
+    back: () => view.focus(),
+  });
   view.setMenuActions(editorMenuActions());
   view.chord(pickTheme);
   hexview.init((code, detail, name) => showError(code, detail, name));
@@ -963,6 +1034,7 @@ async function main() {
     error: (code, detail, path) => showError(code, detail, path),
     renamed: pathChanged,
     deleted: pathGone,
+    browse: path => browse(path),
   });
   // The web view's own menu never opens over the tabs, and a right click leaves the focus where it is.
   $("tabs").addEventListener("contextmenu", event => event.preventDefault());

@@ -434,6 +434,7 @@ function menuFor(index) {
     items.push("-");
   }
   items.push({ label: revealLabel(), keys: revealKeys, run: () => showInManager(entry ? entry.path : root.path) });
+  if (entry && !entry.dir) items.push({ label: t("mOpenBrowser"), run: () => listeners.browse(entry.path) });
   items.push("-");
   if (entry) {
     items.push({ label: t("mCut"), keys: "Mod+X", run: () => cut(entry) });

@@ -322,6 +322,7 @@ eq(pv.linkTarget("C:\\work\\doc.md", "/a.md"), { type: "file", path: "C:\\a.md" 
 ok(pv.isDark("#1e1e1e") && !pv.isDark("#ffffff"), "isDark");
 const previewCss = pv.markdownCss({ bg: "#101010", fg: "#eeeeee", bar: "#222222", line: "#444444", link: "#66aaff" }, 16);
 ok(previewCss.includes("background: #101010") && previewCss.includes("16px") && previewCss.includes("color-scheme: dark"), "markdown style sheet");
+ok(pv.printCss.includes("@media print") && pv.printCss.includes("#fff"), "print rules");
 ok(pv.markdownCss({ bg: "#fff", fg: "#000", bar: "#eee", line: "#ccc", link: "#00f" }, 999).includes("40px"), "font size is limited");
 
 const md = await import(pathToFileURL(path.join(js, "markdown.js")));
@@ -331,11 +332,42 @@ const md = await import(pathToFileURL(path.join(js, "markdown.js")));
   ok(html.includes('id="über-uns"') && html.includes('id="über-uns-1"'), "same headings get different ids");
   ok(html.includes('<a href="a.md">l</a>') && html.includes('<img src="p.png" alt="b">'), "links and images");
   ok(!/<script/i.test(html) && html.includes("&lt;script&gt;"), "HTML in the text is shown as text");
-  ok(html.startsWith('<div data-line="0" data-end="1">'), "blocks know their lines");
+  ok(html.startsWith('<span data-line="0" data-end="1"></span>'), "blocks know their lines");
+  ok(!html.includes("<div"), "no wrapper around a block (HTML that is opened in one block and closed in another)");
   ok(html.includes('data-line="2"') && html.includes('data-line="8"'), "lines of later blocks");
   eq(md.render("").length, 0, "empty text");
+  // With a sanitizer the HTML of the text is handed to it; without, it is text.
+  const raw = '<p align="center"><img src="a.png"></p>\n\n<details>\n\ntext\n\n</details>\n';
+  ok(md.render(raw).includes("&lt;p align"), "HTML without a sanitizer is text");
+  let handed = "";
+  md.render(raw, h => { handed = h; return h; });
+  ok(handed.includes('<p align="center"><img src="a.png"></p>') && handed.includes("<details>") && handed.includes("</details>"), "HTML with a sanitizer is passed on");
+  eq(md.render("a **b**", h => h.toUpperCase()), '<SPAN DATA-LINE="0" DATA-END="1"></SPAN><P>A <STRONG>B</STRONG></P>\n', "the result of the sanitizer is the result");
+  ok(md.allowedTags.includes("details") && !md.allowedTags.includes("script") && !md.allowedTags.includes("style") && !md.allowedTags.includes("iframe") && !md.allowedTags.includes("form"), "the list of tags");
+  ok(!md.allowedAttributes.some(a => a.startsWith("on") || a === "style" || a === "action"), "the list of attributes");
 }
 eq(md.slug("Hallo Welt!", new Map()), "hallo-welt");
+
+// ---------- Page for printing (export.js) ----------
+
+const ex = await import(pathToFileURL(path.join(js, "export.js")));
+{
+  const lines = [
+    [{ text: "func ", color: "#aa0000", bold: true }, { text: "main() <x> & y" }],
+    [],
+    [{ text: "// c", color: "#aa0000", bold: true }],
+  ];
+  const page = ex.codePage({ title: "a<b>.go", lines, colors: { bg: "#ffffff", fg: "#111111", number: "#999999" }, fontSize: 14, tabSize: 8 });
+  ok(page.startsWith("<!DOCTYPE html>") && page.includes("<title>a&lt;b&gt;.go</title>"), "title is escaped");
+  ok(page.includes('<span class="n">1</span>') && page.includes('<span class="n">3</span>') && !page.includes('<span class="n">4</span>'), "line numbers");
+  ok(page.includes("main() &lt;x&gt; &amp; y"), "text is escaped");
+  eq(page.match(/\.s0\{/g).length, 1, "the same style has one class");
+  ok(page.includes(".s0{color:#aa0000;font-weight:bold}") && page.includes('class="s0">func </span>') && page.includes('class="s0">// c</span>'), "classes");
+  ok(page.includes("tab-size: 8") && page.includes("@media print") && !page.includes(".c span { color: #000"), "light scheme keeps the colors on paper");
+  ok(ex.codePage({ title: "x", lines, dark: true }).includes(".c span { color: #000 !important; }"), "dark scheme: black on paper");
+  ok(!/<script/i.test(page), "no script");
+  eq(ex.codePage({ title: "x", lines: [] }).includes('<div class="code">'), true, "empty text");
+}
 
 eq(pc.plain("&Datei"), "Datei");
 eq(pc.plain("Datei"), "Datei");

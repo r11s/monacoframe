@@ -108,20 +108,49 @@ cannot be edited here. The lines are made by `frontend/js/hexdump.js` (tested wi
 ## Preview of Markdown and HTML
 
 For a file with the ending .md, .markdown, .mdown, .mkd, .html, .htm or .xhtml, **View > Preview** (Ctrl/Cmd+Shift+V) opens a preview
-right of the editor. It follows what you type (after a pause of 0.2 s), the scroll position of the editor and the theme colors; the bar
-between editor and preview can be dragged. The setting belongs to the tab. A click on a link in the preview scrolls to a place in
-the page (`#name`), opens a web address in the browser of the system, or opens a file beside it (a `.md` file, say) in a new tab.
+right of the editor. It follows what you type (after a pause of 0.2 s) and the theme colors; the bar between editor and preview can be
+dragged. The setting belongs to the tab. The preview is also in the context menus (right click in the editor, on the tab, and in the
+preview itself).
 
-The preview is also in the context menus (right click in the editor, on the tab, and in the preview itself). For HTML files
-**View > Open in Browser** shows the saved file in the browser of the system, where scripts run and web pictures load (unsaved
-changes are asked about first; the browser does not follow the editor, reload it there).
+- **Scrolling** goes both ways: the preview follows the editor, and the editor follows when you scroll the preview (the one that
+  was moved last leads).
+- **Markdown:** a double click on a block goes back to the editor, with the cursor in its line. **Esc** in the preview gives the focus
+  back to the editor.
+- **Links:** `#name` scrolls to a place in the page, a web address opens in the browser of the system, a link to a file beside it
+  (a `.md` file, say) opens it in a new tab.
+- **HTML in Markdown:** a short list of safe tags and attributes stays (`<p align="center"><img …></p>`, `<details>`, tables, links,
+  check boxes of task lists), the rest is removed: scripts, event attributes, styles, forms, frames (DOMPurify, `markdown.js`).
 
 Nothing in the page can run. The frame has no scripts (`sandbox`), the page gets a strict Content-Security-Policy (only what is
 in the page itself), and what would load or lead somewhere is removed (`frontend/js/page.js`). Style sheets, images and fonts beside the file
 are read by Go (`page.go`, only inside the opened folder or the folder of the file, only these file types, at most 5 MB each) and put
-into the page; pictures from the web are not loaded, their description is shown instead. In Markdown, HTML in the text is shown as text.
-Markdown is made by `marked` (`frontend/vendor/markdown/`, built by `npm run build-markdown`, see THIRD-PARTY-NOTICES.md); the pure parts
-are `previewlib.js` and `markdown.js` (tested with `npm test`), the pane is `preview.js`.
+into the page; pictures from the web are not loaded in the preview, their description is shown instead.
+Markdown is made by `marked` and cleaned by DOMPurify (`frontend/vendor/markdown/`, built by `npm run build-markdown`, see
+THIRD-PARTY-NOTICES.md); the pure parts are `previewlib.js` and `markdown.js` (tested with `npm test`), the pane is `preview.js`.
+
+## Browser and printing
+
+Two entries of the menu View (also in the context menus of the editor and the tab, and **Open in Browser** in that of a file
+in the file tree) show a file in the browser of the system:
+
+- **View > Open in Browser** shows the saved file at its address on a small **web server**, like the one at a hoster. The
+  folder in the file tree is the site (`http://localhost:8080/`, if that port is taken the next free one up to 8099; the message at
+  the top says which). Every sub-folder is a site of its own: `shop/` is at `http://shop.localhost:8080/`, so links such as
+  `/css/style.css` work as they will at the hoster, scripts run, and `fetch()` works (it does not from a `file://` page). A folder gets its
+  `index.html`, nothing is listed. Text files of any kind are shown as plain text. A **Markdown** file is shown as a page (with its
+  local images, safe HTML as in the preview, black on white when printed). `?raw` at the end of the address gives the text. The
+  browser shows the file on the disk: unsaved changes are not in it, and a change shows after a reload. Without an opened folder, or for a file
+  outside of it, an HTML file is opened as a file of the system instead (no server).
+- **View > Show as HTML** makes a page **for printing** and shows it in the browser, where you print it or save it as PDF. For a
+  Markdown or HTML file it is the page as the preview shows it, with unsaved changes and pictures from the web too. For any other
+  file it is the text with the colors of the editor (the rules of Vim, if a color scheme of Vim is chosen) and line numbers; long
+  lines wrap. On paper it is black on white; with a dark color scheme the syntax colors are left out too, a light scheme keeps them.
+  The page is a copy: show it again after a change. The pages are in a temporary folder that is removed when MonacoFrame ends.
+
+The server is in the folder `web/` (standard library only, tested with `go test ./web`), connected by `webservice.go`. It listens on
+`127.0.0.1` only, answers only to the names `localhost`, `127.0.0.1` and `*.localhost` (against DNS rebinding), reads files and
+writes nothing; files and folders whose name starts with a dot (`.git`, `.env`) are never sent, and no link leads out of the folder.
+It is started by the first use and ends with MonacoFrame. The pages for printing are made by `frontend/js/export.js` and `preview.js`.
 
 ## Pictures
 

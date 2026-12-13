@@ -9,8 +9,8 @@
 //     preview.js; pictures from the web are replaced by their description.
 //   - Go gives out only files in the opened folder or beside the page (page.go).
 
-// Only this may be in the page.
-const policy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
+// Only this may be in the page (with options.remote, pictures from the web as well).
+const policy = images => `default-src 'none'; style-src 'unsafe-inline'; img-src ${images}; font-src data:`;
 // At most this many files are read for one page.
 const maxResources = 200;
 // Removed together with their content.
@@ -41,8 +41,10 @@ async function replace(text, pattern, run) {
 
 // prepare turns the text of a page (its file: path, "" if it has no name yet) into the page that is shown.
 // resource(doc, base, ref) reads a file: { path, type, data } or null. imageText(description) is the text
-// for a picture that is not loaded.
-export async function prepare(text, path, resource, imageText = description => description) {
+// for a picture that is not loaded. options.remote: pictures from the web (http, https) stay in the page
+// and may load: for the pages that are made to be printed in the browser, not for the preview.
+export async function prepare(text, path, resource, imageText = description => description, options = {}) {
+  const remote = options.remote === true;
   let left = maxResources;
   const cache = new Map();
   function read(base, ref) {
@@ -116,7 +118,7 @@ export async function prepare(text, path, resource, imageText = description => d
       if (name.startsWith("on") || leading.includes(name)) el.removeAttribute(name);
     }
     if (image) {
-      const url = await dataURL(path, image);
+      const url = remote && /^\s*https?:\/\//i.test(image) ? image.trim() : await dataURL(path, image);
       if (url) {
         el.setAttribute(tag === "video" ? "poster" : tag === "image" ? "href" : "src", url);
       } else if (tag === "img") {
@@ -135,7 +137,7 @@ export async function prepare(text, path, resource, imageText = description => d
 
   const meta = doc.createElement("meta");
   meta.httpEquiv = "Content-Security-Policy";
-  meta.content = policy;
+  meta.content = policy(remote ? "data: http: https:" : "data:");
   // Links without address look as links do.
   const look = doc.createElement("style");
   look.textContent = ":where(a[data-link]) { color: -webkit-link; text-decoration: underline; cursor: pointer; }";

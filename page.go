@@ -34,7 +34,6 @@ var scheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*:`)
 const (
 	errOutside     = "outsideFolder" // the reference leads out of the folder of the page or the opened folder
 	errResourceBig = "resourceTooBig"
-	errNotHTML     = "notHTML" // OpenInBrowser: not a file for the browser
 )
 
 // ResourceResult is the answer of PageResource. Data arrives in JavaScript as Base64.
@@ -163,24 +162,4 @@ func fileURL(p string) string {
 		p = "/" + p // C:/dir
 	}
 	return (&url.URL{Scheme: "file", Path: p}).String()
-}
-
-// OpenInBrowser shows a saved HTML file in the browser of the system (View > Open in Browser). There
-// scripts run and web pictures load, which the preview does not do.
-func (s *FileService) OpenInBrowser(file string) Result {
-	name := filepath.Base(file)
-	if !filepath.IsAbs(file) || !isHTMLName(file) {
-		return fail(&CodeError{errNotHTML, name}, name)
-	}
-	info, err := os.Stat(file)
-	if err != nil {
-		return fail(err, name)
-	}
-	if !info.Mode().IsRegular() {
-		return fail(&CodeError{errNotHTML, name}, name)
-	}
-	if err := openURL(fileURL(file)); err != nil {
-		return fail(err, name)
-	}
-	return Result{}
 }

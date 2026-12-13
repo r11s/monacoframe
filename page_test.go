@@ -117,24 +117,3 @@ func TestFileURL(t *testing.T) {
 		}
 	}
 }
-
-func TestOpenInBrowserRefuses(t *testing.T) {
-	dir := t.TempDir()
-	txt := filepath.Join(dir, "a.txt")
-	if err := os.WriteFile(txt, []byte("x"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	folder := filepath.Join(dir, "d.html")
-	if err := os.Mkdir(folder, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	var s FileService
-	for name, path := range map[string]string{"text file": txt, "relative": "a.html", "folder": folder} {
-		if r := s.OpenInBrowser(path); r.Err != errNotHTML {
-			t.Errorf("%s: err = %q, want %q", name, r.Err, errNotHTML)
-		}
-	}
-	if r := s.OpenInBrowser(filepath.Join(dir, "missing.html")); r.Err == "" {
-		t.Error("a missing file must give an error")
-	}
-}

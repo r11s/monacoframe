@@ -23,7 +23,8 @@ yaml.v3); they are not part of the program.
 
 | Component | Version | License | Text |
 | --- | --- | --- | --- |
-| [marked](https://github.com/markedjs/marked) (Markdown to HTML, bundled by `tools/build-markdown.mjs`) | 14.0.0 | MIT | `licenses/marked-MIT.txt` |
+| [marked](https://github.com/markedjs/marked) (Markdown to HTML, bundled by `tools/build-markdown.mjs`; also in `web/assets/md.js`) | 14.0.0 | MIT | `licenses/marked-MIT.txt` |
+| [DOMPurify](https://github.com/cure53/DOMPurify) (cleans the HTML in a Markdown text; same bundles) | 3.4.17 | MPL-2.0 or Apache-2.0 (our choice: Apache-2.0) | `licenses/dompurify-MPL-2.0-or-Apache-2.0.txt` |
 
 ## In the editor bundle (`frontend/vendor/monaco/`)
 

@@ -63,6 +63,14 @@ export function start(element, listeners, settings, dark) {
 export const topLine = () => (editor.getVisibleRanges()[0] || { startLineNumber: 1 }).startLineNumber;
 export const lineCount = buffer => buffer.model.getLineCount();
 export const onScroll = listener => editor.onDidScrollChange(listener);
+// The editor shows `line` (from 1) at its top: the preview was scrolled.
+export const scrollToLine = line => editor.setScrollTop(editor.getTopForLineNumber(Math.max(1, line)));
+// The cursor goes to the line and the editor gets the focus (a double click in the preview).
+export function goToLine(line) {
+  editor.setPosition({ lineNumber: line, column: 1 });
+  editor.revealLineInCenter(line);
+  editor.focus();
+}
 
 // The entries that app.js adds to the context menu of the editor. items: [{ id, label, when, run }]; "when"
 // names a condition (setCondition) under which the entry is there. Called again when the language changes.
@@ -112,9 +120,11 @@ function semanticRules(scheme) {
 // The colors of the editor: dark or light, or a color scheme (schemes.js; undefined for
 // the standard colors). A scheme is told to Monaco when it is first used.
 const defined = new Set();
+let colorScheme = null; // the scheme of Vim that colors now (setColors), null for the standard colors
 // vim: color with the rules of Vim as well (vimcolor.js), for a scheme of Vim.
 export function setColors(dark, scheme, vim = true) {
   const byVim = !!scheme && vim;
+  colorScheme = byVim ? scheme : null;
   vimcolor.setScheme(byVim ? scheme : null);
   // Vim does not color brackets by depth, and Monaco's colors would cover the colors of Vim.
   bracketColors = !byVim;
@@ -135,6 +145,87 @@ export function setColors(dark, scheme, vim = true) {
     });
   }
   monaco.editor.setTheme(name);
+}
+
+// --- Colored text for printing ---
+
+// The pieces of a text as they are colored in the editor, for the pages that are printed in the browser
+// (export.js): { lines: [[{ text, color, bold, italic, underline }]], colors: { bg, fg, number } }.
+// color is a text like "#aabbcc" or "rgb(1, 2, 3)", "" where the color of the text is used.
+export async function coloredLines(buffer) {
+  const model = buffer.model;
+  const style = getComputedStyle(editor.getDomNode());
+  const colors = {
+    bg: style.getPropertyValue("--vscode-editor-background").trim(),
+    fg: style.getPropertyValue("--vscode-editor-foreground").trim(),
+    number: style.getPropertyValue("--vscode-editorLineNumber-foreground").trim(),
+  };
+  const text = model.getValue(1 /* LF */);
+  const lines = text.split("\n");
+  // The rules of Vim, where they color.
+  const groups = colorScheme ? await vimcolor.groupsOf(model) : null;
+  if (groups) return { lines: byVim(lines, groups, colorScheme), colors };
+  // Otherwise the colors of Monaco: it makes HTML with classes, and the styles of the page tell what they mean.
+  if (text.length > 4e6 || model.getLanguageId() === "plaintext") return { lines: lines.map(line => [{ text: line }]), colors };
+  const html = await monaco.editor.colorize(text, model.getLanguageId(), { tabSize: model.getOptions().tabSize });
+  // As many lines as the text has (the HTML ends with a line break of its own).
+  const made = fromHtml(html);
+  while (made.length < lines.length) made.push([]);
+  made.length = lines.length;
+  return { lines: made, colors };
+}
+
+// The lines cut into pieces by the groups of Vim (list: line, start, length, type for each piece).
+function byVim(lines, { list, names }, scheme) {
+  const semantic = scheme.editor.semantic;
+  const style = group => {
+    const [color = "", flags = ""] = (semantic[group] || "").split(" ");
+    // The schemes write colors without "#".
+    return { color: /^[0-9a-f]{3,8}$/i.test(color) ? "#" + color : color, bold: flags.includes("b"), italic: flags.includes("i"), underline: flags.includes("u") };
+  };
+  const pieces = lines.map(() => []);
+  for (let i = 0; i < list.length; i += 4) {
+    if (list[i] < pieces.length) pieces[list[i]].push([list[i + 1], list[i + 2], list[i + 3]]);
+  }
+  return lines.map((line, n) => {
+    const out = [];
+    let at = 0;
+    for (const [start, length, type] of pieces[n]) {
+      if (start < at) continue;
+      if (start > at) out.push({ text: line.slice(at, start) });
+      out.push({ text: line.slice(start, start + length), ...style(String(names[type]).replace(/^vim_/, "")) });
+      at = start + length;
+    }
+    if (at < line.length) out.push({ text: line.slice(at) });
+    return out;
+  });
+}
+
+// What monaco.editor.colorize made: <span class="mtk3">text</span> ... <br/> ... Each piece gets the color
+// that the style sheet of the editor gives its class, so the host must look like the editor.
+function fromHtml(html) {
+  const host = document.createElement("div");
+  host.className = "monaco-editor";
+  host.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden";
+  host.innerHTML = html;
+  document.body.append(host);
+  const lines = [[]];
+  for (const node of host.childNodes) {
+    if (node.nodeName === "BR") {
+      lines.push([]);
+      continue;
+    }
+    const style = node.nodeType === 1 ? getComputedStyle(node) : null;
+    lines[lines.length - 1].push({
+      text: node.textContent.replace(/\u00a0/g, " "),
+      color: style ? style.color : "",
+      bold: !!style && Number(style.fontWeight) >= 600,
+      italic: !!style && style.fontStyle === "italic",
+      underline: !!style && style.textDecorationLine.includes("underline"),
+    });
+  }
+  host.remove();
+  return lines;
 }
 
 // --- Buffers ---

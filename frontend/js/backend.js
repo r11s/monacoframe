@@ -69,8 +69,14 @@ export const closeNow = () => Call.ByName(files + "Quit");
 export const setTitle = text => Call.ByName(files + "SetTitle", text);
 // A file that a page refers to (page.go): { path, type, data (Base64), err }. folder: the opened folder.
 export const pageResource = (doc, base, ref, folder) => Call.ByName(files + "PageResource", doc, base, ref, folder);
-// Shows a saved HTML file in the browser of the system.
-export const openInBrowser = path => Call.ByName(files + "OpenInBrowser", path);
+// The web server and the browser (webservice.go).
+const web = "main.WebService.";
+// Tells the web folder: the folder of the file tree.
+export const setWebFolder = path => Call.ByName(web + "SetFolder", path);
+// Shows a file in the browser of the system, at its address on the web server: { err, detail, name, started, root }.
+export const openInBrowser = path => Call.ByName(web + "OpenInBrowser", path);
+// Shows a page that was made here (for printing) in the browser: source says what it is made of.
+export const showPage = (source, name, html) => Call.ByName(web + "ShowPage", source, name, html);
 // Shows a web address in the browser of the system.
 export const openURL = url => Call.ByName(files + "OpenURL", url);
 // A part of a file for the hex view (hex.go): { offset, size, data (Base64), err, detail }.

@@ -10,16 +10,18 @@ import * as backend from "./backend.js";
 import * as popup from "./contextmenu.js";
 import { t } from "./i18n.js";
 import { prepare } from "./page.js";
-import { render } from "./markdown.js";
-import { linkTarget, markdownCss } from "./previewlib.js";
+import { render, makeSanitizer } from "./markdown.js";
+import { DOMPurify } from "../vendor/markdown/marked.js";
+import { linkTarget, markdownCss, printCss } from "./previewlib.js";
 
 const area = document.getElementById("edit-area");
 const pane = document.getElementById("preview");
 const frame = document.getElementById("preview-frame");
 const sash = document.getElementById("preview-sash");
 
+const sanitizer = makeSanitizer(DOMPurify);
 const DELAY = 200;       // ms after the last keystroke
-let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {} };
+let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {}, scrolled: () => {}, edit: () => {}, back: () => {} };
 let request = null;      // what is shown (the last show or update)
 let shown = "";          // "markdown" or "html": what the frame holds now (or is about to)
 let loaded = false;      // the page of the frame is loaded (only then can its text be replaced in place)
@@ -93,42 +95,94 @@ function scrollTo(req) {
   if (!doc || !doc.body || !view) return;
   if (shown === "markdown") {
     const line = Math.max(0, req.line - 1);
-    let block = null;
-    for (const el of doc.body.querySelectorAll("[data-line]")) {
-      if (Number(el.dataset.line) <= line) block = el;
+    const list = blocks(doc);
+    let at = -1;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].line <= line) at = i;
       else break;
     }
-    if (!block) {
-      view.scrollTo(0, 0);
+    if (at < 0) {
+      move(view, 0);
       return;
     }
     // In a long block, for example code, a proportional part of its height.
-    const start = Number(block.dataset.line);
-    const length = Math.max(Number(block.dataset.end) - start, 1);
-    const box = block.getBoundingClientRect();
-    view.scrollTo(0, view.scrollY + box.top + box.height * Math.min((line - start) / length, 1));
+    const block = list[at];
+    const length = Math.max(block.end - block.line, 1);
+    move(view, block.top + (block.bottom - block.top) * Math.min((line - block.line) / length, 1));
   } else {
     const max = doc.documentElement.scrollHeight - view.innerHeight;
     const share = req.lineCount > 1 ? Math.max(0, req.line - 1) / (req.lineCount - 1) : 0;
-    view.scrollTo(0, max * Math.min(share, 1));
+    move(view, max * Math.min(share, 1));
   }
+}
+
+// The scrolling that we do ourselves must not come back as the scrolling of the user (see listen).
+let ours = 0;
+function move(view, top) {
+  ours = performance.now();
+  view.scrollTo(0, top);
+}
+
+// The blocks of a Markdown page, from the markers (markdown.js): { line, end, top, bottom } in the
+// coordinates of the page. A block reaches down to the next marker.
+function blocks(doc) {
+  const view = doc.defaultView;
+  const markers = [...doc.body.querySelectorAll("span[data-line]")];
+  const tops = markers.map(el => el.getBoundingClientRect().top + view.scrollY);
+  const bottom = doc.documentElement.scrollHeight;
+  return markers.map((el, i) => ({
+    line: Number(el.dataset.line),
+    end: Number(el.dataset.end),
+    top: tops[i],
+    bottom: i + 1 < markers.length ? tops[i + 1] : bottom,
+  }));
+}
+
+// The line (counted from 1) of the text at a place of the page (y in the coordinates of the page), or 0.
+function lineAt(doc, y, req) {
+  const view = doc.defaultView;
+  if (shown === "markdown") {
+    const list = blocks(doc);
+    let block = null;
+    for (const b of list) {
+      if (b.top <= y) block = b;
+      else break;
+    }
+    if (!block) return 1;
+    const share = block.bottom > block.top ? Math.min((y - block.top) / (block.bottom - block.top), 1) : 0;
+    return block.line + Math.floor(share * Math.max(block.end - block.line - 1, 0)) + 1;
+  }
+  const max = doc.documentElement.scrollHeight - view.innerHeight;
+  return max > 0 && req.lineCount > 1 ? Math.round(Math.min(y / max, 1) * (req.lineCount - 1)) + 1 : 1;
+}
+
+const escapeText = text => String(text).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+
+// makePage(req, options) makes the page of a file as it is shown (or printed): { page, css }. req: see show.
+// options.print: with the rules for the printer; options.remote: pictures from the web may load;
+// options.title: for the title of the page.
+export async function makePage(req, options = {}) {
+  const resource = (doc, base, ref) => backend.pageResource(doc, base, ref, req.folder || "").then(r => (r.err ? null : r));
+  let html = req.text;
+  let css = "";
+  if (req.kind === "markdown") {
+    css = markdownCss(req.colors, req.fontSize) + (options.print ? printCss : "");
+    html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeText(options.title || "")}</title>` +
+      `<style>${css}</style></head><body>${render(req.text, sanitizer)}</body></html>`;
+  }
+  const page = await prepare(html, req.path, resource, description => t("previewImage", description), { remote: options.remote });
+  return { page, css };
 }
 
 // Makes the page of req and puts it into the frame.
 async function build(req) {
   const mine = ++generation;
-  const resource = (doc, base, ref) => backend.pageResource(doc, base, ref, req.folder || "").then(r => (r.err ? null : r));
-  let html = req.text;
-  let css = "";
-  if (req.kind === "markdown") {
-    css = markdownCss(req.colors, req.fontSize);
-    html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}</style></head><body>${render(req.text)}</body></html>`;
-  }
-  const page = await prepare(html, req.path, resource, description => t("previewImage", description));
+  const { page, css } = await makePage(req);
   if (mine !== generation) return;
   const doc = frame.contentDocument;
   // A Markdown page with the same style: only the text is replaced, so nothing flickers and the place stays.
   if (req.kind === "markdown" && shown === "markdown" && css === shownCss && loaded && doc && doc.body) {
+    ours = performance.now(); // the browser may move the page when the text above changes: not the user
     doc.body.innerHTML = new DOMParser().parseFromString(page, "text/html").body.innerHTML;
     return;
   }
@@ -140,6 +194,21 @@ async function build(req) {
 
 // A click on a link and the keys of the program in the frame (it hears no scripts, but we can listen to it).
 function listen(doc) {
+  // The user scrolls the preview: the editor follows (app.js decides who leads).
+  doc.addEventListener("scroll", () => {
+    if (performance.now() - ours < 150 || !request) return;
+    hooks.scrolled(lineAt(doc, doc.defaultView.scrollY, request));
+  });
+  // A double click on a block of Markdown: back to the editor, at its line.
+  doc.addEventListener("dblclick", event => {
+    if (shown !== "markdown" || !request || event.target.closest?.("a[data-link]")) return;
+    const y = event.clientY + doc.defaultView.scrollY;
+    hooks.edit(lineAt(doc, y, request));
+  });
+  // Esc: back to the editor, unless a menu is open (it takes the key).
+  doc.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !popup.isOpen() && !event.ctrlKey && !event.metaKey && !event.altKey) hooks.back();
+  });
   doc.addEventListener("click", event => {
     const link = event.target.closest?.("a[data-link]");
     if (!link) return;

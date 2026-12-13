@@ -77,6 +77,22 @@ input[type="checkbox"] { margin: 0 0.4em 0 0; }
 `;
 }
 
+// The rules for the printer: black on white, whatever the colors on the screen are, and no page break in
+// the middle of a block where it can be avoided. (Pages that are made to be printed: web/ and export.js.)
+export const printCss = `
+@media print {
+  html, body { background: #fff !important; color: #000 !important; }
+  body { padding: 0 !important; font-size: 11pt; }
+  a { color: #000 !important; }
+  code, pre, th { background: #f3f3f3 !important; color: #000 !important; }
+  pre { white-space: pre-wrap; overflow: visible; border: 1px solid #ccc; }
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; border-color: #999 !important; }
+  pre, table, img, blockquote, figure, tr { break-inside: avoid; }
+  th, td, blockquote, hr { border-color: #999 !important; }
+  .md-image { border-color: #999 !important; }
+}
+`;
+
 // Is a color (hex text) dark? For the color scheme of the frame (scroll bars, form parts).
 export function isDark(hex) {
   const m = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());

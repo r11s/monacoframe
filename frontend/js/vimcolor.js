@@ -207,6 +207,14 @@ const provider = {
   },
 };
 
+// groupsOf(model): the colored pieces of the whole text, for printing: { list, names } with the list of
+// vim-colorer.js (four numbers for each piece: line, start, length, type) and names[type] the group of
+// Vim; null if nothing is colored (no scheme of Vim, no rules for the file, too long a text).
+export async function groupsOf(model) {
+  const seen = await tokensOf(model, model.getLineCount() - 1, 0, { isCancellationRequested: false });
+  return seen ? { list: seen.list, names: legend } : null;
+}
+
 // init: once, with the Monaco of view.js.
 export function init(monaco) {
   // The range provider, because the build of Monaco has the viewport feature and not the one
