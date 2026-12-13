@@ -29,6 +29,20 @@
       <div id="message" role="alert" hidden></div>
       <main id="editor"></main>
       <section id="image" hidden><img id="image-img" alt=""></section>
+      <section id="hex" hidden>
+        <div class="hex-bar">
+          <span class="hex-info"></span>
+          <span class="hex-legend"><b class="lo">00–1f</b> <b class="hi">80–ff</b></span>
+          <span class="hex-nav" hidden>
+            <button tabindex="-1" data-go="first">«</button>
+            <button tabindex="-1" data-go="previous">‹</button>
+            <span class="hex-position"></span>
+            <button tabindex="-1" data-go="next">›</button>
+            <button tabindex="-1" data-go="last">»</button>
+          </span>
+        </div>
+        <pre></pre>
+      </section>
       <section id="settings" hidden></section>
     </div>
   </div>

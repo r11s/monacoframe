@@ -14,6 +14,7 @@ import * as colors from "./schemes.js";
 import * as quick from "./quickopen.js";
 import * as picker from "./picker.js";
 import * as imageview from "./imageview.js";
+import * as hexview from "./hexview.js";
 import * as themepick from "./themepick.js";
 import { derive } from "./contrast.js";
 import * as menu from "./menu.js";
@@ -102,6 +103,14 @@ function refresh() {
     shownTitle = document.title;
     backend.setTitle(shownTitle);
   }
+  if (kindOf(active) === "hex") {
+    // The bytes of the file: only its size is known here (hexview.js shows the rest).
+    $("language").textContent = t("mHex");
+    $("encoding").textContent = "";
+    $("eol").textContent = "";
+    $("position").textContent = "";
+    return;
+  }
   if (active.picture) {
     // A picture: its type, size in pixels and size of the file instead of the text details.
     const info = imageview.info(active.picture);
@@ -117,7 +126,7 @@ function refresh() {
 }
 
 function showPosition({ line, column }) {
-  if (active && active.picture) return; // a picture has no cursor
+  if (active && kindOf(active) !== "editor") return; // a picture or the bytes have no cursor
   $("position").textContent = `${t("line")} ${line}, ${t("column")} ${column}`;
   remember(CURSOR_DELAY); // the cursor moves all the time: save it calmly
 }
@@ -142,11 +151,28 @@ function show(tab) {
   remember();
 }
 
-// What fills the place under the tabs: the editor, a picture or the page of the settings.
+// What a tab shows: "hex" (a file that is no text, or any file when the user asked for the bytes), "image"
+// or "editor".
+function kindOf(tab) {
+  if (tab.binary || tab.hexMode) return "hex";
+  return tab.picture ? "image" : "editor";
+}
+
+// What fills the place under the tabs: the editor, a picture, the bytes or the page of the settings.
 function layout(page = settings.visible()) {
-  const picture = active && active.picture;
-  $("editor").hidden = page || !!picture;
-  imageview.show(picture && !page ? picture : null);
+  const kind = active ? kindOf(active) : "editor";
+  $("editor").hidden = page || kind !== "editor";
+  imageview.show(kind === "image" && !page ? active.picture : null);
+  hexview.show(kind === "hex" && !page ? active : null, !!active && !active.binary && view.isDirty(active.buffer));
+}
+
+// View > Hex View: the bytes of the file on the disk instead of the text or the picture, and back.
+function toggleHex() {
+  if (!active || active.binary || !active.path) return;
+  active.hexMode = !active.hexMode;
+  layout();
+  refresh();
+  if (!active.hexMode && !active.picture) view.focus();
 }
 
 // A picture is decoded (or cannot be): its size is known now.
@@ -164,9 +190,10 @@ function pictureLoaded(picture, ok) {
 
 // addTab opens a text, or a picture ({ image, mime }: bytes as base64), in a new tab and shows it. A picture
 // has an empty text for the tab, which is never shown: all the rest (tabs, closing, the session) is the same.
-function addTab({ path, name, text, bom, stamp = "", image, mime }) {
+function addTab({ path, name, text, bom, stamp = "", image, mime, binary = false }) {
   const picture = image ? imageview.make({ image, mime, name }, pictureLoaded) : null;
-  const tab = { path, name, bom, stamp, picture, buffer: view.createBuffer(picture ? "" : text, picture ? undefined : path) };
+  const shownAsText = !picture && !binary;
+  const tab = { path, name, bom, stamp, picture, binary, hexMode: false, hexOffset: 0, buffer: view.createBuffer(shownAsText ? text : "", shownAsText ? path : undefined) };
   tabs.push(tab);
   show(tab);
   return tab;
@@ -340,7 +367,7 @@ async function open() {
 
 // true: saved, false: not saved (error or cancelled).
 async function save(tab = active) {
-  if (tab.picture) return true; // a picture is only shown
+  if (tab.picture || tab.binary) return true; // a picture or a binary file is only shown
   if (!tab.path) return saveAs(tab);
   let result = await backend.save(tab.path, view.text(tab.buffer), tab.bom, tab.stamp);
   if (result.err === "changed") {
@@ -363,11 +390,12 @@ async function save(tab = active) {
   tab.stamp = result.stamp;
   view.markSaved(tab.buffer);
   refresh();
+  if (tab === active && tab.hexMode) layout(); // the bytes are the new ones
   return true;
 }
 
 async function saveAs(tab = active) {
-  if (tab.picture) return false;
+  if (tab.picture || tab.binary) return false;
   const result = await backend.saveAs(tab.name, view.text(tab.buffer), tab.bom);
   if (result.cancelled) return false;
   if (result.err) {
@@ -716,6 +744,7 @@ function buildMenus() {
       { id: "side", label: t("mSide"), keys: "Mod+B", checked: !$("side").hidden, run: toggleSide },
       { id: "minimap", label: t("mMinimap"), checked: s.minimap, run: () => settings.update({ minimap: !s.minimap }) },
       { id: "wrap", label: t("mWrap"), keys: menu.isMac ? "" : "Alt+Z", checked: s.wordWrap === "on", run: () => settings.update({ wordWrap: s.wordWrap === "on" ? "off" : "on" }) },
+      { id: "hex", label: t("mHex"), checked: !!active && kindOf(active) === "hex", disabled: !active || active.binary || !active.path, run: toggleHex },
       { id: "whitespace", label: t("mWhitespace"), checked: s.renderWhitespace === "all", run: () => settings.update({ renderWhitespace: s.renderWhitespace === "all" ? "none" : "all" }) },
       "-",
       { id: "zoomIn", label: t("mZoomIn"), keys: "Mod+Plus", run: font(s.fontSize + 1) },
@@ -753,6 +782,7 @@ function applyAppearance(s) {
   const scheme = colors.find(dark ? s.schemeDark : s.schemeLight);
   const root = document.documentElement;
   root.dataset.theme = dark ? "dark" : "light";
+  root.style.setProperty("--editor-font-size", s.fontSize + "px"); // the hex view has the size of the editor
   for (const [key, variable] of Object.entries(colorVariables)) {
     if (scheme) root.style.setProperty(variable, scheme.ui[key]);
     else root.style.removeProperty(variable);
@@ -762,7 +792,7 @@ function applyAppearance(s) {
   const read = name => computed.getPropertyValue(name).trim();
   const safe = derive({ bg: read("--bg"), fg: read("--fg"), bar: read("--bar"), accent: read("--accent"),
     errorBg: read("--error-bg"), errorFg: read("--error-fg") });
-  for (const [key, variable] of Object.entries({ accentFg: "--accent-fg", errorText: "--error-text", dim: "--dim" })) {
+  for (const [key, variable] of Object.entries({ accentFg: "--accent-fg", errorText: "--error-text", dim: "--dim", hexLo: "--hex-lo", hexHi: "--hex-hi" })) {
     if (key in safe) root.style.setProperty(variable, String(safe[key]));
     else root.style.removeProperty(variable);
   }
@@ -776,6 +806,7 @@ function applyTexts() {
   $("side-folder").textContent = t("openFolder");
   $("refresh").title = t("refresh");
   menu.render();
+  hexview.redraw();
   if (active) {
     refresh();
     showPosition(view.position());
@@ -801,7 +832,7 @@ function settingsChanged(s) {
 function settingsShown(shown) {
   layout(shown);
   renderTabs();
-  if (!shown && !(active && active.picture)) view.focus();
+  if (!shown && !(active && kindOf(active) !== "editor")) view.focus();
 }
 
 // --- Start ---
@@ -819,6 +850,7 @@ async function main() {
 
   view.start($("editor"), { change: refresh, cursor: showPosition }, settings.get(), wantsDark(settings.get()));
   view.chord(pickTheme);
+  hexview.init((code, detail, name) => showError(code, detail, name));
   applyAppearance(settings.get());
   darkQuery.addEventListener("change", () => {
     if (settings.get().theme === "system") applyAppearance(settings.get());

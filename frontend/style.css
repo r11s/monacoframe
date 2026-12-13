@@ -192,6 +192,32 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
   background: repeating-conic-gradient(var(--line) 0 25%, var(--bg) 0 50%) 0 0 / 16px 16px;
 }
 #image.actual img { max-width: none; max-height: none; cursor: zoom-out; }
+/* A file as hex and ASCII (hexview.js): the bar stays at the top, the lines are never wrapped. */
+#hex { flex: 1 1 auto; min-height: 0; overflow: auto; }
+#hex[hidden] { display: none; }
+.hex-bar {
+  position: sticky; top: 0; left: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px;
+  padding: 6px 16px; background: var(--bar); border-bottom: 1px solid var(--line); user-select: none;
+}
+.hex-info, .hex-legend, .hex-position { opacity: max(0.75, var(--dim, 0)); }
+.hex-legend { font-size: 12px; }
+.hex-nav { display: flex; align-items: center; gap: 4px; }
+.hex-nav[hidden] { display: none; }
+.hex-position { min-width: 11em; text-align: center; }
+.hex-nav button {
+  width: 26px; height: 22px; border: 1px solid var(--line); border-radius: 4px; padding: 0;
+  background: transparent; color: inherit; font: inherit;
+}
+.hex-nav button:hover:enabled { border-color: var(--accent); }
+.hex-nav button:disabled { opacity: 0.35; }
+#hex pre {
+  margin: 0; padding: 8px 16px; width: max-content; min-width: 100%; box-sizing: border-box; user-select: text;
+  font-family: Consolas, Menlo, Monaco, "DejaVu Sans Mono", "Droid Sans Mono", "Courier New", monospace;
+  font-size: var(--editor-font-size, 14px); line-height: 1.4;
+}
+#hex b { font-weight: normal; }
+#hex b.lo { color: var(--hex-lo, #c40000); }
+#hex b.hi { color: var(--hex-hi, #b85c00); }
 #settings { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 #settings[hidden], #settings [hidden] { display: none; }
 .settings-top { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 24px 8px 182px; }

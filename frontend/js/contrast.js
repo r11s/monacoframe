@@ -62,6 +62,7 @@ export function dimFloor(fg, surfaces) {
 //   accentFg   the letters of a chosen line (on the accent color)
 //   errorText  the letters of an error message (on the error background)
 //   dim        the lowest opacity of a dimmed text
+//   hexLo, hexHi  the colors of the marked bytes of the hex view
 // Anything that is not a color (a scheme with another notation) gives {} and the page keeps its own.
 export function derive(colors) {
   const all = ["bg", "fg", "bar", "accent", "errorBg", "errorFg"];
@@ -70,5 +71,8 @@ export function derive(colors) {
     accentFg: textOn(colors.accent, ["#ffffff", colors.bg, colors.fg, "#000000"]),
     errorText: textOn(colors.errorBg, [colors.errorFg, colors.fg, "#ffffff", "#000000"]),
     dim: dimFloor(colors.fg, [colors.bg, colors.bar]),
+    // The marks of the hex view on the background: control characters red, bytes from 80 on orange.
+    hexLo: textOn(colors.bg, ["#c40000", "#ff7b7b", "#ff0000", "#ff5555", "#800000", "#ffffff", "#000000"]),
+    hexHi: textOn(colors.bg, ["#b85c00", "#ffb454", "#ff9900", "#7a3d00", "#ffffff", "#000000"]),
   };
 }

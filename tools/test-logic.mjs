@@ -34,7 +34,7 @@ ok(used.size > 50, "found the texts the code uses");
 for (const key of used) ok(key in texts.de, `t("${key}") is used but missing`);
 
 // Texts that the code chooses at run time (the names are not written out as t("name")).
-for (const key of ["askTrash", "askTrashFolder", "askDeleteForGood", "trash", "trashWindows", "deleteForGood", "cmRevealWindows", "cmRevealMac", "cmRevealLinux", "err_badImage"]) {
+for (const key of ["askTrash", "askTrashFolder", "askDeleteForGood", "trash", "trashWindows", "deleteForGood", "cmRevealWindows", "cmRevealMac", "cmRevealLinux", "err_badImage", "err_notRegular"]) {
   ok(key in texts.de && key in texts.en, `missing: ${key}`);
 }
 
@@ -225,6 +225,35 @@ eq(blob.size, 4);
 eq(blob.type, "image/png");
 eq([...new Uint8Array(await blob.arrayBuffer())], [1, 2, 3, 250]);
 
+// ---------- Hex view ----------
+
+const hexdump = await import(pathToFileURL(path.join(js, "hexdump.js")));
+const stripTags = html => html.replace(/<[^>]*>/g, "").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+const pdf = Uint8Array.from([..."%PDF-1.7"].map(c => c.charCodeAt(0)).concat([0x0a, 0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a, 0x31]));
+eq(stripTags(hexdump.lines(pdf, 0, 8)), "00000000  25 50 44 46 2d 31 2e 37  0a 25 e2 e3 cf d3 0a 31  |%PDF-1.7.%.....1|");
+eq(stripTags(hexdump.lines(Uint8Array.from([0x41, 0x3c, 0x26, 0x3e]), 0x10, 8)), "00000010  41 3c 26 3e                                       |A&lt;&amp;&gt;|".replace("&lt;", "<").replace("&amp;", "&").replace("&gt;", ">"));
+// The ASCII column escapes < > & in the HTML itself.
+ok(hexdump.lines(Uint8Array.from([0x3c, 0x26, 0x3e]), 0, 8).includes("|&lt;&amp;&gt;|"), "escaped");
+// Several lines, an address of the offset, and the width of the address.
+const twoLines = hexdump.lines(new Uint8Array(20), 0x20, 8).split("\n");
+eq(twoLines.length, 2);
+ok(twoLines[0].startsWith("00000020  ") && twoLines[1].startsWith("00000030  "));
+ok(hexdump.lines(new Uint8Array(1), 0, 12).startsWith("000000000000  "));
+eq(hexdump.addressWidth(100), 8);
+eq(hexdump.addressWidth(2 ** 40), 11);
+// Colors: control characters "lo" (a line feed is plain), bytes from 80 "hi"; neighbours share one <b>.
+eq([0, 9, 10, 13, 31, 32, 126, 127, 128, 255].map(hexdump.kindOfByte), ["lo", "lo", "", "lo", "lo", "", "", "lo", "hi", "hi"]);
+const marked = hexdump.lines(Uint8Array.from([0x80, 0x81, 0x82, 0x41, 0x00]), 0, 8);
+eq(marked.match(/<b class="hi">/g).length, 2, "one <b> for the run of 80 81 82 in the hex part and one in the text part");
+ok(marked.includes('<b class="hi">80 81 82 </b>41 <b class="lo">00 </b>'));
+eq(hexdump.sectionCount(0), 1);
+eq(hexdump.sectionCount(1), 1);
+eq(hexdump.sectionCount(65536), 1);
+eq(hexdump.sectionCount(65537), 2);
+eq(hexdump.SECTION, 65536);
+const goSource = readFileSync(path.join(root, "hex.go"), "utf8");
+eq(Number(goSource.match(/const sectionSize = (\d+) << 10/)[1]) * 1024, hexdump.SECTION, "Go and JavaScript use the same section size");
+
 // ---------- Contrast ----------
 
 const contrast = await import(pathToFileURL(path.join(js, "contrast.js")));
@@ -259,6 +288,8 @@ for (const [name, c] of sets) {
   ok(contrast.ratio(p(d.accentFg), p(colors.accent)) >= 4.5, `${name}: chosen line is readable`);
   ok(contrast.ratio(p(d.errorText), p(colors.errorBg)) >= 4.5, `${name}: error text is readable`);
   ok(d.dim >= 0 && d.dim <= 1, `${name}: dim`);
+  ok(contrast.ratio(p(d.hexLo), p(colors.bg)) >= 4.5, `${name}: hex control characters are readable`);
+  ok(contrast.ratio(p(d.hexHi), p(colors.bg)) >= 4.5, `${name}: hex high bytes are readable`);
   // The dimmest text (the floor, as opacity over the background and over the bar) is still readable.
   for (const surface of [colors.bg, colors.bar]) {
     const f = p(colors.fg), b = p(surface);

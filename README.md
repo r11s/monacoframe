@@ -93,6 +93,18 @@ Linux `~/.config/MonacoFrame`, macOS `~/Library/Application Support/MonacoFrame`
 folder a second after a change, the cursor after five seconds of calm; nothing is written if nothing changed.
 So a crash loses almost nothing.
 
+## Hex view
+
+A file that is no text (it has zero bytes: programs, archives, documents) opens in a tab as hex and ASCII, read only:
+
+    00000000  25 50 44 46 2d 31 2e 37  0a 25 e2 e3 cf d3 0a 31  |%PDF-1.7.%.....1|
+
+Go reads 64 KB at a time (`hex.go`, `FileSection`), buttons move between the sections, so a file of any size opens at once.
+Control characters are red and the bytes from 80 on (umlauts, byte order mark, no-break space) orange, so that hidden characters
+stand out; both colors are checked for contrast like the others (`contrast.js`). **View > Hex View** shows any named file this way,
+also a text or a picture, and takes it back; a text with changes that are not saved shows the saved file, with a note. The bytes
+cannot be edited here. The lines are made by `frontend/js/hexdump.js` (tested with `npm test`), the window is `hexview.js`.
+
 ## Pictures
 
 A file with the ending .png, .jpg, .jpeg, .jpe, .gif, .bmp, .ico, .webp or .avif opens in a tab like any file (tree, Quick Open,

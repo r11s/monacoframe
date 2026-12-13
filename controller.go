@@ -30,6 +30,8 @@ type Result struct {
 	Text      string `json:"text"`
 	BOM       bool   `json:"bom"`
 	Stamp     string `json:"stamp"`     // which content the file has (see Document)
+	Binary    bool   `json:"binary"`    // the file is no text: the interface shows it as hex (hex.go)
+	Size      int64  `json:"size"`      // the size of a binary file
 	Image     string `json:"image"`     // a picture (image.go): its bytes as base64, then Text is empty
 	Mime      string `json:"mime"`      // the type of the picture
 	Err       string `json:"err"`       // code of an error, "" if all is well
@@ -99,6 +101,14 @@ func (s *FileService) read(path string) Result {
 	}
 	doc, err := readDocument(path)
 	if err != nil {
+		var ce *CodeError
+		if errors.As(err, &ce) && ce.Code == errBinary {
+			result := binaryResult(path)
+			if result.Err == "" {
+				s.remember(result.Path)
+			}
+			return result
+		}
 		return fail(err, filepath.Base(path))
 	}
 	s.remember(doc.Path)

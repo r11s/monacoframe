@@ -40,16 +40,17 @@ type Document struct {
 // Codes of the errors. The user interface turns them into sentences in the
 // language of the user (frontend/js/i18n.js, "err_" + code).
 const (
-	errIsDir    = "isDir"
-	errTooLarge = "tooLarge"
-	errNotUTF8  = "notUtf8"
-	errBinary   = "binary"
-	errReadOnly = "readOnly"
-	errChanged  = "changed" // the file was changed by another program since it was read
-	errExists   = "exists"  // there is something with that name already (fileops.go)
-	errBadName  = "badName" // the name cannot be the name of a file or folder
-	errInside   = "inside"  // a folder cannot go into itself
-	errNoTrash  = "noTrash" // the item cannot be moved to the trash (the user may delete it for good)
+	errIsDir      = "isDir"
+	errTooLarge   = "tooLarge"
+	errNotUTF8    = "notUtf8"
+	errBinary     = "binary"
+	errReadOnly   = "readOnly"
+	errChanged    = "changed"    // the file was changed by another program since it was read
+	errExists     = "exists"     // there is something with that name already (fileops.go)
+	errBadName    = "badName"    // the name cannot be the name of a file or folder
+	errInside     = "inside"     // a folder cannot go into itself
+	errNoTrash    = "noTrash"    // the item cannot be moved to the trash (the user may delete it for good)
+	errNotRegular = "notRegular" // not a normal file (hex view: a folder, a pipe, a device)
 )
 
 // CodeError is an error that the user interface can explain.
