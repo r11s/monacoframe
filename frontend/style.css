@@ -174,8 +174,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
    from whatever font the system has and is large and heavy on some of them. */
 .row-mark { flex: none; display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; opacity: 0.75; }
 .row.dir .row-mark::before {
-  content: ""; width: 5px; height: 5px;
-  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  content: ""; width: 4px; height: 4px;
+  border-right: 1.25px solid currentColor; border-bottom: 1.25px solid currentColor;
   transform: translateX(-1px) rotate(-45deg);
 }
 .row.dir.open .row-mark::before { transform: translateY(-1px) rotate(45deg); }
