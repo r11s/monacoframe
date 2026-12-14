@@ -189,14 +189,16 @@ settings page; the list is `frontend/js/picker.js`, what a choice sets is `front
 ## Own color schemes
 
 **File > New Color Scheme from the Current One …** copies the color scheme that is shown (any of the 34, or the standard colors
-"MonacoFrame") into a new file, chooses it and opens the file in a tab to edit. When the file is saved the scheme is read again and
+"MonacoFrame") into a new file. It asks for a name first (the button stays off while the field is empty or a scheme of that name exists);
+the name is shown in the lists and, with blanks as `-`, is the name of the file (`My Desert` -> `My-Desert.json`). Then the new scheme is
+chosen and the file is opened in a tab to edit. When the file is saved the scheme is read again and
 shown at once; a scheme that is not valid keeps its last good version and the message bar names the file and the mistake
 (`vim/name.json: syntax.Comment: …`). The schemes of the user are in the list of Color Theme … and on the settings page, marked
 "custom (vim)" or "custom (monaco)". Files that are made or changed outside of MonacoFrame are found when the list is opened.
 
 The files are in the home folder of the user, like the ones of VS Code (`~/.vscode`): `~/.monacoframe/themes/vim/` and
 `~/.monacoframe/themes/monaco/` (Windows: `C:\Users\<name>\.monacoframe\themes`). The folders are made with the first file. A new file
-never replaces another one: `desert-custom.json`, then `desert-custom-2.json` ... Only normal `.json` files are read (a link is followed),
+never replaces another one. Only normal `.json` files are read (a link is followed),
 at most 50 of each kind and 64 KB of each file. The settings (`settings.json`, `session.json`, `recent.json`) stay where they are.
 
 **`vim/`: the colors of a color scheme of Vim.** A copy of a built-in scheme looks like this (shortened):

@@ -8,11 +8,11 @@
 import * as backend from "./backend.js";
 import * as view from "./view.js";
 import * as tree from "./tree.js";
-import { ask } from "./dialog.js";
+import { ask, prompt } from "./dialog.js";
 import * as settings from "./settings.js";
 import * as colors from "./schemes.js";
 import * as ownschemes from "./ownschemes.js";
-import { copyOf, freeName, stem as schemeStem } from "./schemeimport.js";
+import { copyOf, fileNameOf, stem as schemeStem } from "./schemeimport.js";
 import * as quick from "./quickopen.js";
 import * as picker from "./picker.js";
 import * as imageview from "./imageview.js";
@@ -787,12 +787,24 @@ async function newColorScheme() {
   const s = settings.get();
   const dark = wantsDark(s);
   const scheme = colors.find(dark ? s.schemeDark : s.schemeLight) || null; // null: the standard colors
-  const suffix = t("customSuffix");
   const kind = scheme ? (scheme.own ? scheme.own.kind : "vim") : "monaco";
-  const { file, number } = freeName(scheme ? (scheme.own ? schemeStem(scheme.own.file) : scheme.id) : "monacoframe",
-    scheme?.own ? "" : suffix, ownschemes.names(kind));
-  const baseName = scheme ? (scheme.own ? scheme.name : `${scheme.name} ${suffix}`) : `MonacoFrame ${suffix}`;
-  const name = number > 1 ? `${baseName} ${number}` : baseName;
+  // The user names it: the name is shown in the lists and is the name of the file.
+  const taken = new Set(ownschemes.names(kind).map(file => schemeStem(file).toLowerCase()));
+  const name = await prompt(t("schemeNameAsk", scheme ? scheme.name : "MonacoFrame"), {
+    ok: t("schemeNameCreate"),
+    cancel: t("cancel"),
+    placeholder: t("schemeNamePlaceholder"),
+    check: value => {
+      const file = fileNameOf(value);
+      if (!file) return { ok: false };
+      return taken.has(schemeStem(file).toLowerCase()) ? { ok: false, error: t("schemeNameTaken") } : { ok: true };
+    },
+  });
+  if (name === null) {
+    view.focus();
+    return;
+  }
+  const file = fileNameOf(name);
   // The standard colors are the ones of style.css: asked from the page.
   const computed = getComputedStyle(document.documentElement);
   const read = variable => computed.getPropertyValue(variable).trim();

@@ -335,10 +335,14 @@ const sch = await import(pathToFileURL(path.join(js, "schemes.js")));
   const monacoOwn = si.parseMonaco(JSON.stringify({ base: "vs", rules: [] }), "mm.json").scheme;
   eq(si.copyOf(monacoOwn, false, ui, "n").kind, "monaco");
 
-  // Names of new files.
-  eq(si.freeName("desert", "custom", []), { file: "desert-custom.json", number: 1 });
-  eq(si.freeName("desert", "custom", ["Desert-Custom.json", "desert-custom-2.JSON"]), { file: "desert-custom-3.json", number: 3 });
-  eq(si.freeName("mine", "", ["mine.json"]), { file: "mine-2.json", number: 2 });
+  // The name of a new file comes from the name that the user typed.
+  eq(si.fileNameOf("My Desert"), "My-Desert.json");
+  eq(si.fileNameOf("  a   b  "), "a-b.json");
+  eq(si.fileNameOf('a/b\\c:d*e?f"g<h>i|j'), "abcdefghij.json");
+  eq(si.fileNameOf("..hidden."), "hidden.json");
+  eq(si.fileNameOf("Über-Grün"), "Über-Grün.json");
+  eq([si.fileNameOf(""), si.fileNameOf("  "), si.fileNameOf("///"), si.fileNameOf("...")], ["", "", "", ""]);
+  eq(si.fileNameOf("x".repeat(100)).length, 65);
   eq(si.stem("a.b.json"), "a.b");
   // Where the files are.
   ok(si.inFolder("/home/u/.monacoframe/themes", "/home/u/.monacoframe/themes/vim/a.json", false));

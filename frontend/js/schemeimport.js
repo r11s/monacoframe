@@ -284,12 +284,9 @@ export function inFolder(dir, path, windows) {
   return norm(path).startsWith(norm(dir)) && /\.json$/i.test(path);
 }
 
-// A name for a new file: stem and suffix, numbered when the name is taken (names: the files that exist).
-export function freeName(stemText, suffix, names) {
-  const taken = new Set(names.map(name => stem(name).toLowerCase()));
-  const base = suffix ? `${stemText}-${suffix}` : stemText;
-  let n = 1;
-  let candidate = base;
-  while (taken.has(candidate.toLowerCase())) candidate = `${base}-${++n}`;
-  return { file: candidate + ".json", number: n };
+// The name of the file for a name that the user typed: characters that a file name cannot have are
+// dropped, blanks become "-" ("My Desert" -> "My-Desert.json"). "" if nothing is left.
+export function fileNameOf(name) {
+  const clean = String(name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim().replace(/\s+/g, "-").replace(/^\.+/, "").replace(/[. ]+$/, "").slice(0, 60);
+  return clean ? clean + ".json" : "";
 }

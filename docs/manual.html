@@ -226,14 +226,16 @@ monacoframe notes.md todo.txt</code></pre>
 
   <h3 id="own-schemes">Own color schemes</h3>
   <p><strong>File &gt; New Color Scheme from the Current One …</strong> copies the scheme that is shown (any of the
-    34, or MonacoFrame) into a new file, chooses it and opens the file in a tab. Change a color and save: the
+    34, or MonacoFrame) into a new file. It asks for a name first; the name is shown in the lists and is the
+    name of the file (<code>My Desert</code> becomes <code>My-Desert.json</code>). Then the scheme is chosen
+    and the file opens in a tab. Change a color and save: the
     editor and the window change at once. If the file has a mistake, the last good colors stay and the message
     bar names the file and the place. Your schemes are in the list of Color Theme … and in the settings, marked
     “custom (vim)” or “custom (monaco)”.</p>
   <p>The files are in your home folder, like the ones of VS Code: <code>~/.monacoframe/themes/vim</code> and
     <code>~/.monacoframe/themes/monaco</code> (on Windows <code>C:\Users\&lt;name&gt;\.monacoframe\themes</code>).
     The folders are made with the first file. A new file never replaces another one
-    (<code>desert-custom.json</code>, then <code>desert-custom-2.json</code>). MonacoFrame reads normal
+    (a name that is taken is refused). MonacoFrame reads normal
     <code>.json</code> files only, 50 of each kind at most, 64 KB each.</p>
 
   <p><strong>vim/ – the colors of a color scheme of Vim.</strong></p>
