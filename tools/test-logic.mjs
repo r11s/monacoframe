@@ -152,13 +152,15 @@ for (const scheme of colors.schemes) {
   }
   ok(hexColor.test(scheme.editor.colors["editor.background"].slice(0, 7)), `${scheme.id}: editor.background`);
 }
-// The settings offer exactly the schemes of their type, the standard one first and as the default.
+// The settings offer exactly the schemes of their type, by name; the standard one is the default.
 for (const [key, type] of [["schemeLight", "light"], ["schemeDark", "dark"]]) {
   const item = settings.schema.find(entry => entry.key === key);
   eq(item.options, colors.ids(type), `${key}: options`);
   eq(item.value, colors.standard, `${key}: default`);
-  eq(item.options.slice(1).map(id => colors.find(id).type), item.options.slice(1).map(() => type), `${key}: type`);
-  eq(settings.normalize({ [key]: item.options[1] })[key], item.options[1]);
+  const others = item.options.filter(id => id !== colors.standard);
+  eq(others.map(id => colors.find(id).type), others.map(() => type), `${key}: type`);
+  ok(item.options.includes(colors.standard), `${key}: the standard colors are offered`);
+  eq(settings.normalize({ [key]: others[1] })[key], others[1]);
   eq(settings.normalize({ [key]: "nonsense" })[key], colors.standard);
 }
 ok(colors.nameOf("desert") === "desert" && colors.nameOf(colors.standard) === "MonacoFrame", "names of schemes");
@@ -200,15 +202,18 @@ eq(mac.shortcut("Mod+K Mod+T"), "⌘K ⌘T");
 
 const themepick = await import(pathToFileURL(path.join(js, "themepick.js")));
 const schemes = await import(pathToFileURL(path.join(js, "schemes.js")));
-const lightFirst = themepick.items("light");
-const darkFirst = themepick.items("dark");
-eq(lightFirst.length, darkFirst.length);
-eq(lightFirst.length, schemes.ids("light").length + schemes.ids("dark").length);
-ok(lightFirst.slice(0, schemes.ids("light").length).every(item => item.type === "light"), "light themes first");
-ok(darkFirst.slice(0, schemes.ids("dark").length).every(item => item.type === "dark"), "dark themes first");
-eq(lightFirst[0], { type: "light", id: schemes.standard, name: "MonacoFrame", kind: "" });
-eq(darkFirst[0], { type: "dark", id: schemes.standard, name: "MonacoFrame", kind: "" });
-ok(lightFirst.every(item => schemes.ids(item.type).includes(item.id)), "every theme is a known scheme");
+const lightItems = themepick.items("light");
+const darkItems = themepick.items("dark");
+eq(lightItems.map(item => item.id), schemes.ids("light"));
+eq(darkItems.map(item => item.id), schemes.ids("dark"));
+ok(lightItems.every(item => item.type === "light") && darkItems.every(item => item.type === "dark"), "one look in each list");
+ok(lightItems.length >= 10 && darkItems.length >= 20, "all schemes are in");
+for (const list of [lightItems, darkItems]) {
+  const names = list.map(item => item.name);
+  eq(names, [...names].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true })), "by name");
+  ok(list.some(item => item.id === schemes.standard && item.name === "MonacoFrame" && item.kind === ""), "the standard colors are in the list");
+}
+eq(darkItems.slice(0, 3).map(item => item.name), ["blue", "catppuccin", "darkblue"]);
 eq(themepick.current({ schemeLight: "morning", schemeDark: "desert" }, false), { type: "light", id: "morning" });
 eq(themepick.current({ schemeLight: "morning", schemeDark: "desert" }, true), { type: "dark", id: "desert" });
 const light = { type: "light", id: "morning" };
@@ -357,11 +362,11 @@ const sch = await import(pathToFileURL(path.join(js, "schemes.js")));
   const mine = si.parseVim(JSON.stringify({ base: "morning", name: "Zeta" }), "zeta.json").scheme;
   const mono = si.parseMonaco(JSON.stringify({ base: "vs", name: "Alpha" }), "alpha.json").scheme;
   sch.setOwn([mine, mono]);
-  eq(sch.ids("light").slice(0, 3), [sch.standard, "own:vim/zeta", "own:monaco/alpha"], "after the standard colors, before the others");
+  eq([sch.ids("light")[0], sch.ids("light").at(-1)], ["own:monaco/alpha", "own:vim/zeta"], "by name, with the others");
   eq(sch.ids("light").length, lightBefore.length + 2);
   eq(sch.ids("dark").some(id => id.startsWith("own:")), false, "the type decides the list");
   eq([sch.nameOf("own:vim/zeta"), sch.find("own:monaco/alpha").own.kind], ["Zeta", "monaco"]);
-  eq(themepick.items("light").filter(item => item.kind).map(item => [item.id, item.kind]), [["own:vim/zeta", "vim"], ["own:monaco/alpha", "monaco"]]);
+  eq(themepick.items("light").filter(item => item.kind).map(item => [item.id, item.kind]), [["own:monaco/alpha", "monaco"], ["own:vim/zeta", "vim"]]);
   // The settings accept them while they exist, and give the standard colors when not.
   eq(settings.normalize({ schemeLight: "own:vim/zeta" }).schemeLight, "own:vim/zeta");
   eq(settings.normalize({ schemeDark: "own:vim/zeta" }).schemeDark, sch.standard, "a light scheme is no dark one");

@@ -189,11 +189,12 @@ English text again: change the Markdown first, then the page.
 
 ## Color theme
 
-Ctrl/Cmd+K, then Ctrl/Cmd+T (File > Color Theme …) opens one list of all color schemes, light and dark, the ones of
-the look that is shown now first. Up/Down show the theme at once on the whole window, Enter keeps it, Esc (or a click
-outside) brings back the old one. Typing searches ("dark", "desert"). A theme of the other look changes the
+**File > Color Theme Light …** and **Color Theme Dark …** each open a list of the color schemes of that look, sorted by name (the
+standard colors "MonacoFrame", the schemes of the user and the 34 of Vim together). Ctrl/Cmd+K, then Ctrl/Cmd+T opens the list of the look
+that is shown now (the key is shown at its entry). Up/Down show the theme at once on the whole window, Enter keeps it, Esc (or a click
+outside) brings back the old one. Typing searches ("desert"). A theme from the list of the other look changes the
 appearance setting too ("like the system" stays when the system shows that look already). The same choice is on the
-settings page; the list is `frontend/js/picker.js`, what a choice sets is `frontend/js/themepick.js`.
+settings page (also sorted by name); the list is `frontend/js/picker.js`, what a choice sets is `frontend/js/themepick.js`.
 
 ## Own color schemes
 

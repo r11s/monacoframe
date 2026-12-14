@@ -6,13 +6,8 @@
 
 import { ids, find, nameOf } from "./schemes.js";
 
-// All themes. The ones of the look that is shown now come first.
-export function items(firstType) {
-  const of = type => ids(type).map(id => ({ type, id, name: nameOf(id), kind: find(id)?.own?.kind || "" }));
-  const light = of("light");
-  const dark = of("dark");
-  return firstType === "dark" ? [...dark, ...light] : [...light, ...dark];
-}
+// The themes of one look ("light" or "dark"), by name.
+export const items = type => ids(type).map(id => ({ type, id, name: nameOf(id), kind: find(id)?.own?.kind || "" }));
 
 // The theme that is in use: `dark` is the look that is shown (not the setting, which may be "system").
 export const current = (s, dark) => ({ type: dark ? "dark" : "light", id: dark ? s.schemeDark : s.schemeLight });

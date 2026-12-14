@@ -100,9 +100,13 @@ export const setOwn = list => own.splice(0, own.length, ...list);
 // The scheme with this id, or undefined (also for the standard one).
 export const find = id => schemes.find(scheme => scheme.id === id) || own.find(scheme => scheme.id === id);
 
-// The ids of the schemes of one type ("light" or "dark"): the standard one, those of the user, the others.
-export const ids = type => [standard, ...own.filter(scheme => scheme.type === type).map(scheme => scheme.id),
-  ...schemes.filter(scheme => scheme.type === type).map(scheme => scheme.id)];
+// The ids of the schemes of one type ("light" or "dark"), by name (the standard one, those of the user
+// and the others together; the same names by id).
+const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+export const ids = type => [{ id: standard, name: "MonacoFrame" }, ...own.filter(scheme => scheme.type === type),
+  ...schemes.filter(scheme => scheme.type === type)]
+  .sort((a, b) => collator.compare(a.name, b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  .map(scheme => scheme.id);
 
 // The name to show.
 export const nameOf = id => (id === standard ? "MonacoFrame" : find(id)?.name || id);

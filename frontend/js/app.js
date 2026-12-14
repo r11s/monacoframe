@@ -846,19 +846,22 @@ async function newColorScheme() {
   openResult(await backend.readFile(created.path));
 }
 
-// pickTheme (Ctrl+K Ctrl+T): the color themes in one list. Moving through it shows each theme at once;
-// Enter keeps the one that is shown, Esc brings back the old one. What a choice sets: themepick.js.
-async function pickTheme() {
+// pickTheme (File > Color Theme Light / Dark, Ctrl+K Ctrl+T): the color themes of one look in a list, by
+// name. Moving through it shows each theme at once; Enter keeps the one that is shown, Esc brings back the
+// old one. A theme of the look that is not shown changes the look too (themepick.js). Without a look: the
+// one that is shown.
+async function pickTheme(type) {
   await reloadSchemes(); // files that were made or changed outside
   const s = settings.get();
-  const list = themepick.items(wantsDark(s) ? "dark" : "light");
-  const now = themepick.current(s, wantsDark(s));
+  const dark = type ? type === "dark" : wantsDark(s);
+  const list = themepick.items(dark ? "dark" : "light");
+  const now = themepick.current(s, dark);
   const look = theme => ({ ...settings.get(), ...themepick.patch(theme, settings.get(), darkQuery.matches) });
   picker.open({
-    placeholder: t("themePlaceholder"),
+    placeholder: t(dark ? "themePlaceholderDark" : "themePlaceholderLight"),
     hint: t("themeHint"),
-    items: list.map(theme => ({ name: theme.name, detail: t(theme.type === "dark" ? "opt_theme_dark" : "opt_theme_light") + (theme.kind ? " \u00b7 " + t("themeOwn", theme.kind) : ""), value: theme })),
-    current: list.findIndex(theme => theme.type === now.type && theme.id === now.id),
+    items: list.map(theme => ({ name: theme.name, detail: theme.kind ? t("themeOwn", theme.kind) : "", value: theme })),
+    current: list.findIndex(theme => theme.id === now.id),
     preview: theme => applyAppearance(look(theme)),
     accept: theme => settings.update(themepick.patch(theme, settings.get(), darkQuery.matches)),
     cancel: () => applyAppearance(settings.get()),
@@ -1058,7 +1061,9 @@ function buildMenus() {
       "-",
       { id: "closeTab", label: t("mCloseTab"), keys: "Mod+W", run: () => closeTab(active) },
       { id: "settings", label: t("mSettings"), keys: "Mod+,", run: settings.open },
-      { id: "theme", label: t("mTheme"), keys: "Mod+K Mod+T", run: pickTheme },
+      // Ctrl+K Ctrl+T opens the list of the look that is shown: the key is on its entry.
+      { id: "themeLight", label: t("mThemeLight"), keys: wantsDark(s) ? undefined : "Mod+K Mod+T", run: () => pickTheme("light") },
+      { id: "themeDark", label: t("mThemeDark"), keys: wantsDark(s) ? "Mod+K Mod+T" : undefined, run: () => pickTheme("dark") },
       { id: "newScheme", label: t("mNewScheme"), run: newColorScheme },
       "-",
       { id: "quit", label: t("mQuit"), keys: quitKeys, run: quitProgram },
@@ -1218,7 +1223,7 @@ async function main() {
     back: () => view.focus(),
   });
   view.setMenuActions(editorMenuActions());
-  view.chord(pickTheme);
+  view.chord(() => pickTheme());
   hexview.init((code, detail, name) => showError(code, detail, name));
   applyAppearance(settings.get());
   darkQuery.addEventListener("change", () => {

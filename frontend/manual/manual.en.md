@@ -87,7 +87,7 @@ those of the menus.
 | `Ctrl+G` | Go to line |
 | `Ctrl+B` | Show or hide the side bar |
 | `Ctrl+,` | Settings |
-| `Ctrl+K`, then `Ctrl+T` | Color theme |
+| `Ctrl+K`, then `Ctrl+T` | Color themes of the look that is shown |
 | `Ctrl+Shift+V` | Preview of Markdown or HTML |
 | `Ctrl+F`, `Ctrl+H` | Find, Replace (on macOS `Alt+Cmd+F` for Replace) |
 | `Alt+Up`, `Alt+Down` | Move the line |
@@ -216,9 +216,10 @@ picture, and takes it back.
 
 ## Color schemes
 
-`Ctrl+K`, then `Ctrl+T` (File > Color Theme …) opens one list of all color
-schemes, light and dark, the ones of the look that is shown now first. Up and Down show the theme at
-once on the whole window, Enter keeps it, Esc brings back the old one. Typing searches.
+**File > Color Theme Light …** and **Color Theme Dark …** each open a list of the color schemes of that
+look, sorted by name. `Ctrl+K`, then `Ctrl+T` opens the list of the look that is shown now. Up and Down show
+the theme at once on the whole window, Enter keeps it, Esc brings back the old one. Typing searches. A theme
+from the other look's list switches the look as well.
 
 The 34 color schemes are the ones of [Vim](https://www.vim.org)
 (`desert`, `evening`, `habamax`, `retrobox` and so on, with
@@ -238,7 +239,7 @@ installed. It works for 87 languages and formats; any other file keeps the color
 name of the file (`My Desert` becomes `My-Desert.json`). Then the scheme is chosen
 and the file opens in a tab. Change a color and save: the
 editor and the window change at once. If the file has a mistake, the last good colors stay and the message
-bar names the file and the place. Your schemes are in the list of Color Theme … and in the settings, marked
+bar names the file and the place. Your schemes are in the lists of Color Theme Light … / Dark … and in the settings, marked
 “custom (vim)” or “custom (monaco)”.
 
 The files are in your home folder, like the ones of VS Code: `~/.monacoframe/themes/vim` and

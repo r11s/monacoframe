@@ -84,7 +84,7 @@ Strg unter Windows und Linux, Cmd unter macOS. MonacoFrame hat keine besonderen 
 | `Strg+G` | Gehe zu Zeile |
 | `Strg+B` | Seitenleiste zeigen oder verstecken |
 | `Strg+,` | Einstellungen |
-| `Strg+K`, dann `Strg+T` | Farbdesign |
+| `Strg+K`, dann `Strg+T` | Farbdesigns des gezeigten Aussehens |
 | `Strg+Umschalt+V` | Vorschau von Markdown oder HTML |
 | `Strg+F`, `Strg+H` | Suchen, Ersetzen (unter macOS `Alt+Cmd+F` für Ersetzen) |
 | `Alt+Hoch`, `Alt+Runter` | Zeile verschieben |
@@ -198,9 +198,10 @@ auffallen. **Ansicht > Hex-Ansicht** zeigt jede Datei so, auch Text oder Bild, u
 
 ## Farbschemas
 
-`Strg+K`, dann `Strg+T` (Datei > Farbdesign …) öffnet eine Liste aller Farbschemas, hell und dunkel, die des gerade gezeigten
-Aussehens zuerst. Hoch und Runter zeigen das Thema sofort im ganzen Fenster, Enter behält es, Esc bringt das alte zurück. Tippen
-sucht.
+**Datei > Farbdesign hell …** und **Farbdesign dunkel …** öffnen je eine Liste der Farbschemas dieses Aussehens, nach Namen
+sortiert. `Strg+K`, dann `Strg+T` öffnet die Liste des gerade gezeigten Aussehens. Hoch und Runter zeigen das Thema sofort im ganzen
+Fenster, Enter behält es, Esc bringt das alte zurück. Tippen sucht. Ein Thema aus der Liste des anderen Aussehens schaltet auch das
+Aussehen um.
 
 Die 34 Farbschemas sind die von [Vim](https://www.vim.org) (`desert`, `evening`, `habamax`, `retrobox` und so weiter, mit den Namen,
 die Vim ihnen gibt), dazu **MonacoFrame** als Standard. Sie färben den Editor, die Tabs, die Seitenleiste und die Dialoge. Weil die
@@ -218,7 +219,7 @@ Datei behält die Farben von Monaco.
 fragt zuerst nach einem Namen; der Name steht in den Listen und ist der Name der Datei (`Mein Desert` wird zu `Mein-Desert.json`).
 Danach wird das Schema gewählt, und die Datei öffnet sich in einem Tab. Ändere eine Farbe und speichere: Editor und Fenster ändern
 sich sofort. Hat die Datei einen Fehler, bleiben die letzten guten Farben, und die Meldungsleiste nennt die Datei und die Stelle.
-Deine Schemas stehen in der Liste von Farbdesign … und in den Einstellungen, markiert mit „eigenes (vim)“ oder „eigenes (monaco)“.
+Deine Schemas stehen in den Listen von Farbdesign hell … / dunkel … und in den Einstellungen, markiert mit „eigenes (vim)“ oder „eigenes (monaco)“.
 
 Die Dateien liegen in deinem Home-Ordner, wie die von VS Code: `~/.monacoframe/themes/vim` und `~/.monacoframe/themes/monaco` (unter
 Windows `C:\Users\<Name>\.monacoframe\themes`). Die Ordner werden mit der ersten Datei angelegt. Eine neue Datei ersetzt nie eine
