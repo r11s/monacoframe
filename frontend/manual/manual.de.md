@@ -289,6 +289,7 @@ Erklärung und ihr Bedienelement. Eine Einstellung, die vom Standard abweicht, h
 | Sprache | Automatisch, Deutsch oder English (die eingebauten Menüs und das Suchfeld von Monaco bleiben englisch) |
 | Schriftgröße | 8 bis 40 Pixel (auch Strg+Plus, Strg+-, Strg+0) |
 | Schriftart | Eine Liste bekannter Schriften, die Schrift des Systems oder ein eigener Name. Sie gilt im Editor, in der Hex-Ansicht und auf der Druckseite. Eine Schrift, die nicht installiert ist, ergibt die Standardschrift. |
+| Zeilenabstand | Der Abstand der Zeilen in Prozent der Schriftgröße, 100 bis 250 (Standard 150: bei Schriftgröße 14 ist eine Zeile 21 Pixel hoch). Er gilt im Editor und in der Hex-Ansicht. |
 | Tab-Breite, Leerzeichen, Einrückung erkennen | Wie ein Tab gezeigt wird und was die Tab-Taste einfügt |
 | Zeilenumbruch | Auch im Menü Ansicht und im Kontextmenü des Editors |
 | Minimap | Die kleine Übersicht am rechten Rand |

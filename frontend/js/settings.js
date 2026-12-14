@@ -34,6 +34,8 @@ export const schema = [
   { key: "fontSize", cat: "editor", kind: "number", min: 8, max: 40, value: 14 },
   // A font of the list or an own name (fonts.js); empty: the default fonts.
   { key: "fontFamily", cat: "editor", kind: "font", value: "" },
+  // The distance of the lines in percent of the font size (a line of 14 px at 150 is 21 px high).
+  { key: "lineHeight", cat: "editor", kind: "number", min: 100, max: 250, step: 5, value: 150 },
   { key: "tabSize", cat: "editor", kind: "number", min: 1, max: 8, value: 4 },
   { key: "insertSpaces", cat: "editor", kind: "bool", value: true },
   { key: "detectIndentation", cat: "editor", kind: "bool", value: true },
@@ -219,6 +221,7 @@ function buildRow(item) {
       control.type = "number";
       control.min = item.min;
       control.max = item.max;
+      if (item.step) control.step = item.step;
       control.addEventListener("change", () => change({ ...current, [item.key]: control.value }));
     }
     root.append(control, ...after);

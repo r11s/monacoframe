@@ -243,7 +243,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 #hex pre {
   margin: 0; padding: 8px 16px; width: max-content; min-width: 100%; box-sizing: border-box; user-select: text;
   font-family: var(--editor-font-family, Consolas, Menlo, Monaco, "DejaVu Sans Mono", "Droid Sans Mono", "Courier New", monospace);
-  font-size: var(--editor-font-size, 14px); line-height: 1.4;
+  font-size: var(--editor-font-size, 14px); line-height: var(--editor-line-height, 1.4);
 }
 #hex b { font-weight: normal; }
 #hex b.lo { color: var(--hex-lo, #c40000); }

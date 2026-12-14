@@ -1134,6 +1134,7 @@ function applyAppearance(s) {
   root.dataset.theme = dark ? "dark" : "light";
   root.style.setProperty("--editor-font-size", s.fontSize + "px"); // the hex view has the size and the font of the editor
   root.style.setProperty("--editor-font-family", fontStack(s.fontFamily));
+  root.style.setProperty("--editor-line-height", String(s.lineHeight / 100));
   for (const [key, variable] of Object.entries(colorVariables)) {
     if (scheme) root.style.setProperty(variable, scheme.ui[key]);
     else root.style.removeProperty(variable);

@@ -25,6 +25,8 @@ function editorOptions(s) {
   return {
     fontSize: s.fontSize,
     fontFamily: stack(s.fontFamily),
+    // Monaco: a value below 8 is a multiple of the font size, not pixels (the setting is in percent).
+    lineHeight: s.lineHeight / 100,
     tabSize: s.tabSize,
     insertSpaces: s.insertSpaces,
     detectIndentation: s.detectIndentation,

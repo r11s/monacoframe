@@ -106,6 +106,13 @@ eq(normalize({ wordWrap: true }).wordWrap, defaults.wordWrap);
 eq(normalize({ minimap: false }).minimap, false);
 eq(normalize({ minimap: "false" }).minimap, defaults.minimap, "a switch must be a real boolean");
 const fonts = await import(pathToFileURL(path.join(js, "fonts.js")));
+// The line height is in percent of the font size.
+const lineHeight = settings.schema.find(item => item.key === "lineHeight");
+eq([lineHeight.min, lineHeight.max, defaults.lineHeight], [100, 250, 150], "line height: range and default");
+eq(normalize({ lineHeight: 10 }).lineHeight, 100, "line height: at least 100");
+eq(normalize({ lineHeight: 999 }).lineHeight, 250, "line height: at most 250");
+eq(normalize({ lineHeight: "175" }).lineHeight, 175, "line height: a number as text");
+eq(normalize({ lineHeight: "wide" }).lineHeight, 150, "line height: no number, the default");
 eq(defaults.fontFamily, "", "no font set: the default fonts");
 eq(normalize({ fontFamily: "  JetBrains Mono " }).fontFamily, "JetBrains Mono", "spaces are trimmed");
 eq(normalize({ fontFamily: "monospace" }).fontFamily, "monospace", "the font of the system");

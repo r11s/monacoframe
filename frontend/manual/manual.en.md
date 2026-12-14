@@ -316,6 +316,7 @@ at once.
 | Language | Automatic, German or English (the built-in menus and the find box of Monaco stay English) |
 | Font size | 8 to 40 pixels (also Ctrl+Plus, Ctrl+-, Ctrl+0) |
 | Font | A list of known fonts, the font of the system, or an own name. It is used in the editor, the hex view and the print page. A font that is not installed gives the default font. |
+| Line height | The distance of the lines in percent of the font size, 100 to 250 (150 is the default: at font size 14 a line is 21 pixels high). It is used in the editor and the hex view. |
 | Tab width, spaces, detect indentation | How a tab is shown and what the Tab key inserts |
 | Word wrap | Also in the View menu and the context menu of the editor |
 | Minimap | The small overview at the right edge |
