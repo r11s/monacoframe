@@ -54,6 +54,11 @@ export const saveSession = json => Call.ByName(files + "SaveSession", json);
 // keeping them.
 export const loadSettings = () => Call.ByName(files + "LoadSettings");
 export const saveSettings = json => Call.ByName(files + "SaveSettings", json);
+// The folders and files opened last (recent.go): [{ kind: "folder" | "file", path }], the newest first,
+// without those that are gone. NoteRecent adds one, ClearRecent empties the list.
+export const recent = () => Call.ByName(files + "Recent");
+export const noteRecent = (kind, path) => Call.ByName(files + "NoteRecent", kind, path);
+export const clearRecent = () => Call.ByName(files + "ClearRecent");
 // The version number.
 export const version = () => Call.ByName(files + "Version");
 

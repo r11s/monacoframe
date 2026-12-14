@@ -54,6 +54,7 @@ type FileService struct {
 
 	sessionFile  string        // where the session is kept, "" for nowhere
 	settingsFile string        // where the settings are kept, "" for nowhere
+	recentFile   string        // where the folders and files opened last are kept (recent.go), "" for nowhere
 	session      Session       // the last one, from the file (mu protects it)
 	memory       *windowMemory // where the window is
 	placed       sync.Once     // the window is put where it was, once

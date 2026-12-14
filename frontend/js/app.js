@@ -366,6 +366,7 @@ function openResult(result) {
     return false;
   }
   clearError();
+  noteRecent("file", result.path);
   const open = tabs.find(tab => tab.path && samePath(tab.path, result.path));
   if (open) {
     show(open);
@@ -653,6 +654,7 @@ async function showFolder({ path, name }) {
   $("refresh").hidden = false;
   tree.setActive(active ? active.path : "");
   folderPath = path;
+  noteRecent("folder", path);
   backend.setWebFolder(path);
   remember();
 }
@@ -664,6 +666,12 @@ async function openFolder() {
     showError(result.err, result.detail, result.name);
     return;
   }
+  await switchFolder(result);
+}
+
+// switchFolder shows a folder that was chosen ({ path, name }), by the dialog or from the list of the
+// folders opened last.
+async function switchFolder(result) {
   clearError();
   // Another folder replaces the work: its files are closed, after one question about unsaved changes
   // (as in VS Code). The same folder again, or the first folder, leaves the open files alone.
@@ -671,6 +679,46 @@ async function openFolder() {
   $("side").hidden = false;
   $("splitter").hidden = false;
   await showFolder(result);
+}
+
+// File > Open Recent: the folders and files opened last, newest first, in a list to search in (picker.js).
+// What is open already is left out. The last line empties the list.
+async function openRecent() {
+  const list = (await backend.recent()) || [];
+  const wanted = list.filter(item => item.kind === "folder"
+    ? !(folderPath && sameFolder(item.path, folderPath))
+    : !tabs.some(tab => tab.path && samePath(tab.path, item.path)));
+  if (wanted.length === 0) {
+    showInfo(t("recentNone"));
+    return;
+  }
+  const items = wanted.map(item => {
+    const name = folderName(item.path);
+    const parent = item.path.slice(0, item.path.length - name.length).replace(/[\\/]+$/, "");
+    return { name, detail: t(item.kind === "folder" ? "recentFolder" : "recentFile") + (parent ? " \u00b7 " + parent : ""), value: item };
+  });
+  items.push({ name: t("recentClear"), detail: "", value: null });
+  picker.open({
+    placeholder: t("recentPlaceholder"),
+    hint: t("recentHint"),
+    items,
+    current: 0,
+    preview: () => {},
+    accept: async item => {
+      if (!item) await backend.clearRecent();
+      else if (item.kind === "folder") await switchFolder({ path: item.path, name: folderName(item.path) });
+      else openResult(await backend.readFile(item.path));
+      view.focus();
+    },
+    cancel: () => view.focus(),
+  });
+}
+
+// noteRecent tells Go that a folder or file was opened by the user (not while the last session is built
+// again), for File > Open Recent.
+function noteRecent(kind, path) {
+  if (restoring || !path) return;
+  backend.noteRecent(kind, path).catch(() => {});
 }
 
 const sameFolder = (a, b) => {
@@ -901,6 +949,7 @@ function buildMenus() {
       { id: "new", label: t("mNew"), keys: "Mod+N", run: newTab },
       { id: "open", label: t("mOpen"), keys: "Mod+O", run: open },
       { id: "openFolder", label: t("mOpenFolder"), run: openFolder },
+      { id: "recent", label: t("mRecent"), run: openRecent },
       { id: "quick", label: t("mQuick"), keys: "Mod+P", run: quickOpen },
       "-",
       { id: "save", label: t("mSave"), keys: "Mod+S", run: () => save() },
@@ -1097,9 +1146,13 @@ async function main() {
   if (folder.path) await showFolder(folder);
 
   // Files named on the command line, each in its own tab. The last one is shown.
-  for (const result of await backend.startFiles()) openResult(result);
+  const started = await backend.startFiles();
+  for (const result of started) openResult(result);
   if (tabs.length === 0) newTab();
   restoring = false;
+  // What the command line named counts as opened by the user (the session does not).
+  if (folder.path) noteRecent("folder", folder.path);
+  for (const result of started) if (!result.err) noteRecent("file", result.path);
   remember();
   await backend.ready();
 }

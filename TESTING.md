@@ -20,6 +20,7 @@ after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Ma
 - [ ] Move and resize the window, quit, start again: it is where you left it. With a second monitor unplugged it comes back on screen.
 - [ ] Start from the command line with a file, with two files, with a folder: tabs and tree are as named.
 - [ ] Open Folder with another folder while files are open: they are closed; with unsaved changes one question names them (Cancel keeps everything). The same folder again closes nothing.
+- [ ] File > Open Recent …: the folders and files opened last, newest first; typing searches; Enter opens a file in a tab or changes the folder (with the question about unsaved files); what is open is not listed; Clear List empties it; after deleting a file it is gone from the list; the list is still there after a restart.
 - [ ] Open two files of the same name from two folders: both tabs show the folder (`main.go  src`); close one and the hint is gone.
 
 **Files**

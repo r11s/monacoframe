@@ -31,7 +31,7 @@ Tests, and what to try by hand in the real window: `TESTING.md`.
 
 Build first (see above), then run the script of your system in the same folder. It asks what it needs to
 know (there are no options), installs for the current user only (no administrator rights, no root), and offers to
-update or remove an existing installation. The settings (`session.json`, `settings.json`) are never touched.
+update or remove an existing installation. The settings (`session.json`, `settings.json`, `recent.json`) are never touched.
 Afterwards the source folder can be deleted.
 
 | System | Build | Install | What it does |
@@ -98,6 +98,17 @@ The session is the file `session.json` in the settings folder of the user (Windo
 Linux `~/.config/MonacoFrame`, macOS `~/Library/Application Support/MonacoFrame`). Deleting it starts clean. The place of the window is written a second after every move; tabs and
 folder a second after a change, the cursor after five seconds of calm; nothing is written if nothing changed.
 So a crash loses almost nothing.
+
+## Open Recent
+
+**File > Open Recent …** lists the folders and files opened last, the newest first, in one list to search in (type a few letters of the
+name or the path, Up/Down, Enter opens, Esc closes). A folder replaces the open one (the open files are closed first, see above), a
+file opens in a tab. What is open already is left out, and so is what cannot be found now (a drive that is not there; the entry stays and
+comes back with the drive). The last line, **Clear List**, empties the list. It keeps the last 40 and shows 20.
+
+A folder or file is noted when the user opens it (menu, tree, Quick Open, command line, a link in the preview), not when the last session is
+built again. It is kept by Go in `recent.json` next to `session.json` and read and written anew each time, so several windows do not
+overwrite each other (`recent.go`, tested with `go test`).
 
 ## Hex view
 
