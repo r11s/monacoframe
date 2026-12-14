@@ -1,0 +1,321 @@
+# MonacoFrame Handbuch
+
+- [Was MonacoFrame ist](#was-monacoframe-ist)
+- [Der erste Start](#der-erste-start)
+- [Das Fenster](#das-fenster)
+- [Tasten](#tasten)
+- [Dateien und Ordner](#dateien-und-ordner)
+- [Vorschau von Markdown und HTML](#vorschau-von-markdown-und-html)
+- [Browser und Drucken](#browser-und-drucken)
+- [Bilder und Hex](#bilder-und-hex)
+- [Farbschemas](#farbschemas)
+- [Eigene Farbschemas](#eigene-farbschemas)
+- [Einstellungen](#einstellungen)
+- [Was gespeichert wird](#was-gespeichert-wird)
+- [Grenzen](#grenzen)
+
+## Was MonacoFrame ist
+
+MonacoFrame ist ein einfacher Editor in einem eigenen Fenster. Das Bearbeiten übernimmt Monaco, der Editor von VS Code. Tippen,
+Auswählen, Suchen und Ersetzen funktionieren also so, wie du es kennst. MonacoFrame fügt das Fenster darum herum hinzu:
+Menüleiste, Dateibaum, Tabs, eine Statusleiste, eine Vorschau und Einstellungen. Erweiterungen, ein Terminal und eine Git-Ansicht
+gibt es mit Absicht nicht.
+
+## Der erste Start
+
+Beim ersten Start ist das Fenster leer. Wähle mit **Datei > Ordner öffnen …** einen Ordner: Seine Dateien erscheinen links im
+Dateibaum, und ein Klick öffnet eine Datei in einem Tab. Du kannst MonacoFrame auch mit einem Ordner oder Dateien in der
+Kommandozeile starten:
+
+```
+monacoframe C:\work\project
+monacoframe notes.md todo.txt
+```
+
+Ordner und Dateien aus der Kommandozeile kommen zur letzten Sitzung dazu.
+
+## Das Fenster
+
+### Menüleiste
+
+Datei, Bearbeiten, Ansicht, Gehe zu und Hilfe. Die Menüs sind Teil der Seite und sehen deshalb unter Windows, Linux und macOS gleich
+aus. Klicke darauf, oder drücke Alt und einen Buchstaben (Alt+D, Alt+B und so weiter unter Windows und Linux; der Buchstabe wird
+unterstrichen, solange Alt gedrückt ist). Danach gehst du mit den Pfeiltasten, Enter und Esc weiter.
+**Hilfe > Tastenkürzel** listet alle Kürzel auf. Die Liste wird aus den Menüs gebaut und stimmt deshalb immer.
+**Hilfe > Handbuch** zeigt dieses Handbuch in deinem Browser, in der Sprache des Programms.
+
+### Dateibaum
+
+Ein Klick öffnet eine Datei in einem Tab. Im Baum funktionieren Pfeiltasten, Enter und Leertaste. Die Ordner `.git`,
+`node_modules`, `.svn` und `.hg` werden nicht gezeigt. Der Baum liest die Ordner neu, wenn das Fenster den Fokus bekommt, und mit der
+Schaltfläche zum Neuladen. Die Seitenleiste zeigst oder versteckst du mit **Ansicht > Seitenleiste** (Strg/Cmd+B).
+
+### Tabs
+
+Jede offene Datei ist ein Tab, markiert, wenn sie ungespeicherte Änderungen hat. Strg+Tab und Strg+Umschalt+Tab wechseln zwischen den
+Tabs.
+
+### Statusleiste
+
+Zeile und Spalte, die Kodierung, das Zeilenende und die Sprache der Datei.
+
+### Kontextmenüs
+
+Der Rechtsklick funktioniert wie in VS Code. **Ein Tab:** Schließen, Andere schließen, Rechts schließen, Gespeicherte schließen,
+Alle schließen, Pfad kopieren, Relativen Pfad kopieren, Im Datei-Explorer anzeigen (Finder, Dateimanager), In der Seitenleiste
+anzeigen. **Der Baum:** Neue Datei, Neuer Ordner, Im Datei-Explorer anzeigen, Ausschneiden, Kopieren, Einfügen, Pfad kopieren,
+Relativen Pfad kopieren, Umbenennen (F2) und Löschen. Ein neuer Name wird in der Zeile selbst getippt. Löschen fragt vorher und
+verschiebt den Eintrag in den Papierkorb des Systems; wo das nicht geht, fragt es noch einmal, bevor es endgültig löscht. Offene Tabs
+folgen einem Umbenennen oder Verschieben. Ausschneiden und Kopieren funktionieren im Baum, ein Eintrag nach dem anderen.
+**Der Editor:** die üblichen Aktionen der Zwischenablage, Zeilenumbruch und die Einträge für Vorschau und Browser weiter unten.
+
+## Tasten
+
+Strg unter Windows und Linux, Cmd unter macOS. MonacoFrame hat keine besonderen Tasten über die der Menüs hinaus.
+
+| Taste | Was sie tut |
+| --- | --- |
+| `Strg+N` | Neue Datei |
+| `Strg+O` | Datei öffnen |
+| `Strg+S`, `Strg+Umschalt+S` | Speichern, Speichern unter |
+| `Strg+W` | Tab schließen |
+| `Strg+Tab`, `Strg+Umschalt+Tab` | Nächster, vorheriger Tab (auch `Strg+Bild ab`, `Strg+Bild auf`) |
+| `Strg+P` | Schnell öffnen |
+| `Strg+G` | Gehe zu Zeile |
+| `Strg+B` | Seitenleiste zeigen oder verstecken |
+| `Strg+,` | Einstellungen |
+| `Strg+K`, dann `Strg+T` | Farbdesign |
+| `Strg+Umschalt+V` | Vorschau von Markdown oder HTML |
+| `Strg+F`, `Strg+H` | Suchen, Ersetzen (unter macOS `Alt+Cmd+F` für Ersetzen) |
+| `Alt+Hoch`, `Alt+Runter` | Zeile verschieben |
+| `Umschalt+Alt+Runter` | Zeile duplizieren |
+| `Alt+Klick`, `Strg+Alt+Hoch/Runter` | Mehrere Cursor |
+| `Strg+Plus`, `Strg+-`, `Strg+0` | Schrift größer, kleiner, normal |
+| `F2` | Umbenennen im Dateibaum |
+| `Strg+Q` | Beenden (Linux; Cmd+Q unter macOS) |
+
+Alles andere ist Monaco mit seinen üblichen Tasten: `Strg+Z` Rückgängig, `Strg+D` nächster Treffer, `Strg+/` Kommentar und so weiter.
+
+## Dateien und Ordner
+
+### Schnell öffnen
+
+`Strg+P` öffnet ein kleines Fenster: Tippe ein paar Buchstaben eines Dateinamens oder seines Pfads (`js/set`), und die Dateien des
+offenen Ordners erscheinen, der beste Treffer zuerst. Hoch und Runter wählen, Enter öffnet, Esc schließt. Bei leerem Feld stehen die
+Dateien der offenen Tabs oben. Die Liste wird jedes Mal neu gelesen, neue Dateien werden also gefunden. Durchsucht werden höchstens
+20000 Dateien.
+
+### Zuletzt geöffnet
+
+**Datei > Zuletzt geöffnet …** listet die Ordner und Dateien auf, die du zuletzt geöffnet hast, die neuesten zuerst. Tippe ein paar
+Buchstaben zum Suchen, Enter öffnet. Ein Ordner ersetzt den offenen (die offenen Dateien werden vorher geschlossen, mit einer Frage
+zu ungespeicherten Änderungen); eine Datei öffnet sich in einem Tab. Was schon offen ist, steht nicht in der Liste, und was gerade
+nicht gefunden wird, auch nicht. **Liste leeren** am Ende leert die Liste.
+
+### Ein anderer Ordner
+
+Wenn du einen anderen Ordner öffnest (Datei > Ordner öffnen oder Zuletzt geöffnet), werden die offenen Dateien zuerst geschlossen.
+Haben einige ungespeicherte Änderungen, nennt ein einziger Dialog sie: Alle speichern, Nicht speichern oder Abbrechen. Abbrechen
+lässt alles, wie es war. Zwei offene Dateien mit gleichem Namen zeigen im Tab ihren Ordner neben dem Namen (`main.go  src`).
+
+### Schließen und ungespeicherte Dateien
+
+Beim Schließen des Fensters (und mit Cmd+Q unter macOS) fragt MonacoFrame einmal, in einem Dialog, der die Dateien mit
+ungespeicherten Änderungen nennt: Alle speichern, Nicht speichern oder Abbrechen.
+
+### Dateien, die ein anderes Programm geändert hat
+
+Jede Datei hat einen Fingerabdruck von dem Moment an, in dem sie gelesen oder gespeichert wurde. Vor dem Speichern vergleicht
+MonacoFrame ihn mit der Datei auf der Platte. Hat ein anderes Programm die Datei inzwischen geändert, fragt ein Dialog:
+Überschreiben, Speichern unter oder Abbrechen. Geprüft wird nur beim Speichern; offene Tabs werden nicht von selbst neu geladen.
+
+### Die Sitzung
+
+Beim nächsten Start zeigt MonacoFrame das Fenster dort, wo es war (wenn dieser Platz noch auf einem Bildschirm liegt), den Ordner
+des Baums, die Seitenleiste und die Tabs mit ihren Dateien und Cursorn. Dateien, die es nicht mehr gibt, bleiben weg. Nicht
+gespeicherte Texte werden nicht gemerkt: Beim Schließen wird danach gefragt.
+
+## Vorschau von Markdown und HTML
+
+Bei einer Datei mit der Endung `.md`, `.markdown`, `.html`, `.htm` und einigen weiteren öffnet **Ansicht > Vorschau**
+(`Strg+Umschalt+V`) eine Vorschau rechts vom Editor. Sie folgt dem, was du tippst, und den Farben des Themas. Den Balken zwischen
+Editor und Vorschau kannst du ziehen. Die Vorschau steht auch in den Kontextmenüs des Editors, des Tabs und der Vorschau selbst.
+
+- **Scrollen** geht in beide Richtungen: Die Vorschau folgt dem Editor, und der Editor folgt, wenn du die Vorschau scrollst.
+- **Markdown:** Ein Doppelklick auf einen Block führt zurück in den Editor, mit dem Cursor in seiner Zeile. **Esc** in der Vorschau
+  gibt dem Editor den Fokus zurück.
+- **Links:** `#name` scrollt zu einer Stelle in der Seite, eine Webadresse öffnet sich im Browser des Systems, ein Link auf eine
+  Datei daneben (zum Beispiel eine `.md`-Datei) öffnet sie in einem neuen Tab.
+- **HTML in Markdown:** Eine kurze Liste sicherer Tags bleibt (`<details>`, Tabellen, ausgerichtete Bilder, Kontrollkästchen von
+  Aufgabenlisten); Skripte, Ereignis-Attribute, Stile und Formulare werden entfernt.
+
+In der Vorschau kann nichts laufen. Sie hat keine Skripte und eine strenge Inhaltsrichtlinie, und was nachladen oder irgendwohin
+führen würde, wird entfernt. Stylesheets, Bilder und Schriften neben der Datei werden aus dem offenen Ordner (oder dem Ordner der
+Datei) gelesen und in die Seite gelegt; Bilder aus dem Web werden nicht geladen, stattdessen steht ihre Beschreibung da.
+
+## Browser und Drucken
+
+Zwei Einträge des Menüs Ansicht (auch in den Kontextmenüs des Editors und des Tabs, und **Im Browser öffnen** in dem einer Datei im
+Baum) zeigen eine Datei in deinem Browser.
+
+### Im Browser öffnen
+
+Zeigt die gespeicherte Datei unter ihrer Adresse auf einem kleinen **Webserver**, wie er bei einem Hoster läuft. Der Ordner im
+Dateibaum ist die Seite (`http://localhost:8080/`; ist der Port belegt, nimmt MonacoFrame den nächsten freien bis 8099, und die
+Meldung oben sagt welchen). Jeder Unterordner ist eine eigene Seite: `shop/` liegt unter `http://shop.localhost:8080/`. Links wie
+`/css/style.css` funktionieren so, wie sie beim Hoster funktionieren werden, Skripte laufen, und `fetch()` geht. Ein Ordner zeigt seine
+`index.html`, aufgelistet wird nichts. Eine Markdown-Datei wird als Seite gezeigt, mit ihren lokalen Bildern; `?raw` am Ende der
+Adresse liefert den Text. Der Browser zeigt die Datei auf der Platte: Ungespeicherte Änderungen sind nicht darin, und eine Änderung
+zeigt sich nach dem Neuladen.
+
+Der Server hört nur auf `127.0.0.1`, antwortet nur auf die Namen `localhost`, `127.0.0.1` und `*.localhost`, liest Dateien und
+schreibt nichts. Dateien und Ordner, deren Name mit einem Punkt beginnt (`.git`, `.env`), werden nie ausgeliefert, und kein Link führt
+aus dem Ordner hinaus. Er startet bei der ersten Benutzung und endet mit MonacoFrame.
+
+### Als HTML anzeigen (zum Drucken)
+
+Macht eine Seite **zum Drucken** und zeigt sie im Browser, wo du sie druckst oder als PDF speicherst. Bei einer Markdown- oder
+HTML-Datei ist es die Seite, wie die Vorschau sie zeigt. Bei jeder anderen Datei ist es der Text mit den Farben des Editors und mit
+Zeilennummern; lange Zeilen werden umbrochen. Auf Papier ist es schwarz auf weiß; bei einem dunklen Farbschema entfallen auch die
+Syntaxfarben, ein helles Schema behält sie. Die Seite ist eine Kopie: Zeige sie nach einer Änderung noch einmal an.
+
+## Bilder und Hex
+
+Eine Datei mit der Endung .png, .jpg, .jpeg, .gif, .bmp, .ico, .webp oder .avif öffnet sich in einem Tab als Bild, ganz im Fenster
+und nie größer, als sie ist. Ein Klick zeigt die wirkliche Größe, ein zweiter geht zurück. Ein Schachbrett zeigt die durchsichtigen
+Stellen, und die Statusleiste nennt den Typ und die Größe. Ein Bild kann nicht bearbeitet werden. SVG ist Text und öffnet sich im
+Editor.
+
+Eine Datei, die kein Text ist (Programme, Archive, Dokumente), öffnet sich als **Hex und ASCII**, nur lesbar:
+
+```
+00000000  25 50 44 46 2d 31 2e 37  0a 25 e2 e3 cf d3 0a 31  |%PDF-1.7.%.....1|
+```
+
+Schaltflächen bewegen sich durch die Datei, die abschnittsweise gelesen wird; eine Datei jeder Größe öffnet sich deshalb sofort.
+Steuerzeichen sind rot, und die Bytes ab 80 (Umlaute, Byte-Order-Mark, geschütztes Leerzeichen) sind orange, damit versteckte Zeichen
+auffallen. **Ansicht > Hex-Ansicht** zeigt jede Datei so, auch Text oder Bild, und nimmt es wieder zurück.
+
+## Farbschemas
+
+`Strg+K`, dann `Strg+T` (Datei > Farbdesign …) öffnet eine Liste aller Farbschemas, hell und dunkel, die des gerade gezeigten
+Aussehens zuerst. Hoch und Runter zeigen das Thema sofort im ganzen Fenster, Enter behält es, Esc bringt das alte zurück. Tippen
+sucht.
+
+Die 34 Farbschemas sind die von [Vim](https://www.vim.org) (`desert`, `evening`, `habamax`, `retrobox` und so weiter, mit den Namen,
+die Vim ihnen gibt), dazu **MonacoFrame** als Standard. Sie färben den Editor, die Tabs, die Seitenleiste und die Dialoge. Weil die
+Farben aus Vim kommen, das sich nicht um dieses Fenster kümmert, berechnet MonacoFrame die Farben einer gewählten Zeile, von
+Meldungen und von abgeblendetem Text so, dass sie immer gut lesbar sind (Kontrast von mindestens 4,5:1). Die Farben des Codes bleiben,
+wie Vim sie hat.
+
+**Syntaxfarben wie Vim** (eine Einstellung unter Editor): Ist ein Farbschema von Vim gewählt, wird der Code mit den Syntaxregeln von
+Vim selbst gefärbt und sieht aus wie in gVim. Vim muss dafür nicht installiert sein. Das geht für 87 Sprachen und Formate; jede andere
+Datei behält die Farben von Monaco.
+
+### Eigene Farbschemas
+
+**Datei > Eigenes Farbschema aus dem aktuellen …** kopiert das gezeigte Schema (eines der 34 oder MonacoFrame) in eine neue Datei. Es
+fragt zuerst nach einem Namen; der Name steht in den Listen und ist der Name der Datei (`Mein Desert` wird zu `Mein-Desert.json`).
+Danach wird das Schema gewählt, und die Datei öffnet sich in einem Tab. Ändere eine Farbe und speichere: Editor und Fenster ändern
+sich sofort. Hat die Datei einen Fehler, bleiben die letzten guten Farben, und die Meldungsleiste nennt die Datei und die Stelle.
+Deine Schemas stehen in der Liste von Farbdesign … und in den Einstellungen, markiert mit „eigenes (vim)“ oder „eigenes (monaco)“.
+
+Die Dateien liegen in deinem Home-Ordner, wie die von VS Code: `~/.monacoframe/themes/vim` und `~/.monacoframe/themes/monaco` (unter
+Windows `C:\Users\<Name>\.monacoframe\themes`). Die Ordner werden mit der ersten Datei angelegt. Eine neue Datei ersetzt nie eine
+andere (ein Name, der schon vergeben ist, wird abgelehnt). MonacoFrame liest nur normale `.json`-Dateien, höchstens 50 jeder Art und
+je 64 KB.
+
+**vim/ – die Farben eines Farbschemas von Vim.**
+
+```
+{
+  "name": "desert eigenes",
+  "type": "dark",
+  "base": "desert",
+  "colors": { "background": "#333333", "foreground": "#ffffff" },
+  "syntax": { "Comment": "87ceeb", "Statement": "f0e68c b", "Constant": "ffa0a0" }
+}
+```
+
+`base` ist eines der 34 Schemas: Was die Datei weglässt, kommt von dort. So ist
+`{ "base": "desert", "syntax": { "Comment": "ff0000 i" } }` schon ein ganzes Schema. Ohne `base` braucht die Datei `type`
+(`light` oder `dark`). Die weiteren Schlüssel von `colors` sind `selection`, `lineHighlight`, `lineNumber` und `cursor`; `window`
+setzt `bar`, `line`, `accent`, `errorBg` und `errorFg` (die Tabs, die Linien und die Hervorhebung des Fensters). Eine Farbe in
+`syntax` ist `rrggbb` und danach `b` (fett), `i` (kursiv) oder `u` (unterstrichen). Sie wirkt mit „Syntaxfarben wie Vim“ und auch bei
+den Sprachen, die nur Monaco kennt.
+
+| Gruppe | Färbt |
+| --- | --- |
+| `Normal` | Text, den nichts anderes färbt |
+| `Comment` | Kommentare |
+| `Constant` | Zeichenketten, Zahlen, Konstanten |
+| `Special` | Escape-Folgen in Zeichenketten, reguläre Ausdrücke |
+| `Statement` | Schlüsselwörter, Tags, Schlüssel in JSON und YAML |
+| `PreProc` | Direktiven, Annotationen, Meta |
+| `Type` | Typen, Attributnamen |
+| `Identifier` | Variablen, vordefinierte Namen |
+| `Underlined` | Links |
+| `Error` | ungültiger Text |
+
+**monaco/ – was `defineTheme` von Monaco nimmt.** Eine Kopie von MonacoFrame selbst ist so eine Datei:
+
+```
+{
+  "name": "MonacoFrame eigenes",
+  "base": "vs-dark",
+  "inherit": true,
+  "rules": [{ "token": "comment", "foreground": "6a9955" }],
+  "colors": { "editor.background": "#1e1e1e", "editor.foreground": "#d4d4d4" }
+}
+```
+
+`base` ist `vs`, `vs-dark`, `hc-black` oder `hc-light` und entscheidet, ob das Schema hell oder dunkel ist. `rules` färben die Tokens
+von Monaco (`token`, `foreground` als `rrggbb`, `background`, `fontStyle`), `colors` sind die Farben des Editors
+(`editor.selectionBackground`, `editorLineNumber.foreground` und so weiter, die Namen von VS Code und Monaco). `window` funktioniert
+wie oben. Ein solches Schema färbt mit den eigenen Regeln von Monaco, nicht mit denen von Vim.
+
+## Einstellungen
+
+**Datei > Einstellungen …** (`Strg+,`) öffnet die Einstellungsseite, wie in VS Code. Sie hat einen eigenen Tab (schließe ihn mit Esc,
+`Strg+W` oder dem × des Tabs). Oben ist ein Suchfeld, links sind die Kategorien, und jede Einstellung hat einen Titel, eine
+Erklärung und ihr Bedienelement. Eine Einstellung, die vom Standard abweicht, hat einen Balken am linken Rand und einen Link
+„Zurücksetzen“; „Alle zurücksetzen“ stellt die Standardwerte wieder her. Änderungen wirken sofort.
+
+| Einstellung | Was sie tut |
+| --- | --- |
+| Erscheinungsbild | Wie das System, hell oder dunkel |
+| Farbschema (hell), Farbschema (dunkel) | Eines für das helle und eines für das dunkle Aussehen, auch deine eigenen |
+| Sprache | Automatisch, Deutsch oder English (die eingebauten Menüs und das Suchfeld von Monaco bleiben englisch) |
+| Schriftgröße | 8 bis 40 Pixel (auch Strg+Plus, Strg+-, Strg+0) |
+| Schriftart | Eine Liste bekannter Schriften, die Schrift des Systems oder ein eigener Name. Sie gilt im Editor, in der Hex-Ansicht und auf der Druckseite. Eine Schrift, die nicht installiert ist, ergibt die Standardschrift. |
+| Tab-Breite, Leerzeichen, Einrückung erkennen | Wie ein Tab gezeigt wird und was die Tab-Taste einfügt |
+| Zeilenumbruch | Auch im Menü Ansicht und im Kontextmenü des Editors |
+| Minimap | Die kleine Übersicht am rechten Rand |
+| Scrollbalken | Kann versteckt werden; Scrollen mit Rad, Touchpad und Tasten geht weiter |
+| Leerzeichen anzeigen | Nie, in der Auswahl oder immer |
+| Syntaxfarben wie Vim | An oder aus |
+
+## Was gespeichert wird
+
+Drei Dateien im Einstellungsordner deines Benutzers: `settings.json`, `session.json` und `recent.json` (die Liste von Datei > Zuletzt
+geöffnet). Deine eigenen Farbschemas liegen nicht dort, sondern in `.monacoframe/themes` in deinem Home-Ordner (siehe
+[Eigene Farbschemas](#eigene-farbschemas)).
+
+| System | Ordner |
+| --- | --- |
+| Windows | `%AppData%\MonacoFrame` |
+| Linux | `~/.config/MonacoFrame` |
+| macOS | `~/Library/Application Support/MonacoFrame` |
+
+Ein falscher oder fehlender Wert in `settings.json` wird durch den Standard ersetzt. Löschst du `session.json`, beginnt MonacoFrame
+sauber. Die Sitzung wird eine Sekunde nach einer Änderung geschrieben; ein Absturz verliert so fast nichts.
+
+## Grenzen
+
+- Textdateien in UTF-8, bis 20 MB. Eine Datei mit gemischten Zeilenenden bekommt beim Speichern nur eine Art.
+- Bilder bis 32 MB. Bilder und Hex werden gezeigt, nicht bearbeitet.
+- Keine Erweiterungen, kein Terminal, keine Git-Ansicht, keine Suche in allen Dateien. Nimm dafür dein Terminal (`git`, `grep`);
+  starte MonacoFrame noch einmal für einen anderen Ordner.
+- MonacoFrame steht unter der MIT-Lizenz. Die Farbschemas und die Vim-Färbung stammen von Vim und stehen unter der Vim-Lizenz. Alle
+  Bestandteile sind in
+  [THIRD-PARTY-NOTICES.md](https://github.com/r11s/monacoframe/blob/main/THIRD-PARTY-NOTICES.md) aufgeführt.

@@ -371,6 +371,36 @@ const sch = await import(pathToFileURL(path.join(js, "schemes.js")));
   eq(sch.find("own:vim/zeta"), undefined);
 }
 
+// ---------- Manual (frontend/manual/manual.<language>.md, Help > Manual) ----------
+
+{
+  const { slug, render } = await import(pathToFileURL(path.join(js, "markdown.js")));
+  const outline = {};
+  for (const lang of ["en", "de"]) {
+    const text = readFileSync(path.join(root, "frontend", "manual", `manual.${lang}.md`), "utf8");
+    const lines = text.split("\n");
+    const seen = new Map();
+    const ids = [];
+    const levels = [];
+    let fenced = false;
+    for (const line of lines) {
+      if (line.startsWith("```")) fenced = !fenced;
+      const h = !fenced && /^(#{1,6}) (.*)$/.exec(line);
+      if (h) { ids.push(slug(h[2], seen)); levels.push(h[1].length); }
+    }
+    ok(!fenced, `${lang}: every code block is closed`);
+    eq(levels.filter(l => l === 1).length, 1, `${lang}: one title`);
+    const links = [...text.matchAll(/\]\(#([^)]+)\)/g)].map(m => m[1]);
+    ok(links.length >= 13, `${lang}: has a contents list`);
+    for (const link of links) ok(ids.includes(link), `${lang}: link #${link} has no heading`);
+    ok(!/<[a-z][^>]*>/i.test(text.replace(/`[^`]*`/g, "").replace(/```[\s\S]*?```/g, "")), `${lang}: no HTML in the text`);
+    const html = render(text);
+    ok(html.includes('<h2 id="' + ids[1] + '"'), `${lang}: headings get ids`);
+    outline[lang] = { levels, tables: (text.match(/^\| --- /gm) || []).length, fences: (text.match(/^```/gm) || []).length, links: links.length };
+  }
+  eq(outline.de, outline.en, "the German manual has the structure of the English one (headings, tables, code blocks, links)");
+}
+
 // ---------- Pictures ----------
 
 const picture = await import(pathToFileURL(path.join(js, "picture.js")));

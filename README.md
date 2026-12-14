@@ -178,6 +178,15 @@ parts. The status bar names the type, the size in pixels and the size of the fil
 saved. SVG is text and opens in the editor. Go reads the bytes (`image.go`, at most 32 MB), `frontend/js/imageview.js`
 shows them; what the web view of the system cannot decode (a damaged file) gives a message and no tab.
 
+## Manual
+
+**Help > Manual** shows the manual in your browser, in the language of the program (German or English): the page is made like the preview
+of a Markdown file (so it has the colors of the chosen color scheme and can be printed) and shown by the local web server, as
+**View > Show as HTML** does. The texts are `frontend/manual/manual.en.md` and `manual.de.md`; they are part of the program (`go:embed`),
+so the manual works without a network. `tools/test-logic.mjs` checks that every link in the contents list has its heading and that
+the German manual has the structure of the English one (headings, tables, code blocks). The page `docs/manual.html` of the website is the
+English text again: change the Markdown first, then the page.
+
 ## Color theme
 
 Ctrl/Cmd+K, then Ctrl/Cmd+T (File > Color Theme …) opens one list of all color schemes, light and dark, the ones of

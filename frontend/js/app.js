@@ -28,7 +28,7 @@ import * as help from "./help.js";
 import * as popup from "./contextmenu.js";
 import { copyText } from "./clipboard.js";
 import { hints } from "./tablabels.js";
-import { t, setLanguage } from "./i18n.js";
+import { t, setLanguage, language } from "./i18n.js";
 
 const $ = id => document.getElementById(id);
 const isWindows = /Windows/i.test(navigator.userAgent);
@@ -195,17 +195,21 @@ const previewKindOfTab = () => (active && kindOf(active) === "editor" ? previewK
 const previewing = () => !!active && active.preview === true && previewKindOfTab() !== "";
 
 // What preview.js needs to make the page of the tab that is shown.
-function previewRequest() {
+function previewColors() {
   const css = getComputedStyle(document.documentElement);
   const read = name => css.getPropertyValue(name).trim();
   const colors = { bg: read("--bg"), fg: read("--fg"), bar: read("--bar"), line: read("--line") };
   colors.link = textOn(colors.bg, [read("--accent"), colors.fg]);
+  return colors;
+}
+
+function previewRequest() {
   return {
     kind: previewKindOfTab(),
     text: view.text(active.buffer),
     path: active.path,
     folder: folderPath || "",
-    colors,
+    colors: previewColors(),
     fontSize: settings.get().fontSize,
     line: view.topLine(),
     lineCount: view.lineCount(active.buffer),
@@ -281,6 +285,26 @@ async function showAsHtml(tab = active) {
     page = codePage({ title: name, lines, colors, dark: wantsDark(s), fontSize: s.fontSize, fontFamily: fontStack(s.fontFamily), tabSize: s.tabSize });
   }
   const result = await backend.showPage(tab.path || "untitled:" + name, name, page);
+  if (result.err) showError(result.err, result.detail, result.name);
+  else if (result.started && result.root) showInfo(t("webStarted", result.root));
+}
+
+// Help > Manual: the manual (frontend/manual/manual.<language>.md, in the language of the program) as a
+// page in the browser, in the colors of the program. The page is made like the preview of a Markdown file.
+async function showManual() {
+  clearError();
+  let text = "";
+  try {
+    const response = await fetch(`manual/manual.${language}.md`);
+    if (!response.ok) throw new Error(String(response.status));
+    text = await response.text();
+  } catch {
+    showError("noManual");
+    return;
+  }
+  const request = { kind: "markdown", text, path: "", folder: "", colors: previewColors(), fontSize: settings.get().fontSize, line: 1, lineCount: 1 };
+  const { page } = await preview.makePage(request, { print: true, remote: false, title: t("manualTitle") });
+  const result = await backend.showPage("manual:" + language, "manual-" + language, page);
   if (result.err) showError(result.err, result.detail, result.name);
   else if (result.started && result.root) showInfo(t("webStarted", result.root));
 }
@@ -1079,6 +1103,7 @@ function buildMenus() {
       { id: "prevTab", label: t("mPrevTab"), keys: "Ctrl+Shift+Tab", run: () => step(-1) },
     ] },
     { id: "help", label: t("menuHelp"), items: [
+      { id: "manual", label: t("mManual"), run: showManual },
       { id: "keys", label: t("mKeys"), run: () => help.showKeys(buildMenus()) },
       { id: "about", label: t("mAbout"), run: async () => help.showAbout(await backend.version()) },
     ] },
