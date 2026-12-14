@@ -118,7 +118,7 @@ export function applySettings(settings) {
 
 // The colors of Vim's groups as rules for the tokens of vimcolor.js.
 function semanticRules(scheme) {
-  return Object.entries(scheme.editor.semantic).map(([group, value]) => {
+  return Object.entries(scheme.editor.semantic || {}).map(([group, value]) => {
     const [color, flags = ""] = value.split(" ");
     const fontStyle = [flags.includes("b") && "bold", flags.includes("i") && "italic", flags.includes("u") && "underline"].filter(Boolean).join(" ");
     return { token: "vim_" + group, foreground: color, fontStyle };
@@ -127,11 +127,11 @@ function semanticRules(scheme) {
 
 // The colors of the editor: dark or light, or a color scheme (schemes.js; undefined for
 // the standard colors). A scheme is told to Monaco when it is first used.
-const defined = new Set();
+const defined = new Map(); // theme name -> the scheme that was told (a scheme of the user is read again and again)
 let colorScheme = null; // the scheme of Vim that colors now (setColors), null for the standard colors
 // vim: color with the rules of Vim as well (vimcolor.js), for a scheme of Vim.
 export function setColors(dark, scheme, vim = true) {
-  const byVim = !!scheme && vim;
+  const byVim = !!scheme && vim && !!scheme.editor.semantic; // a scheme in Monaco's form has no groups of Vim
   colorScheme = byVim ? scheme : null;
   vimcolor.setScheme(byVim ? scheme : null);
   // Vim does not color brackets by depth, and Monaco's colors would cover the colors of Vim.
@@ -142,12 +142,13 @@ export function setColors(dark, scheme, vim = true) {
     monaco.editor.setTheme(dark ? "vs-dark" : "vs");
     return;
   }
-  const name = "scheme-" + scheme.id;
-  if (!defined.has(name)) {
-    defined.add(name);
+  // Monaco allows letters, digits and "-" in the name of a theme; the id of a scheme of the user has more.
+  const name = "scheme-" + scheme.id.replace(/[^a-z0-9-]/gi, c => "-x" + c.charCodeAt(0).toString(16) + "-");
+  if (defined.get(name) !== scheme) {
+    defined.set(name, scheme);
     monaco.editor.defineTheme(name, {
-      base: scheme.type === "dark" ? "vs-dark" : "vs",
-      inherit: false,
+      base: scheme.editor.base || (scheme.type === "dark" ? "vs-dark" : "vs"),
+      inherit: scheme.editor.inherit ?? false,
       rules: [...scheme.editor.rules, ...semanticRules(scheme)],
       colors: scheme.editor.colors,
     });

@@ -11,6 +11,8 @@ import * as tree from "./tree.js";
 import { ask } from "./dialog.js";
 import * as settings from "./settings.js";
 import * as colors from "./schemes.js";
+import * as ownschemes from "./ownschemes.js";
+import { copyOf, freeName, stem as schemeStem } from "./schemeimport.js";
 import * as quick from "./quickopen.js";
 import * as picker from "./picker.js";
 import * as imageview from "./imageview.js";
@@ -550,6 +552,7 @@ async function save(tab = active) {
   view.markSaved(tab.buffer);
   refresh();
   if (tab === active && tab.hexMode) layout(); // the bytes are the new ones
+  schemeFileSaved(tab.path);
   return true;
 }
 
@@ -678,6 +681,7 @@ async function switchFolder(result) {
   if (folderPath && !sameFolder(result.path, folderPath) && !(await closeAllTabs())) return;
   $("side").hidden = false;
   $("splitter").hidden = false;
+  schemeFileSaved(result.path);
   await showFolder(result);
 }
 
@@ -747,9 +751,69 @@ async function quickOpen() {
   });
 }
 
+// --- Color schemes of the user (~/.monacoframe/themes) ---
+
+// The first problem of the files, with the place (vim/name.json) and how many more there are.
+function showSchemeProblems(problems) {
+  const first = problems[0];
+  const more = problems.length > 1 ? ` (+${problems.length - 1})` : "";
+  showError("badTheme", `${first.kind}/${first.file}: ${first.message}${more}`);
+}
+
+// reloadSchemes reads the files again and uses them: what a changed file looks like, a scheme that
+// is gone is replaced by the standard colors. The page of the settings lists the new names.
+async function reloadSchemes() {
+  const { problems } = await ownschemes.reload();
+  const s = settings.get();
+  const gone = {};
+  if (s.schemeLight !== colors.standard && !colors.find(s.schemeLight)) gone.schemeLight = colors.standard;
+  if (s.schemeDark !== colors.standard && !colors.find(s.schemeDark)) gone.schemeDark = colors.standard;
+  if (Object.keys(gone).length) settings.update(gone);
+  else applyAppearance(s);
+  settings.retranslate();
+  if (problems.length) showSchemeProblems(problems);
+}
+
+// A file of the color schemes of the user was saved: the scheme is read again and shows at once.
+const schemeFileSaved = path => {
+  if (ownschemes.isThemeFile(path, isWindows)) reloadSchemes();
+};
+
+// File > New Color Scheme from the Current One: copies the scheme that is shown as a file into
+// ~/.monacoframe/themes/vim (a scheme of Vim) or /monaco (the standard colors; a scheme of the user
+// stays what it is), uses it and opens the file to edit it.
+async function newColorScheme() {
+  await ownschemes.reload();
+  const s = settings.get();
+  const dark = wantsDark(s);
+  const scheme = colors.find(dark ? s.schemeDark : s.schemeLight) || null; // null: the standard colors
+  const suffix = t("customSuffix");
+  const kind = scheme ? (scheme.own ? scheme.own.kind : "vim") : "monaco";
+  const { file, number } = freeName(scheme ? (scheme.own ? schemeStem(scheme.own.file) : scheme.id) : "monacoframe",
+    scheme?.own ? "" : suffix, ownschemes.names(kind));
+  const baseName = scheme ? (scheme.own ? scheme.name : `${scheme.name} ${suffix}`) : `MonacoFrame ${suffix}`;
+  const name = number > 1 ? `${baseName} ${number}` : baseName;
+  // The standard colors are the ones of style.css: asked from the page.
+  const computed = getComputedStyle(document.documentElement);
+  const read = variable => computed.getPropertyValue(variable).trim();
+  const ui = { bg: read("--bg"), fg: read("--fg"), bar: read("--bar"), line: read("--line"), accent: read("--accent"),
+    errorBg: read("--error-bg"), errorFg: read("--error-fg") };
+  const copy = copyOf(scheme, dark, ui, name);
+  const created = await backend.createTheme(copy.kind, file, copy.text);
+  if (created.err) {
+    showError(created.err, created.detail, file);
+    return;
+  }
+  await reloadSchemes();
+  const id = `own:${copy.kind}/${schemeStem(file)}`;
+  if (colors.find(id)) settings.update({ [dark ? "schemeDark" : "schemeLight"]: id });
+  openResult(await backend.readFile(created.path));
+}
+
 // pickTheme (Ctrl+K Ctrl+T): the color themes in one list. Moving through it shows each theme at once;
 // Enter keeps the one that is shown, Esc brings back the old one. What a choice sets: themepick.js.
-function pickTheme() {
+async function pickTheme() {
+  await reloadSchemes(); // files that were made or changed outside
   const s = settings.get();
   const list = themepick.items(wantsDark(s) ? "dark" : "light");
   const now = themepick.current(s, wantsDark(s));
@@ -757,7 +821,7 @@ function pickTheme() {
   picker.open({
     placeholder: t("themePlaceholder"),
     hint: t("themeHint"),
-    items: list.map(theme => ({ name: theme.name, detail: t(theme.type === "dark" ? "opt_theme_dark" : "opt_theme_light"), value: theme })),
+    items: list.map(theme => ({ name: theme.name, detail: t(theme.type === "dark" ? "opt_theme_dark" : "opt_theme_light") + (theme.kind ? " \u00b7 " + t("themeOwn", theme.kind) : ""), value: theme })),
     current: list.findIndex(theme => theme.type === now.type && theme.id === now.id),
     preview: theme => applyAppearance(look(theme)),
     accept: theme => settings.update(themepick.patch(theme, settings.get(), darkQuery.matches)),
@@ -959,6 +1023,7 @@ function buildMenus() {
       { id: "closeTab", label: t("mCloseTab"), keys: "Mod+W", run: () => closeTab(active) },
       { id: "settings", label: t("mSettings"), keys: "Mod+,", run: settings.open },
       { id: "theme", label: t("mTheme"), keys: "Mod+K Mod+T", run: pickTheme },
+      { id: "newScheme", label: t("mNewScheme"), run: newColorScheme },
       "-",
       { id: "quit", label: t("mQuit"), keys: quitKeys, run: quitProgram },
     ] },
@@ -1083,6 +1148,7 @@ function settingsShown(shown) {
 
 // --- Start ---
 async function main() {
+  const schemeProblems = (await ownschemes.reload()).problems; // before the settings: they may name one of them
   settings.load(await backend.loadSettings());
   setLanguage(settings.get().language);
   applyTexts();
@@ -1154,6 +1220,7 @@ async function main() {
   if (folder.path) noteRecent("folder", folder.path);
   for (const result of started) if (!result.err) noteRecent("file", result.path);
   remember();
+  if (schemeProblems.length) showSchemeProblems(schemeProblems); // after the tabs: showing a tab clears the message
   await backend.ready();
 }
 

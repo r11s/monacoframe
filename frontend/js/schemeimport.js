@@ -1,0 +1,295 @@
+// schemeimport.js: the color schemes of the user. Files in ~/.monacoframe/themes/vim and
+// ~/.monacoframe/themes/monaco become schemes in the form of schemes.js, and a scheme (also the
+// standard one) becomes the text of such a file, to start an own scheme from it.
+// Pure functions, no page, so they can be tested with node (tools/test-logic.mjs).
+//
+// Two kinds of files, both JSON:
+//
+//   vim/   the colors of a color scheme of Vim: its groups (Comment, Constant, Statement ...)
+//     { "name": "My Desert", "type": "dark", "base": "desert",
+//       "colors": { "background": "#333333", "foreground": "#ffffff", "selection": ..., "lineHighlight": ...,
+//                   "lineNumber": ..., "cursor": ... },
+//       "window": { "bar": ..., "line": ..., "accent": ..., "errorBg": ..., "errorFg": ... },
+//       "syntax": { "Comment": "87ceeb i", "Statement": "f0e68c b" } }
+//     base: a color scheme of MonacoFrame; what the file leaves out is taken from it. Without base,
+//     type is needed. syntax: "rrggbb" and then b (bold), i (italic), u (underline). Works with
+//     "Syntax colors like Vim".
+//
+//   monaco/   what monaco.editor.defineTheme takes
+//     { "base": "vs-dark", "inherit": true, "rules": [{ "token": "comment", "foreground": "6a9955" }],
+//       "colors": { "editor.background": "#1e1e1e" }, "window": { ... as above } }
+//     "name" is possible here as well.
+//
+// The answer is { scheme } or { error: "what is wrong" }.
+
+import { opaque, rulesOf, bracketColors, windowColors } from "./schemebuild.js";
+import { schemes as builtin } from "./schemes.js";
+
+export const kinds = ["vim", "monaco"];
+export const MAX_FILES = 50;      // for each kind
+export const MAX_BYTES = 64 * 1024; // of a file
+
+export const idOf = (kind, file) => `own:${kind}/${stem(file)}`;
+export const stem = file => file.replace(/\.json$/i, "");
+
+const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const SIX = /^#?([0-9a-f]{6})([0-9a-f]{2})?$/i;
+const MONACO_COLOR = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+// "#rrggbb" (alpha kept: "#rrggbbaa") of a text, or null.
+function color(value) {
+  if (typeof value !== "string") return null;
+  const found = SIX.exec(value.trim());
+  return found ? "#" + found[1].toLowerCase() + (found[2] || "").toLowerCase() : null;
+}
+
+// "#rrggbb" of any color that Monaco knows, or null.
+function solid(value) {
+  if (typeof value !== "string" || !MONACO_COLOR.test(value)) return null;
+  let h = value.slice(1).toLowerCase();
+  if (h.length <= 4) h = [...h].map(c => c + c).join("");
+  return "#" + h.slice(0, 6);
+}
+
+function parse(text) {
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    return { error: "no valid JSON (" + String(error.message).slice(0, 80) + ")" };
+  }
+  return isObject(value) ? { value } : { error: "a JSON object { ... } is needed" };
+}
+
+const displayName = (data, file) => {
+  const name = typeof data.name === "string" ? data.name.trim() : "";
+  return name && name.length <= 60 ? name : stem(file);
+};
+
+// The colors of the window: what "window" says, over what is derived.
+function windowOf(data, derived) {
+  if (data.window === undefined) return { ui: derived };
+  if (!isObject(data.window)) return { error: "window: an object is needed" };
+  const ui = { ...derived };
+  const names = { bar: "bar", line: "line", accent: "accent", errorBg: "errorBg", errorFg: "errorFg" };
+  for (const [key, value] of Object.entries(data.window)) {
+    if (!(key in names)) return { error: `window.${key}: unknown (${Object.keys(names).join(", ")})` };
+    const c = color(value);
+    if (!c) return { error: `window.${key}: no color like #rrggbb` };
+    ui[key] = opaque(c);
+  }
+  return { ui };
+}
+
+const DEFAULT = {
+  light: { bg: "#ffffff", fg: "#1f1f1f", error: "#e51400" },
+  dark: { bg: "#1e1e1e", fg: "#d4d4d4", error: "#f14c4c" },
+};
+
+// The keys of "colors" of a file for Vim and what they are in Monaco.
+const vimColors = {
+  background: "editor.background",
+  foreground: "editor.foreground",
+  selection: "editor.selectionBackground",
+  lineHighlight: "editor.lineHighlightBackground",
+  lineNumber: "editorLineNumber.foreground",
+  cursor: "editorCursor.foreground",
+};
+const SYNTAX = /^#?([0-9a-f]{6})(?: ([biu]{1,3}))?$/i;
+
+export function parseVim(text, file) {
+  const read = parse(text);
+  if (read.error) return read;
+  const data = read.value;
+  let base = null;
+  if (data.base !== undefined) {
+    base = builtin.find(scheme => scheme.id === data.base);
+    if (!base) return { error: `base: no color scheme "${String(data.base).slice(0, 40)}"` };
+  }
+  const type = data.type === undefined ? base?.type : data.type;
+  if (type !== "light" && type !== "dark") return { error: 'type: "light" or "dark" is needed (or a base)' };
+
+  const given = {};
+  if (data.colors !== undefined) {
+    if (!isObject(data.colors)) return { error: "colors: an object is needed" };
+    for (const [key, value] of Object.entries(data.colors)) {
+      if (!(key in vimColors)) return { error: `colors.${key}: unknown (${Object.keys(vimColors).join(", ")})` };
+      const c = color(value);
+      if (!c) return { error: `colors.${key}: no color like #rrggbb` };
+      given[key] = c;
+    }
+  }
+  const syntax = {};
+  if (data.syntax !== undefined) {
+    if (!isObject(data.syntax)) return { error: "syntax: an object is needed" };
+    for (const [group, value] of Object.entries(data.syntax)) {
+      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(group)) return { error: `syntax.${group}: not the name of a group` };
+      const found = typeof value === "string" ? SYNTAX.exec(value.trim()) : null;
+      if (!found) return { error: `syntax.${group}: "rrggbb" and then b, i or u is needed` };
+      const flags = ["b", "i", "u"].filter(f => (found[2] || "").toLowerCase().includes(f)).join("");
+      syntax[group] = found[1].toLowerCase() + (flags ? " " + flags : "");
+    }
+  }
+
+  const fallback = DEFAULT[type];
+  const bg = opaque(given.background || base?.ui.bg || fallback.bg);
+  const fg = opaque(given.foreground || base?.ui.fg || fallback.fg);
+  const editorColors = { ...(base?.editor.colors || {}) };
+  for (const [key, value] of Object.entries(given)) editorColors[vimColors[key]] = value;
+  editorColors["editor.background"] = bg;
+  editorColors["editor.foreground"] = fg;
+  const errorFg = editorColors["editorBracketHighlight.unexpectedBracket.foreground"] || fallback.error;
+  bracketColors(editorColors, fg, errorFg);
+
+  const semantic = { ...(base?.editor.semantic || {}), ...syntax };
+  if (given.foreground && !syntax.Normal) semantic.Normal = fg.slice(1);
+  semantic.Normal ??= fg.slice(1);
+  const rules = rulesOf(semantic, errorFg);
+
+  const same = base && bg === base.ui.bg && fg === base.ui.fg;
+  const derived = same ? { ...base.ui } : windowColors({ ...editorColors, errorForeground: errorFg }, bg, fg);
+  const win = windowOf(data, derived);
+  if (win.error) return win;
+
+  return { scheme: {
+    id: idOf("vim", file),
+    name: displayName(data, file),
+    type,
+    ui: win.ui,
+    editor: { colors: editorColors, rules, semantic, inherit: !base, base: type === "dark" ? "vs-dark" : "vs" },
+    vimScheme: base ? base.name : "default", // the scheme whose links Vim's rules use
+    own: { kind: "vim", file, text },
+  } };
+}
+
+const MONACO_BASES = { vs: "light", "vs-dark": "dark", "hc-black": "dark", "hc-light": "light" };
+const MONACO_DEFAULT = {
+  vs: { bg: "#ffffff", fg: "#000000" },
+  "vs-dark": { bg: "#1e1e1e", fg: "#d4d4d4" },
+  "hc-black": { bg: "#000000", fg: "#ffffff" },
+  "hc-light": { bg: "#ffffff", fg: "#292929" },
+};
+const FONT_STYLES = new Set(["bold", "italic", "underline", "strikethrough"]);
+const MAX_ENTRIES = 500;
+
+export function parseMonaco(text, file) {
+  const read = parse(text);
+  if (read.error) return read;
+  const data = read.value;
+  const base = data.base === undefined ? "vs-dark" : data.base;
+  if (!(base in MONACO_BASES)) return { error: `base: "vs", "vs-dark", "hc-black" or "hc-light" is needed` };
+  if (data.inherit !== undefined && typeof data.inherit !== "boolean") return { error: "inherit: true or false is needed" };
+
+  const rules = [];
+  if (data.rules !== undefined) {
+    if (!Array.isArray(data.rules)) return { error: "rules: a list is needed" };
+    if (data.rules.length > MAX_ENTRIES) return { error: `rules: more than ${MAX_ENTRIES}` };
+    for (const [i, rule] of data.rules.entries()) {
+      const where = `rules[${i}]`;
+      if (!isObject(rule) || typeof rule.token !== "string") return { error: `${where}: "token" is needed` };
+      const out = { token: rule.token };
+      for (const key of ["foreground", "background"]) {
+        if (rule[key] === undefined) continue;
+        const c = typeof rule[key] === "string" ? /^#?([0-9a-f]{6})$/i.exec(rule[key].trim()) : null;
+        if (!c) return { error: `${where}.${key}: no color like rrggbb` };
+        out[key] = c[1].toLowerCase();
+      }
+      if (rule.fontStyle !== undefined) {
+        const words = typeof rule.fontStyle === "string" ? rule.fontStyle.split(/\s+/).filter(Boolean) : null;
+        if (!words || words.some(word => !FONT_STYLES.has(word))) return { error: `${where}.fontStyle: bold, italic, underline or strikethrough` };
+        out.fontStyle = words.join(" ");
+      }
+      rules.push(out);
+    }
+  }
+  const colors = {};
+  if (data.colors !== undefined) {
+    if (!isObject(data.colors)) return { error: "colors: an object is needed" };
+    const entries = Object.entries(data.colors);
+    if (entries.length > MAX_ENTRIES) return { error: `colors: more than ${MAX_ENTRIES}` };
+    for (const [key, value] of entries) {
+      if (!/^[A-Za-z][A-Za-z0-9.]*$/.test(key)) return { error: `colors.${key}: not the name of a color` };
+      if (typeof value !== "string" || !MONACO_COLOR.test(value)) return { error: `colors.${key}: no color like #rrggbb` };
+      colors[key] = value.toLowerCase();
+    }
+  }
+  const bg = solid(colors["editor.background"]) || MONACO_DEFAULT[base].bg;
+  const fg = solid(colors["editor.foreground"]) || MONACO_DEFAULT[base].fg;
+  colors["editor.background"] ??= bg;
+  colors["editor.foreground"] ??= fg;
+  const win = windowOf(data, windowColors({ ...colors, errorForeground: colors.errorForeground ? solid(colors.errorForeground) : undefined }, bg, fg));
+  if (win.error) return win;
+
+  return { scheme: {
+    id: idOf("monaco", file),
+    name: displayName(data, file),
+    type: MONACO_BASES[base],
+    ui: win.ui,
+    editor: { colors, rules, inherit: data.inherit ?? true, base },
+    own: { kind: "monaco", file, text },
+  } };
+}
+
+// The scheme of a file: kind "vim" or "monaco".
+export const parseFile = (kind, file, text) => (kind === "vim" ? parseVim(text, file) : parseMonaco(text, file));
+
+// --- From a scheme to the text of a file ---
+
+const json = value => JSON.stringify(value, null, 2) + "\n";
+
+// The text of a file for Vim out of a color scheme of MonacoFrame.
+export function vimFile(scheme, name) {
+  const e = scheme.editor.colors;
+  const colors = { background: scheme.ui.bg, foreground: scheme.ui.fg };
+  for (const key of ["selection", "lineHighlight", "lineNumber", "cursor"]) if (color(e[vimColors[key]])) colors[key] = e[vimColors[key]];
+  const { bar, line, accent, errorBg, errorFg } = scheme.ui;
+  const syntax = Object.fromEntries(Object.entries(scheme.editor.semantic).sort(([a], [b]) => a.localeCompare(b)));
+  return json({ name, type: scheme.type, base: scheme.id, colors, window: { bar, line, accent, errorBg, errorFg }, syntax });
+}
+
+// The text of a file for Monaco: the standard colors (ui: their colors in style.css).
+export function monacoFile(dark, ui, name) {
+  const rules = dark
+    ? [["comment", "6a9955"], ["keyword", "569cd6"], ["string", "ce9178"], ["number", "b5cea8"]]
+    : [["comment", "008000"], ["keyword", "0000ff"], ["string", "a31515"], ["number", "098658"]];
+  const { bar, line, accent, errorBg, errorFg } = ui;
+  return json({
+    name,
+    base: dark ? "vs-dark" : "vs",
+    inherit: true,
+    rules: rules.map(([token, foreground]) => ({ token, foreground })),
+    colors: { "editor.background": ui.bg, "editor.foreground": ui.fg },
+    window: { bar, line, accent, errorBg, errorFg },
+  });
+}
+
+// The text of the new file for a scheme: scheme is null for the standard one. dark: the look that is
+// shown. ui: the colors of the standard scheme (style.css). name: how the new scheme is called.
+// The answer is { kind, text, stem }; stem is the start of the name of the file.
+export function copyOf(scheme, dark, ui, name) {
+  if (!scheme) return { kind: "monaco", text: monacoFile(dark, ui, name), stem: "monacoframe" };
+  if (scheme.own) {
+    // A scheme of the user: the file itself, with another name.
+    let data = {};
+    try { data = JSON.parse(scheme.own.text); } catch { /* the text was read before */ }
+    return { kind: scheme.own.kind, text: json({ ...data, name }), stem: stem(scheme.own.file) };
+  }
+  return { kind: "vim", text: vimFile(scheme, name), stem: scheme.id };
+}
+
+// Is the path a .json file below the folder? windows: letters of any case are the same.
+export function inFolder(dir, path, windows) {
+  if (!dir || !path) return false;
+  const norm = text => (windows ? text.toLowerCase() : text).replaceAll("\\", "/").replace(/\/+$/, "") + "/";
+  return norm(path).startsWith(norm(dir)) && /\.json$/i.test(path);
+}
+
+// A name for a new file: stem and suffix, numbered when the name is taken (names: the files that exist).
+export function freeName(stemText, suffix, names) {
+  const taken = new Set(names.map(name => stem(name).toLowerCase()));
+  const base = suffix ? `${stemText}-${suffix}` : stemText;
+  let n = 1;
+  let candidate = base;
+  while (taken.has(candidate.toLowerCase())) candidate = `${base}-${++n}`;
+  return { file: candidate + ".json", number: n };
+}

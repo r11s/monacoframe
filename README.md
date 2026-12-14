@@ -48,7 +48,7 @@ script waits until you have closed it (it never closes it itself).
 
 | Part | Files |
 | --- | --- |
-| Model: reads and writes text files | `model.go`, `model_test.go`, `settings.go`, `session.go` |
+| Model: reads and writes text files | `model.go`, `model_test.go`, `settings.go`, `session.go`, `recent.go`, `themes.go` |
 | Controller: dialogs and calls from the window | `controller.go`, `frontend/js/app.js` |
 | View: the page with Monaco | `frontend/index.html`, `style.css`, `js/view.js` |
 
@@ -185,6 +185,70 @@ the look that is shown now first. Up/Down show the theme at once on the whole wi
 outside) brings back the old one. Typing searches ("dark", "desert"). A theme of the other look changes the
 appearance setting too ("like the system" stays when the system shows that look already). The same choice is on the
 settings page; the list is `frontend/js/picker.js`, what a choice sets is `frontend/js/themepick.js`.
+
+## Own color schemes
+
+**File > New Color Scheme from the Current One …** copies the color scheme that is shown (any of the 34, or the standard colors
+"MonacoFrame") into a new file, chooses it and opens the file in a tab to edit. When the file is saved the scheme is read again and
+shown at once; a scheme that is not valid keeps its last good version and the message bar names the file and the mistake
+(`vim/name.json: syntax.Comment: …`). The schemes of the user are in the list of Color Theme … and on the settings page, marked
+"custom (vim)" or "custom (monaco)". Files that are made or changed outside of MonacoFrame are found when the list is opened.
+
+The files are in the home folder of the user, like the ones of VS Code (`~/.vscode`): `~/.monacoframe/themes/vim/` and
+`~/.monacoframe/themes/monaco/` (Windows: `C:\Users\<name>\.monacoframe\themes`). The folders are made with the first file. A new file
+never replaces another one: `desert-custom.json`, then `desert-custom-2.json` ... Only normal `.json` files are read (a link is followed),
+at most 50 of each kind and 64 KB of each file. The settings (`settings.json`, `session.json`, `recent.json`) stay where they are.
+
+**`vim/`: the colors of a color scheme of Vim.** A copy of a built-in scheme looks like this (shortened):
+
+    {
+      "name": "desert custom",
+      "type": "dark",
+      "base": "desert",
+      "colors": { "background": "#333333", "foreground": "#ffffff", "selection": "#...", "lineHighlight": "#...", "lineNumber": "#...", "cursor": "#..." },
+      "window": { "bar": "#...", "line": "#...", "accent": "#...", "errorBg": "#...", "errorFg": "#..." },
+      "syntax": { "Comment": "87ceeb", "Statement": "f0e68c b", "Constant": "ffa0a0", "Special": "ffdead" }
+    }
+
+- `base` is a built-in scheme. What the file leaves out is taken from it, so a file can be as short as
+  `{ "base": "desert", "syntax": { "Comment": "ff0000 i" } }`. Without `base`, `type` ("light" or "dark") is needed.
+- `colors`: the editor (`background`, `foreground`, `selection`, `lineHighlight`, `lineNumber`, `cursor`), as `#rrggbb` (`#rrggbbaa` is possible).
+- `window`: the window around the editor. Left out, it follows `background` and `foreground`.
+- `syntax`: a color for a group of Vim, `rrggbb` and then the letters `b` (bold), `i` (italic), `u` (underline). It colors the code with
+  "Syntax colors like Vim" (the setting is on by default), and Monaco's own languages too:
+
+| Group | Colors |
+| --- | --- |
+| `Normal` | text that nothing else colors |
+| `Comment` | comments |
+| `Constant` | strings, numbers, constants |
+| `Special` | escapes in strings, regular expressions |
+| `Statement` | keywords, tags, keys in JSON and YAML |
+| `PreProc` | directives, annotations, meta |
+| `Type` | types, attribute names |
+| `Identifier` | variables, predefined names |
+| `Underlined` | links |
+| `Error` | invalid text |
+
+**`monaco/`: what `monaco.editor.defineTheme` takes.** The copy of the standard colors is one:
+
+    {
+      "name": "MonacoFrame custom",
+      "base": "vs-dark",
+      "inherit": true,
+      "rules": [{ "token": "comment", "foreground": "6a9955" }],
+      "colors": { "editor.background": "#1e1e1e", "editor.foreground": "#d4d4d4" },
+      "window": { "bar": "#252526", "line": "#3c3c3c", "accent": "#3794ff" }
+    }
+
+`base` is `vs`, `vs-dark`, `hc-black` or `hc-light` (it decides light or dark), `rules` color Monaco's tokens (`token`, `foreground` as
+`rrggbb`, `background`, `fontStyle`: `bold italic underline strikethrough`), `colors` are the colors of the editor
+(`editor.background`, `editor.selectionBackground`, `editorLineNumber.foreground` ...). Such a scheme colors with Monaco's own rules, not with
+the ones of Vim, and brackets get Monaco's colors by depth. The names of the colors are in the documentation of Monaco and VS Code.
+
+Behind it: `themes.go` (reads the folder, makes a file; `go test`), `frontend/js/schemeimport.js` (files <-> schemes, pure functions,
+tested in `tools/test-logic.mjs`), `schemebuild.js` (colors and rules that this and `tools/build-schemes.mjs` share), `ownschemes.js` (loads
+them while the program runs; `schemes.js` has the list `own` and asks it in `find`, `ids`, `nameOf`).
 
 ## Contrast
 

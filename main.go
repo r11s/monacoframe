@@ -29,7 +29,7 @@ import (
 var assets embed.FS
 
 func main() {
-	files := &FileService{args: os.Args[1:], sessionFile: sessionPath(), settingsFile: settingsPath(), recentFile: recentPath()}
+	files := &FileService{args: os.Args[1:], sessionFile: sessionPath(), settingsFile: settingsPath(), recentFile: recentPath(), themesDir: themesPath()}
 	files.session = loadSession(files.sessionFile)
 
 	webService := newWebService()

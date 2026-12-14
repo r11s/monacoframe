@@ -46,6 +46,7 @@
     <a href="#browser">Browser and printing</a>
     <a href="#other">Pictures and hex</a>
     <a href="#themes">Color schemes</a>
+    <a href="#own-schemes">Own color schemes</a>
     <a href="#settings">Settings</a>
     <a href="#saved">What is saved</a>
     <a href="#limits">Limits</a>
@@ -223,6 +224,63 @@ monacoframe notes.md todo.txt</code></pre>
     is colored with the syntax rules of Vim itself, so it looks as it does in gVim. Vim does not have to be
     installed. It works for 87 languages and formats; any other file keeps the colors of Monaco.</p>
 
+  <h3 id="own-schemes">Own color schemes</h3>
+  <p><strong>File &gt; New Color Scheme from the Current One …</strong> copies the scheme that is shown (any of the
+    34, or MonacoFrame) into a new file, chooses it and opens the file in a tab. Change a color and save: the
+    editor and the window change at once. If the file has a mistake, the last good colors stay and the message
+    bar names the file and the place. Your schemes are in the list of Color Theme … and in the settings, marked
+    “custom (vim)” or “custom (monaco)”.</p>
+  <p>The files are in your home folder, like the ones of VS Code: <code>~/.monacoframe/themes/vim</code> and
+    <code>~/.monacoframe/themes/monaco</code> (on Windows <code>C:\Users\&lt;name&gt;\.monacoframe\themes</code>).
+    The folders are made with the first file. A new file never replaces another one
+    (<code>desert-custom.json</code>, then <code>desert-custom-2.json</code>). MonacoFrame reads normal
+    <code>.json</code> files only, 50 of each kind at most, 64 KB each.</p>
+
+  <p><strong>vim/ – the colors of a color scheme of Vim.</strong></p>
+  <pre><code>{
+  "name": "desert custom",
+  "type": "dark",
+  "base": "desert",
+  "colors": { "background": "#333333", "foreground": "#ffffff" },
+  "syntax": { "Comment": "87ceeb", "Statement": "f0e68c b", "Constant": "ffa0a0" }
+}</code></pre>
+  <p><code>base</code> is one of the 34 schemes: whatever the file leaves out comes from it, so
+    <code>{ "base": "desert", "syntax": { "Comment": "ff0000 i" } }</code> is a whole scheme. Without
+    <code>base</code> the file needs <code>type</code> (<code>light</code> or <code>dark</code>). The other keys of
+    <code>colors</code> are <code>selection</code>, <code>lineHighlight</code>, <code>lineNumber</code> and
+    <code>cursor</code>; <code>window</code> sets <code>bar</code>, <code>line</code>, <code>accent</code>,
+    <code>errorBg</code> and <code>errorFg</code> (the tabs, the borders and the highlight of the window). A color in
+    <code>syntax</code> is <code>rrggbb</code> and then <code>b</code> (bold), <code>i</code> (italic) or
+    <code>u</code> (underline). It works with Syntax colors like Vim, and for the languages that only Monaco knows.</p>
+  <table>
+    <tr><th>Group</th><th>Colors</th></tr>
+    <tr><td><code>Normal</code></td><td>text that nothing else colors</td></tr>
+    <tr><td><code>Comment</code></td><td>comments</td></tr>
+    <tr><td><code>Constant</code></td><td>strings, numbers, constants</td></tr>
+    <tr><td><code>Special</code></td><td>escapes in strings, regular expressions</td></tr>
+    <tr><td><code>Statement</code></td><td>keywords, tags, keys in JSON and YAML</td></tr>
+    <tr><td><code>PreProc</code></td><td>directives, annotations, meta</td></tr>
+    <tr><td><code>Type</code></td><td>types, attribute names</td></tr>
+    <tr><td><code>Identifier</code></td><td>variables, predefined names</td></tr>
+    <tr><td><code>Underlined</code></td><td>links</td></tr>
+    <tr><td><code>Error</code></td><td>invalid text</td></tr>
+  </table>
+
+  <p><strong>monaco/ – what Monaco's <code>defineTheme</code> takes.</strong> A copy of MonacoFrame itself is one of these:</p>
+  <pre><code>{
+  "name": "MonacoFrame custom",
+  "base": "vs-dark",
+  "inherit": true,
+  "rules": [{ "token": "comment", "foreground": "6a9955" }],
+  "colors": { "editor.background": "#1e1e1e", "editor.foreground": "#d4d4d4" }
+}</code></pre>
+  <p><code>base</code> is <code>vs</code>, <code>vs-dark</code>, <code>hc-black</code> or <code>hc-light</code> and decides
+    whether the scheme is light or dark. <code>rules</code> color Monaco's tokens (<code>token</code>,
+    <code>foreground</code> as <code>rrggbb</code>, <code>background</code>, <code>fontStyle</code>), <code>colors</code>
+    are the colors of the editor (<code>editor.selectionBackground</code>, <code>editorLineNumber.foreground</code> and
+    so on, the names of VS Code and Monaco). <code>window</code> works as above. Such a scheme colors with
+    Monaco's own rules, not with the ones of Vim.</p>
+
   <h2 id="settings">Settings</h2>
   <p><strong>File &gt; Settings …</strong> (<code>Ctrl+,</code>) opens the settings page, like in VS Code. It has a tab
     of its own (close it with Esc, <code>Ctrl+W</code> or the × of the tab). At the top is a search box, at the left
@@ -232,7 +290,7 @@ monacoframe notes.md todo.txt</code></pre>
   <table>
     <tr><th>Setting</th><th>What it does</th></tr>
     <tr><td>Appearance</td><td>Like the system, light or dark</td></tr>
-    <tr><td>Color schemes</td><td>One for the light look and one for the dark look</td></tr>
+    <tr><td>Color schemes</td><td>One for the light look and one for the dark look, also your own</td></tr>
     <tr><td>Language</td><td>Automatic, German or English (the built-in menus and the find box of Monaco stay English)</td></tr>
     <tr><td>Font size</td><td>8 to 40 pixels (also Ctrl+Plus, Ctrl+-, Ctrl+0)</td></tr>
     <tr><td>Font</td><td>A list of known fonts, the font of the system, or an own name. It is used in the editor, the hex view and the print page. A font that is not installed gives the default font.</td></tr>
@@ -246,7 +304,8 @@ monacoframe notes.md todo.txt</code></pre>
 
   <h2 id="saved">What is saved</h2>
   <p>Three files in the settings folder of your user: <code>settings.json</code>, <code>session.json</code> and
-    <code>recent.json</code> (the list of File &gt; Open Recent).</p>
+    <code>recent.json</code> (the list of File &gt; Open Recent). Your own color schemes are not there but in
+    <code>.monacoframe/themes</code> in your home folder (see <a href="#own-schemes">Own color schemes</a>).</p>
   <table>
     <tr><th>System</th><th>Folder</th></tr>
     <tr><td>Windows</td><td><code>%AppData%\MonacoFrame</code></td></tr>

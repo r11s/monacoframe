@@ -206,8 +206,8 @@ eq(lightFirst.length, darkFirst.length);
 eq(lightFirst.length, schemes.ids("light").length + schemes.ids("dark").length);
 ok(lightFirst.slice(0, schemes.ids("light").length).every(item => item.type === "light"), "light themes first");
 ok(darkFirst.slice(0, schemes.ids("dark").length).every(item => item.type === "dark"), "dark themes first");
-eq(lightFirst[0], { type: "light", id: schemes.standard, name: "MonacoFrame" });
-eq(darkFirst[0], { type: "dark", id: schemes.standard, name: "MonacoFrame" });
+eq(lightFirst[0], { type: "light", id: schemes.standard, name: "MonacoFrame", kind: "" });
+eq(darkFirst[0], { type: "dark", id: schemes.standard, name: "MonacoFrame", kind: "" });
 ok(lightFirst.every(item => schemes.ids(item.type).includes(item.id)), "every theme is a known scheme");
 eq(themepick.current({ schemeLight: "morning", schemeDark: "desert" }, false), { type: "light", id: "morning" });
 eq(themepick.current({ schemeLight: "morning", schemeDark: "desert" }, true), { type: "dark", id: "desert" });
@@ -223,6 +223,149 @@ eq(themepick.patch(light, { theme: "dark" }, false), { schemeLight: "morning", t
 eq(themepick.patch(dark, { theme: "light" }, true), { schemeDark: "desert", theme: "dark" });
 eq(themepick.patch(light, { theme: "system" }, true), { schemeLight: "morning", theme: "light" });
 eq(themepick.patch(dark, { theme: "system" }, false), { schemeDark: "desert", theme: "dark" });
+
+// ---------- Color schemes of the user (schemeimport.js, schemebuild.js) ----------
+
+const si = await import(pathToFileURL(path.join(js, "schemeimport.js")));
+const sb = await import(pathToFileURL(path.join(js, "schemebuild.js")));
+const sch = await import(pathToFileURL(path.join(js, "schemes.js")));
+{
+  eq(sb.opaque("#AABBCCDD"), "#aabbcc");
+  eq(sb.mix("#000000", "#ffffff", 0.5), "#808080");
+  const rl = sb.rulesOf({ Normal: "111111", Comment: "222222 bi", Error: "333333" }, "#ff0000");
+  eq(rl.find(x => x.token === "comment"), { token: "comment", foreground: "222222", fontStyle: "bold italic" });
+  eq(rl.find(x => x.token === "invalid"), { token: "invalid", foreground: "ff0000" }, "Error has the color of errors");
+  eq(rl.find(x => x.token === ""), { token: "", foreground: "111111" });
+  ok(!rl.some(x => x.token === "keyword"), "a group without a color gives no rule");
+  eq(rl.slice(-2), [{ token: "emphasis", fontStyle: "italic" }, { token: "strong", fontStyle: "bold" }]);
+
+  // Every built-in scheme as a file and back is the same scheme.
+  for (const scheme of sch.schemes) {
+    const back = si.parseVim(si.vimFile(scheme, scheme.name + " x"), "a.json");
+    ok(back.scheme, `${scheme.id}: ${back.error}`);
+    eq(back.scheme.type, scheme.type, scheme.id);
+    eq(back.scheme.ui, scheme.ui, scheme.id + " ui");
+    eq(back.scheme.editor.semantic, scheme.editor.semantic, scheme.id + " semantic");
+    eq(back.scheme.editor.rules, scheme.editor.rules, scheme.id + " rules");
+    eq(back.scheme.editor.colors, scheme.editor.colors, scheme.id + " colors");
+    eq(back.scheme.vimScheme, scheme.name);
+  }
+
+  // A file for Vim.
+  const desert = sch.find("desert");
+  let r = si.parseVim(JSON.stringify({ base: "desert", name: "Mine", syntax: { Comment: "#FF0000 iu" } }), "mine.json");
+  eq(r.scheme.id, "own:vim/mine");
+  eq(r.scheme.name, "Mine");
+  eq(r.scheme.type, desert.type);
+  eq(r.scheme.editor.semantic.Comment, "ff0000 iu");
+  eq(r.scheme.editor.semantic.Statement, desert.editor.semantic.Statement, "the rest comes from the base");
+  eq(r.scheme.editor.rules.find(x => x.token === "comment"), { token: "comment", foreground: "ff0000", fontStyle: "italic underline" });
+  eq(r.scheme.ui, desert.ui, "same colors, same window");
+  eq(r.scheme.editor.inherit, false);
+  eq(r.scheme.own.kind, "vim");
+  eq(si.parseVim("{}", "plain.json").error, 'type: "light" or "dark" is needed (or a base)');
+  r = si.parseVim(JSON.stringify({ type: "dark", colors: { background: "#102030", foreground: "#eeeeee", selection: "#11223344" } }), "plain.json");
+  eq(r.scheme.name, "plain", "the name of the file");
+  eq([r.scheme.ui.bg, r.scheme.ui.fg], ["#102030", "#eeeeee"]);
+  eq(r.scheme.editor.semantic.Normal, "eeeeee");
+  eq(r.scheme.editor.colors["editor.selectionBackground"], "#11223344");
+  eq(r.scheme.editor.inherit, true, "without a base Monaco's colors fill the gaps");
+  eq(r.scheme.vimScheme, "default");
+  // Another background: the window follows; the window can be set as well.
+  r = si.parseVim(JSON.stringify({ base: "desert", colors: { background: "#ffffff", foreground: "#000000" }, window: { bar: "#abcdef" } }), "w.json");
+  eq(r.scheme.ui.bg, "#ffffff");
+  eq(r.scheme.ui.bar, "#abcdef");
+  ok(r.scheme.ui.accent !== desert.ui.accent || r.scheme.ui.line !== desert.ui.line, "the window was derived again");
+  eq(r.scheme.editor.semantic.Normal, "000000", "a new text color is the color of Normal");
+  r = si.parseVim(JSON.stringify({ base: "desert", colors: { foreground: "#000000" }, syntax: { Normal: "123456" } }), "w.json");
+  eq(r.scheme.editor.semantic.Normal, "123456", "unless the file says it");
+  // Mistakes name the place.
+  const bad = (data, text) => eq(si.parseVim(typeof data === "string" ? data : JSON.stringify(data), "x.json").error?.startsWith(text), true, text + " <- " + si.parseVim(typeof data === "string" ? data : JSON.stringify(data), "x.json").error);
+  bad("{ nope", "no valid JSON");
+  bad("[1]", "a JSON object");
+  bad({ base: "nothing" }, 'base: no color scheme "nothing"');
+  bad({ type: "blue" }, "type:");
+  bad({ type: "dark", colors: { background: "red" } }, "colors.background: no color");
+  bad({ type: "dark", colors: { sky: "#000000" } }, "colors.sky: unknown");
+  bad({ type: "dark", colors: [] }, "colors: an object");
+  bad({ type: "dark", syntax: { Comment: "nope" } }, "syntax.Comment:");
+  bad({ type: "dark", syntax: { Comment: "ffffff x" } }, "syntax.Comment:");
+  bad({ type: "dark", syntax: { "bad name": "ffffff" } }, "syntax.bad name: not the name");
+  bad({ type: "dark", window: { bar: "x" } }, "window.bar:");
+  bad({ type: "dark", window: { nothing: "#000000" } }, "window.nothing: unknown");
+
+  // A file for Monaco.
+  r = si.parseMonaco("{}", "m.json");
+  eq([r.scheme.type, r.scheme.ui.bg, r.scheme.editor.base, r.scheme.editor.inherit], ["dark", "#1e1e1e", "vs-dark", true]);
+  ok(!("semantic" in r.scheme.editor), "no groups of Vim");
+  eq(si.parseMonaco(JSON.stringify({ base: "hc-light" }), "m.json").scheme.type, "light");
+  eq(si.parseMonaco(JSON.stringify({ base: "vs" }), "m.json").scheme.ui.bg, "#ffffff");
+  r = si.parseMonaco(JSON.stringify({ base: "vs", inherit: false, rules: [{ token: "comment", foreground: "#00AA00", fontStyle: "italic  bold" }, { token: "" }],
+    colors: { "editor.background": "#fa0", "editorCursor.foreground": "#11223344" }, window: { accent: "#ff00ff" }, name: "Paper" }), "p.json");
+  eq(r.scheme.name, "Paper");
+  eq(r.scheme.id, "own:monaco/p");
+  eq(r.scheme.editor.rules, [{ token: "comment", foreground: "00aa00", fontStyle: "italic bold" }, { token: "" }]);
+  eq(r.scheme.editor.inherit, false);
+  eq(r.scheme.ui.bg, "#ffaa00", "a short color");
+  eq(r.scheme.ui.accent, "#ff00ff");
+  const bad2 = (data, text) => { const e = si.parseMonaco(JSON.stringify(data), "x.json").error; ok(e && e.startsWith(text), text + " <- " + e); };
+  bad2({ base: "dark" }, "base:");
+  bad2({ inherit: "yes" }, "inherit:");
+  bad2({ rules: {} }, "rules: a list");
+  bad2({ rules: [{ foreground: "ffffff" }] }, 'rules[0]: "token"');
+  bad2({ rules: [{ token: "a", foreground: "fff" }] }, "rules[0].foreground");
+  bad2({ rules: [{ token: "a", fontStyle: "huge" }] }, "rules[0].fontStyle");
+  bad2({ rules: Array.from({ length: 501 }, () => ({ token: "a" })) }, "rules: more than 500");
+  bad2({ colors: { "editor.background": "blue" } }, "colors.editor.background: no color");
+  bad2({ colors: { "bad key": "#000000" } }, "colors.bad key: not the name");
+
+  // A copy of the current scheme as a new file.
+  const ui = { bg: "#1e1e1e", fg: "#d4d4d4", bar: "#252526", line: "#3c3c3c", accent: "#3794ff", errorBg: "#5a1d1d", errorFg: "#f48771" };
+  let copy = si.copyOf(null, true, ui, "MonacoFrame custom");
+  eq([copy.kind, copy.stem], ["monaco", "monacoframe"]);
+  r = si.parseMonaco(copy.text, "monacoframe-custom.json");
+  eq([r.scheme.name, r.scheme.type, r.scheme.ui], ["MonacoFrame custom", "dark", ui], "the standard colors come back");
+  copy = si.copyOf(null, false, { ...ui, bg: "#ffffff", fg: "#1f1f1f" }, "x");
+  eq(JSON.parse(copy.text).base, "vs");
+  copy = si.copyOf(desert, true, ui, "desert custom");
+  eq([copy.kind, copy.stem, JSON.parse(copy.text).base], ["vim", "desert", "desert"]);
+  const own = si.parseVim(copy.text, "desert-custom.json").scheme;
+  copy = si.copyOf(own, true, ui, "desert custom 2");
+  eq([copy.kind, copy.stem, JSON.parse(copy.text).name, JSON.parse(copy.text).base], ["vim", "desert-custom", "desert custom 2", "desert"], "a scheme of the user: its own file");
+  const monacoOwn = si.parseMonaco(JSON.stringify({ base: "vs", rules: [] }), "mm.json").scheme;
+  eq(si.copyOf(monacoOwn, false, ui, "n").kind, "monaco");
+
+  // Names of new files.
+  eq(si.freeName("desert", "custom", []), { file: "desert-custom.json", number: 1 });
+  eq(si.freeName("desert", "custom", ["Desert-Custom.json", "desert-custom-2.JSON"]), { file: "desert-custom-3.json", number: 3 });
+  eq(si.freeName("mine", "", ["mine.json"]), { file: "mine-2.json", number: 2 });
+  eq(si.stem("a.b.json"), "a.b");
+  // Where the files are.
+  ok(si.inFolder("/home/u/.monacoframe/themes", "/home/u/.monacoframe/themes/vim/a.json", false));
+  ok(!si.inFolder("/home/u/.monacoframe/themes", "/home/u/.monacoframe/themes2/vim/a.json", false));
+  ok(!si.inFolder("/home/u/.monacoframe/themes", "/home/u/.monacoframe/themes/vim/a.txt", false));
+  ok(!si.inFolder("", "/a.json", false) && !si.inFolder("/a", "", false));
+  ok(si.inFolder("C:\\Users\\U\\.monacoframe\\themes", "c:\\users\\u\\.monacoframe\\themes\\monaco\\a.JSON", true));
+  ok(!si.inFolder("C:\\Users\\U\\.monacoframe\\themes", "c:\\users\\u\\.monacoframe\\themes\\monaco\\a.JSON", false));
+
+  // The list of schemes (schemes.js) with schemes of the user.
+  const lightBefore = sch.ids("light");
+  const mine = si.parseVim(JSON.stringify({ base: "morning", name: "Zeta" }), "zeta.json").scheme;
+  const mono = si.parseMonaco(JSON.stringify({ base: "vs", name: "Alpha" }), "alpha.json").scheme;
+  sch.setOwn([mine, mono]);
+  eq(sch.ids("light").slice(0, 3), [sch.standard, "own:vim/zeta", "own:monaco/alpha"], "after the standard colors, before the others");
+  eq(sch.ids("light").length, lightBefore.length + 2);
+  eq(sch.ids("dark").some(id => id.startsWith("own:")), false, "the type decides the list");
+  eq([sch.nameOf("own:vim/zeta"), sch.find("own:monaco/alpha").own.kind], ["Zeta", "monaco"]);
+  eq(themepick.items("light").filter(item => item.kind).map(item => [item.id, item.kind]), [["own:vim/zeta", "vim"], ["own:monaco/alpha", "monaco"]]);
+  // The settings accept them while they exist, and give the standard colors when not.
+  eq(settings.normalize({ schemeLight: "own:vim/zeta" }).schemeLight, "own:vim/zeta");
+  eq(settings.normalize({ schemeDark: "own:vim/zeta" }).schemeDark, sch.standard, "a light scheme is no dark one");
+  sch.setOwn([]);
+  eq(settings.normalize({ schemeLight: "own:vim/zeta" }).schemeLight, sch.standard, "the file is gone");
+  eq(sch.ids("light"), lightBefore);
+  eq(sch.find("own:vim/zeta"), undefined);
+}
 
 // ---------- Pictures ----------
 

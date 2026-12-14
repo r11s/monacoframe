@@ -1,13 +1,14 @@
 // themepick.js: what the color theme list ("Color Theme", Ctrl+K Ctrl+T) shows and what a choice
 // changes. Pure functions, no page, so they can be tested with node (tools/test-logic.mjs).
 //
-// A theme is { type: "light" | "dark", id, name }: a color scheme (schemes.js) of one of the two looks.
+// A theme is { type: "light" | "dark", id, name, kind }: a color scheme (schemes.js) of one of the two looks.
+// kind is "vim" or "monaco" for a scheme of the user, otherwise "".
 
-import { ids, nameOf } from "./schemes.js";
+import { ids, find, nameOf } from "./schemes.js";
 
 // All themes. The ones of the look that is shown now come first.
 export function items(firstType) {
-  const of = type => ids(type).map(id => ({ type, id, name: nameOf(id) }));
+  const of = type => ids(type).map(id => ({ type, id, name: nameOf(id), kind: find(id)?.own?.kind || "" }));
   const light = of("light");
   const dark = of("dark");
   return firstType === "dark" ? [...dark, ...light] : [...light, ...dark];

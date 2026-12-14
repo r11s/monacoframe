@@ -8,8 +8,14 @@
 // default is marked and can be taken back.
 
 import { t } from "./i18n.js";
-import { ids, nameOf, standard } from "./schemes.js";
+import { ids, find, nameOf, standard } from "./schemes.js";
 import { fontNames, validFont } from "./fonts.js";
+
+// The name of a color scheme in the list: a scheme of the user says what kind of file it is.
+function schemeLabel(id) {
+  const scheme = find(id);
+  return scheme?.own ? `${scheme.name} (${scheme.own.kind})` : nameOf(id);
+}
 
 // The categories of the page, in the order they are shown (texts: cat_<name>).
 export const categories = ["general", "editor"];
@@ -20,9 +26,10 @@ export const categories = ["general", "editor"];
 export const schema = [
   { key: "theme", cat: "general", kind: "select", options: ["system", "light", "dark"], value: "system" },
   // The color schemes (schemes.js): one for the light look, one for the dark look. label: the
-  // names are the names of the schemes, not texts of i18n.js.
-  { key: "schemeLight", cat: "general", kind: "select", options: ids("light"), value: standard, label: nameOf },
-  { key: "schemeDark", cat: "general", kind: "select", options: ids("dark"), value: standard, label: nameOf },
+  // names are the names of the schemes, not texts of i18n.js. The options are asked every time:
+  // the schemes of the user (ownschemes.js) come and go.
+  { key: "schemeLight", cat: "general", kind: "select", get options() { return ids("light"); }, value: standard, label: schemeLabel },
+  { key: "schemeDark", cat: "general", kind: "select", get options() { return ids("dark"); }, value: standard, label: schemeLabel },
   { key: "language", cat: "general", kind: "select", options: ["auto", "de", "en"], value: "auto" },
   { key: "fontSize", cat: "editor", kind: "number", min: 8, max: 40, value: 14 },
   // A font of the list or an own name (fonts.js); empty: the default fonts.

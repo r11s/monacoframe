@@ -59,6 +59,10 @@ export const saveSettings = json => Call.ByName(files + "SaveSettings", json);
 export const recent = () => Call.ByName(files + "Recent");
 export const noteRecent = (kind, path) => Call.ByName(files + "NoteRecent", kind, path);
 export const clearRecent = () => Call.ByName(files + "ClearRecent");
+// The color schemes of the user (themes.go): { dir, files: [{ kind, file, path, text, err, detail }], cut, err }.
+// CreateTheme makes a new file (kind "vim" or "monaco", file ends in .json); it never replaces one.
+export const themeFiles = () => Call.ByName(files + "ThemeFiles");
+export const createTheme = (kind, file, text) => Call.ByName(files + "CreateTheme", kind, file, text);
 // The version number.
 export const version = () => Call.ByName(files + "Version");
 

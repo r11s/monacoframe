@@ -225,8 +225,11 @@ export function init(monaco) {
 // setScheme: the scheme of schemes.js to color for, or null for none. Monaco asks again when
 // the theme is set (view.js).
 export function setScheme(scheme) {
-  const next = scheme ? { scheme: scheme.name, background: scheme.type, colored: Object.keys(scheme.editor.semantic) } : null;
-  // The same scheme again (any other setting changed): keep it, so that what is made stays valid.
-  if (next && current && next.scheme === current.scheme && next.background === current.background) return;
+  // vimScheme: the scheme of Vim whose links count (a scheme of the user may be based on another name).
+  const next = scheme ? { scheme: scheme.vimScheme || scheme.name, background: scheme.type, colored: Object.keys(scheme.editor.semantic) } : null;
+  // The same scheme again (any other setting changed): keep it, so that what is made stays valid. The
+  // colors themselves are not part of it: Monaco's theme gives them.
+  if (next && current && next.scheme === current.scheme && next.background === current.background
+    && next.colored.join() === current.colored.join()) return;
   current = next;
 }
