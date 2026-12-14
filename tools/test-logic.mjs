@@ -401,6 +401,17 @@ const sch = await import(pathToFileURL(path.join(js, "schemes.js")));
   eq(outline.de, outline.en, "the German manual has the structure of the English one (headings, tables, code blocks, links)");
 }
 
+// ---------- Links of a page in the browser (previewlib.js liveLinks) ----------
+{
+  const { liveLinks } = await import(pathToFileURL(path.join(js, "previewlib.js")));
+  const page = '<a rel="noopener noreferrer" title="#x" data-link="" data-href="#x">a</a><a title="u" data-link="" data-href="https://example.org/?a=1&amp;b=2">b</a><a data-link="" data-href="other.md">c</a><p>data-href="#no"</p>';
+  const out = liveLinks(page);
+  ok(out.includes('title="#x" href="#x">a'), "a link inside the page");
+  ok(out.includes('title="u" href="https://example.org/?a=1&amp;b=2" target="_blank">b'), "a web link opens in a new tab");
+  ok(out.includes('data-link="" data-href="other.md">c'), "a file link stays as it is");
+  ok(out.includes('<p>data-href="#no"</p>'), "text is not touched");
+}
+
 // ---------- Pictures ----------
 
 const picture = await import(pathToFileURL(path.join(js, "picture.js")));

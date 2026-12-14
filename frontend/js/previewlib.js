@@ -100,3 +100,15 @@ export function isDark(hex) {
   const n = parseInt(m[1], 16);
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 128;
 }
+
+// liveLinks: the page of prepare() (page.js) has no real links, its links keep their address in data-href
+// for the preview to follow. A page that is shown in the browser (Help > Manual, View > Show as HTML) has
+// no program for that, so the links to a place in the page and to the web are made real links again; the
+// web ones open in a new tab. Other links (files that are not there) stay as they are.
+export function liveLinks(page) {
+  return page.replace(/ data-link="" data-href="([^"]*)"/g, (whole, target) => {
+    if (target.startsWith("#")) return ` href="${target}"`;
+    if (/^https?:\/\//i.test(target)) return ` href="${target}" target="_blank"`;
+    return whole;
+  });
+}
