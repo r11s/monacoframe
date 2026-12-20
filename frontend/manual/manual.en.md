@@ -23,7 +23,8 @@ settings. It has no extensions, no terminal and no Git view, on purpose.
 
 ## The first start
 
-On the first start the window is empty. Use **File > Open Folder …** to choose a
+On the first start the window shows a start view with a few buttons (Open Folder, Open File, New File,
+Recent Folders), not an empty file. Use **File > Open Folder …** to choose a
 folder: its files appear in the file tree on the left, and a click opens a file in a tab.
 You can also start MonacoFrame with a folder or files on the command line:
 
@@ -81,7 +82,7 @@ those of the menus.
 | `Ctrl+N` | New file |
 | `Ctrl+O` | Open file |
 | `Ctrl+S`, `Ctrl+Shift+S` | Save, Save As |
-| `Ctrl+W` | Close the tab |
+| `Ctrl+W` | Close the file (the tab) |
 | `Ctrl+Tab`, `Ctrl+Shift+Tab` | Next, previous tab (also `Ctrl+PageDown`, `Ctrl+PageUp`) |
 | `Ctrl+P` | Quick Open |
 | `Ctrl+G` | Go to line |
@@ -111,17 +112,25 @@ list is read again every time, so new files are found. At most 20000 files are s
 
 ### Open Recent
 
-**File > Open Recent …** lists the folders and files you opened last, the newest first.
-Type a few letters to search, Enter opens. A folder replaces the open one (the open files are closed
-first, with one question about unsaved changes); a file opens in a tab. What is open already is not
-listed, and neither is what cannot be found now. **Clear List** at the end empties the list.
+**File > Open Recent Folders …** and **Open Recent Files …** list the folders or the files you opened last,
+the newest first. Type a few letters to search, Enter opens. A folder replaces the open one (the open
+files are closed first, with one question about unsaved changes); a file opens in a tab. What is open
+already is not listed, and neither is what cannot be found now. **Clear Both Lists** at the end empties
+both lists.
 
 ### Another folder
 
-Opening another folder (File > Open Folder or Open Recent) closes the open files first. If some of
+Opening another folder (File > Open Folder or Open Recent Folders) closes the open files first. If some of
 them have unsaved changes, one dialog names them: Save All, Don't Save or Cancel. Cancel keeps everything
 as it was. Two open files with the same name show their folder beside the name in the tab
 (`main.go  src`).
+
+### Closing files and folders
+
+**File > Close File** (`Ctrl+W`) closes the tab that is shown. There is no empty "Untitled" file left behind: after the last file
+the window shows the start view (without a folder) or an empty place (with a folder). **File > Close Folder** closes all files
+(with one question about unsaved changes, like opening another folder) and empties the file tree. Both are off when there is
+nothing to close.
 
 ### Closing and unsaved files
 
@@ -327,7 +336,7 @@ at once.
 ## What is saved
 
 Three files in the settings folder of your user: `settings.json`, `session.json` and
-`recent.json` (the list of File > Open Recent). Your own color schemes are not there but in
+`recent.json` (the lists of File > Open Recent Folders / Files). Your own color schemes are not there but in
 `.monacoframe/themes` in your home folder (see [Own color schemes](#own-color-schemes)).
 
 | System | Folder |

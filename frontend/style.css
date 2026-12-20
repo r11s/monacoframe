@@ -215,6 +215,11 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 /* Settings page (settings.js): lies over the editor, with its own tab. A setting
    that differs from the default has a bar at its left edge. */
 /* A picture in the place of the editor: all of it in the window (never larger than it is), a click shows its real size. */
+#start { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 24px; }
+#start[hidden] { display: none; }
+#start h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: 0.02em; }
+#start p { margin: 0 0 16px; opacity: max(0.8, var(--dim, 0)); }
+#start-buttons { display: flex; flex-direction: column; gap: 8px; min-width: 220px; }
 #image { display: flex; flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; box-sizing: border-box; }
 #image[hidden] { display: none; }
 #image img {

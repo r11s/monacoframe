@@ -31,7 +31,7 @@ Tests, and what to try by hand in the real window: `TESTING.md`.
 
 Build first (see above), then run the script of your system in the same folder. It asks what it needs to
 know (there are no options), installs for the current user only (no administrator rights, no root), and offers to
-update or remove an existing installation. The settings (`session.json`, `settings.json`, `recent.json`) are never touched.
+update or remove an existing installation. The scripts do not change the folder of the shell (`go build -C`, `git -C`). The settings (`session.json`, `settings.json`, `recent.json`) are never touched.
 Afterwards the source folder can be deleted.
 
 | System | Build | Install | What it does |
@@ -65,7 +65,7 @@ duplicate lines); View switches side bar, minimap, scroll bar, word wrap, whites
 
 ## Keys
 
-Ctrl/Cmd+N new, +O open, +S save, +Shift+S save as, +W close tab,
+Ctrl/Cmd+N new, +O open, +S save, +Shift+S save as, +W close file,
 Ctrl+Tab / Ctrl+Shift+Tab (or Ctrl+PageDown / PageUp) next and previous tab,
 Ctrl/Cmd+B show or hide the side bar, Ctrl/Cmd+P quick open, Ctrl/Cmd+, settings. Closing the window and Cmd+Q on macOS always ask first in one dialog,
 which names the files with unsaved changes (Save All, Don't Save, Cancel).
@@ -101,10 +101,21 @@ So a crash loses almost nothing.
 
 ## Open Recent
 
-**File > Open Recent …** lists the folders and files opened last, the newest first, in one list to search in (type a few letters of the
-name or the path, Up/Down, Enter opens, Esc closes). A folder replaces the open one (the open files are closed first, see above), a
-file opens in a tab. What is open already is left out, and so is what cannot be found now (a drive that is not there; the entry stays and
-comes back with the drive). The last line, **Clear List**, empties the list. It keeps the last 40 and shows 20.
+**File > Open Recent Folders …** and **Open Recent Files …** list the folders or the files opened last, the newest first, each in a list to
+search in (type a few letters of the name or the path, Up/Down, Enter opens, Esc closes). A folder replaces the open one (the open files
+are closed first, see above), a file opens in a tab. What is open already is left out, and so is what cannot be found now (a drive that is
+not there; the entry stays and comes back with the drive). The last line, **Clear Both Lists**, empties both lists. It keeps the last 40
+and shows 20.
+
+## Without a file, close file, close folder
+
+There is not always a tab: after the last file is closed (and at the start without a session) the window shows no empty "Untitled" tab.
+Without a folder it shows the start view (`#start` in `index.html`: a hint and the buttons Open Folder, Open File, New File, Recent
+Folders); with a folder the place stays empty. **File > Close File** (Ctrl/Cmd+W) closes the tab that is shown and is off without a tab;
+**File > Close Folder** closes all files (one question about unsaved changes, as for another folder), empties the file tree
+(`tree.clearRoot()`) and tells the web server that there is no folder. Save and Save As do nothing without a tab. File > New File
+(Ctrl/Cmd+N) still makes an "Untitled" tab. The program then has no state in which `active` may not be empty: everything in `app.js`
+that uses it asks first.
 
 A folder or file is noted when the user opens it (menu, tree, Quick Open, command line, a link in the preview), not when the last session is
 built again. It is kept by Go in `recent.json` next to `session.json` and read and written anew each time, so several windows do not

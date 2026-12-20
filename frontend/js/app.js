@@ -3,7 +3,8 @@
 //
 // A tab is { path, name, bom, stamp, buffer }. stamp tells which content the file had
 // when it was read or written last (Go checks it on saving). path is "" while the file has no name.
-// There is always at least one tab.
+// There may be no tab: without a folder the start view is shown (index.html: #start), with a folder
+// the place is empty.
 
 import * as backend from "./backend.js";
 import * as view from "./view.js";
@@ -111,7 +112,16 @@ function renderTabs() {
 // refresh shows everything that depends on the tab that is shown.
 function refresh() {
   renderTabs();
-  if (!active) return;
+  if (!active) {
+    // No file: the name of the program only, and nothing in the status line.
+    document.title = "MonacoFrame";
+    if (document.title !== shownTitle) {
+      shownTitle = document.title;
+      backend.setTitle(shownTitle);
+    }
+    for (const id of ["language", "encoding", "eol", "position"]) $(id).textContent = "";
+    return;
+  }
   const text = (view.isDirty(active.buffer) ? "● " : "") + label(active);
   document.title = text + " - MonacoFrame";
   if (document.title !== shownTitle) {
@@ -179,8 +189,9 @@ function kindOf(tab) {
 
 // What fills the place under the tabs: the editor, a picture, the bytes or the page of the settings.
 function layout(page = settings.visible()) {
-  const kind = active ? kindOf(active) : "editor";
+  const kind = active ? kindOf(active) : "";
   $("edit-area").hidden = page || kind !== "editor";
+  $("start").hidden = page || !!active || !!folderPath; // without a file and a folder: where to begin
   imageview.show(kind === "image" && !page ? active.picture : null);
   hexview.show(kind === "hex" && !page ? active : null, !!active && !active.binary && view.isDirty(active.buffer));
   if (previewing() && !page) preview.show(previewRequest());
@@ -405,15 +416,17 @@ function openResult(result) {
   return true;
 }
 
-// discard takes a tab away without asking. If it was the last one, an empty tab
-// takes its place.
+// discard takes a tab away without asking. After the last one there is no tab (the start view, or
+// an empty place with a folder).
 function discard(tab) {
   const index = tabs.indexOf(tab);
   tabs.splice(index, 1);
   if (tab === active) {
     active = null;
     if (tabs.length === 0) {
-      newTab();
+      tree.setActive("");
+      layout();
+      refresh();
     } else {
       show(tabs[Math.min(index, tabs.length - 1)]);
     }
@@ -440,9 +453,10 @@ async function confirmDiscard(tab) {
 }
 
 async function closeTab(tab) {
+  if (!tab) return; // File > Close File without a file
   if (!(await confirmDiscard(tab))) return;
   discard(tab);
-  view.focus();
+  if (active) view.focus();
 }
 
 // closeMany closes tabs one after the other, asking about unsaved changes of each; it stops when the
@@ -453,7 +467,7 @@ async function closeMany(list) {
     if (!(await confirmDiscard(tab))) break;
     discard(tab);
   }
-  view.focus();
+  if (active) view.focus();
 }
 
 // The path of a file relative to the folder of the file tree (the separators of the system), or null.
@@ -552,6 +566,7 @@ async function open() {
 
 // true: saved, false: not saved (error or cancelled).
 async function save(tab = active) {
+  if (!tab) return false; // no file: nothing to save
   if (tab.picture || tab.binary) return true; // a picture or a binary file is only shown
   if (!tab.path) return saveAs(tab);
   let result = await backend.save(tab.path, view.text(tab.buffer), tab.bom, tab.stamp);
@@ -581,7 +596,7 @@ async function save(tab = active) {
 }
 
 async function saveAs(tab = active) {
-  if (tab.picture || tab.binary) return false;
+  if (!tab || tab.picture || tab.binary) return false;
   const result = await backend.saveAs(tab.name, view.text(tab.buffer), tab.bom);
   if (result.cancelled) return false;
   if (result.err) {
@@ -597,7 +612,7 @@ async function saveAs(tab = active) {
   view.rename(tab.buffer, result.path);
   view.markSaved(tab.buffer);
   if (other) discard(other);
-  tree.setActive(active.path);
+  tree.setActive(active ? active.path : "");
   layout(); // the new name may be one that has a preview
   refresh();
   remember();
@@ -683,6 +698,23 @@ async function showFolder({ path, name }) {
   folderPath = path;
   noteRecent("folder", path);
   backend.setWebFolder(path);
+  layout(); // with a folder the start view is gone
+  remember();
+}
+
+// File > Close Folder: all files are closed (one question about unsaved changes) and the file tree is
+// empty again. Nothing happens if the user cancels.
+async function closeFolder() {
+  if (!folderPath) return;
+  if (!(await closeAllTabs())) return;
+  clearError();
+  tree.clearRoot();
+  folderPath = "";
+  $("side").classList.remove("has-root");
+  $("side-title").textContent = "";
+  $("refresh").hidden = true;
+  backend.setWebFolder("");
+  layout(); // no file and no folder: the start view
   remember();
 }
 
@@ -709,32 +741,33 @@ async function switchFolder(result) {
   await showFolder(result);
 }
 
-// File > Open Recent: the folders and files opened last, newest first, in a list to search in (picker.js).
-// What is open already is left out. The last line empties the list.
-async function openRecent() {
+// File > Recent Folders / Recent Files: the folders or the files opened last, newest first, in a list to
+// search in (picker.js). What is open already is left out. The last line empties both lists.
+async function openRecent(kind) {
+  const folders = kind === "folder";
   const list = (await backend.recent()) || [];
-  const wanted = list.filter(item => item.kind === "folder"
+  const wanted = list.filter(item => item.kind === kind && (folders
     ? !(folderPath && sameFolder(item.path, folderPath))
-    : !tabs.some(tab => tab.path && samePath(tab.path, item.path)));
+    : !tabs.some(tab => tab.path && samePath(tab.path, item.path))));
   if (wanted.length === 0) {
-    showInfo(t("recentNone"));
+    showInfo(t(folders ? "recentNoneFolders" : "recentNoneFiles"));
     return;
   }
   const items = wanted.map(item => {
     const name = folderName(item.path);
     const parent = item.path.slice(0, item.path.length - name.length).replace(/[\\/]+$/, "");
-    return { name, detail: t(item.kind === "folder" ? "recentFolder" : "recentFile") + (parent ? " \u00b7 " + parent : ""), value: item };
+    return { name, detail: parent, value: item };
   });
   items.push({ name: t("recentClear"), detail: "", value: null });
   picker.open({
-    placeholder: t("recentPlaceholder"),
+    placeholder: t(folders ? "recentPlaceholderFolders" : "recentPlaceholderFiles"),
     hint: t("recentHint"),
     items,
     current: 0,
     preview: () => {},
     accept: async item => {
       if (!item) await backend.clearRecent();
-      else if (item.kind === "folder") await switchFolder({ path: item.path, name: folderName(item.path) });
+      else if (folders) await switchFolder({ path: item.path, name: folderName(item.path) });
       else openResult(await backend.readFile(item.path));
       view.focus();
     },
@@ -1052,14 +1085,16 @@ function buildMenus() {
       { id: "new", label: t("mNew"), keys: "Mod+N", run: newTab },
       { id: "open", label: t("mOpen"), keys: "Mod+O", run: open },
       { id: "openFolder", label: t("mOpenFolder"), run: openFolder },
-      { id: "recent", label: t("mRecent"), run: openRecent },
+      { id: "recentFolders", label: t("mRecentFolders"), run: () => openRecent("folder") },
+      { id: "recentFiles", label: t("mRecentFiles"), run: () => openRecent("file") },
       { id: "quick", label: t("mQuick"), keys: "Mod+P", run: quickOpen },
       "-",
-      { id: "save", label: t("mSave"), keys: "Mod+S", run: () => save() },
-      { id: "saveAs", label: t("mSaveAs"), keys: "Mod+Shift+S", run: () => saveAs() },
+      { id: "save", label: t("mSave"), keys: "Mod+S", disabled: !active, run: () => save() },
+      { id: "saveAs", label: t("mSaveAs"), keys: "Mod+Shift+S", disabled: !active, run: () => saveAs() },
       { id: "saveAll", label: t("mSaveAll"), disabled: !tabs.some(tab => view.isDirty(tab.buffer)), run: saveAll },
       "-",
-      { id: "closeTab", label: t("mCloseTab"), keys: "Mod+W", run: () => closeTab(active) },
+      { id: "closeFile", label: t("mCloseFile"), keys: "Mod+W", disabled: !active, run: () => closeTab(active) },
+      { id: "closeFolder", label: t("mCloseFolder"), disabled: !folderPath, run: closeFolder },
       { id: "settings", label: t("mSettings"), keys: "Mod+,", run: settings.open },
       // Ctrl+K Ctrl+T opens the list of the look that is shown: the key is on its entry.
       { id: "themeLight", label: t("mThemeLight"), keys: wantsDark(s) ? undefined : "Mod+K Mod+T", run: () => pickTheme("light") },
@@ -1158,6 +1193,11 @@ function applyTexts() {
   $("side-empty-text").textContent = t("noFolder");
   $("side-folder").textContent = t("openFolder");
   $("refresh").title = t("refresh");
+  $("start-hint").textContent = t("startHint");
+  $("start-folder").textContent = t("mOpenFolder");
+  $("start-open").textContent = t("mOpen");
+  $("start-new").textContent = t("mNew");
+  $("start-recent").textContent = t("mRecentFolders");
   menu.render();
   hexview.redraw();
   if (active) {
@@ -1186,7 +1226,7 @@ function settingsChanged(s) {
 function settingsShown(shown) {
   layout(shown);
   renderTabs();
-  if (!shown && !(active && kindOf(active) !== "editor")) view.focus();
+  if (!shown && active && kindOf(active) === "editor") view.focus();
 }
 
 // --- Start ---
@@ -1196,6 +1236,10 @@ async function main() {
   setLanguage(settings.get().language);
   applyTexts();
   $("side-folder").addEventListener("click", openFolder);
+  $("start-folder").addEventListener("click", openFolder);
+  $("start-open").addEventListener("click", open);
+  $("start-new").addEventListener("click", newTab);
+  $("start-recent").addEventListener("click", () => openRecent("folder"));
   $("refresh").addEventListener("click", () => tree.reload());
   $("quick").addEventListener("close", () => view.focus());
   $("help").addEventListener("close", () => view.focus());
@@ -1257,8 +1301,11 @@ async function main() {
   // Files named on the command line, each in its own tab. The last one is shown.
   const started = await backend.startFiles();
   for (const result of started) openResult(result);
-  if (tabs.length === 0) newTab();
   restoring = false;
+  if (tabs.length === 0) {
+    layout(); // no file: the start view, or an empty place with a folder
+    refresh();
+  }
   // What the command line named counts as opened by the user (the session does not).
   if (folder.path) noteRecent("folder", folder.path);
   for (const result of started) if (!result.err) noteRecent("file", result.path);

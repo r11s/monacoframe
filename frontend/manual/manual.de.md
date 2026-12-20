@@ -23,7 +23,8 @@ gibt es mit Absicht nicht.
 
 ## Der erste Start
 
-Beim ersten Start ist das Fenster leer. Wähle mit **Datei > Ordner öffnen …** einen Ordner: Seine Dateien erscheinen links im
+Beim ersten Start zeigt das Fenster eine Startansicht mit ein paar Knöpfen (Ordner öffnen, Datei öffnen, Neue Datei, Zuletzt
+geöffnete Ordner), keine leere Datei. Wähle mit **Datei > Ordner öffnen …** einen Ordner: Seine Dateien erscheinen links im
 Dateibaum, und ein Klick öffnet eine Datei in einem Tab. Du kannst MonacoFrame auch mit einem Ordner oder Dateien in der
 Kommandozeile starten:
 
@@ -78,7 +79,7 @@ Strg unter Windows und Linux, Cmd unter macOS. MonacoFrame hat keine besonderen 
 | `Strg+N` | Neue Datei |
 | `Strg+O` | Datei öffnen |
 | `Strg+S`, `Strg+Umschalt+S` | Speichern, Speichern unter |
-| `Strg+W` | Tab schließen |
+| `Strg+W` | Datei (den Tab) schließen |
 | `Strg+Tab`, `Strg+Umschalt+Tab` | Nächster, vorheriger Tab (auch `Strg+Bild ab`, `Strg+Bild auf`) |
 | `Strg+P` | Schnell öffnen |
 | `Strg+G` | Gehe zu Zeile |
@@ -107,16 +108,24 @@ Dateien der offenen Tabs oben. Die Liste wird jedes Mal neu gelesen, neue Dateie
 
 ### Zuletzt geöffnet
 
-**Datei > Zuletzt geöffnet …** listet die Ordner und Dateien auf, die du zuletzt geöffnet hast, die neuesten zuerst. Tippe ein paar
-Buchstaben zum Suchen, Enter öffnet. Ein Ordner ersetzt den offenen (die offenen Dateien werden vorher geschlossen, mit einer Frage
-zu ungespeicherten Änderungen); eine Datei öffnet sich in einem Tab. Was schon offen ist, steht nicht in der Liste, und was gerade
-nicht gefunden wird, auch nicht. **Liste leeren** am Ende leert die Liste.
+**Datei > Zuletzt geöffnete Ordner …** und **Zuletzt geöffnete Dateien …** listen die Ordner oder die Dateien auf, die du zuletzt
+geöffnet hast, die neuesten zuerst. Tippe ein paar Buchstaben zum Suchen, Enter öffnet. Ein Ordner ersetzt den offenen (die offenen
+Dateien werden vorher geschlossen, mit einer Frage zu ungespeicherten Änderungen); eine Datei öffnet sich in einem Tab. Was schon
+offen ist, steht nicht in der Liste, und was gerade nicht gefunden wird, auch nicht. **Beide Listen leeren** am Ende leert beide
+Listen.
 
 ### Ein anderer Ordner
 
-Wenn du einen anderen Ordner öffnest (Datei > Ordner öffnen oder Zuletzt geöffnet), werden die offenen Dateien zuerst geschlossen.
+Wenn du einen anderen Ordner öffnest (Datei > Ordner öffnen oder Zuletzt geöffnete Ordner), werden die offenen Dateien zuerst geschlossen.
 Haben einige ungespeicherte Änderungen, nennt ein einziger Dialog sie: Alle speichern, Nicht speichern oder Abbrechen. Abbrechen
 lässt alles, wie es war. Zwei offene Dateien mit gleichem Namen zeigen im Tab ihren Ordner neben dem Namen (`main.go  src`).
+
+### Dateien und Ordner schließen
+
+**Datei > Datei schließen** (`Strg+W`) schließt den gezeigten Tab. Es bleibt keine leere Datei „Unbenannt“ zurück: Nach der letzten
+Datei zeigt das Fenster die Startansicht (ohne Ordner) oder eine leere Fläche (mit Ordner). **Datei > Ordner schließen** schließt alle
+Dateien (mit einer Frage zu ungespeicherten Änderungen, wie beim Öffnen eines anderen Ordners) und leert den Dateibaum. Beides ist
+ausgegraut, wenn nichts zu schließen ist.
 
 ### Schließen und ungespeicherte Dateien
 
@@ -299,8 +308,8 @@ Erklärung und ihr Bedienelement. Eine Einstellung, die vom Standard abweicht, h
 
 ## Was gespeichert wird
 
-Drei Dateien im Einstellungsordner deines Benutzers: `settings.json`, `session.json` und `recent.json` (die Liste von Datei > Zuletzt
-geöffnet). Deine eigenen Farbschemas liegen nicht dort, sondern in `.monacoframe/themes` in deinem Home-Ordner (siehe
+Drei Dateien im Einstellungsordner deines Benutzers: `settings.json`, `session.json` und `recent.json` (die Listen von Datei > Zuletzt
+geöffnete Ordner / Dateien). Deine eigenen Farbschemas liegen nicht dort, sondern in `.monacoframe/themes` in deinem Home-Ordner (siehe
 [Eigene Farbschemas](#eigene-farbschemas)).
 
 | System | Ordner |

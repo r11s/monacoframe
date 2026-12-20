@@ -71,6 +71,17 @@ export async function setRoot(path, name) {
   render();
 }
 
+// clearRoot shows no folder at all (File > Close Folder).
+export function clearRoot() {
+  root = null;
+  expanded.clear();
+  lists.clear();
+  focusPath = "";
+  clip = null;
+  edit = null;
+  render();
+}
+
 // setActive marks the file that is shown in the editor.
 export function setActive(path) {
   activePath = path || "";

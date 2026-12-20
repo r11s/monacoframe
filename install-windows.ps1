@@ -12,7 +12,7 @@
 # If PowerShell refuses to run the script (execution policy), start it like this:
 #   powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
 $ErrorActionPreference = 'Stop'           # stop at the first error
-Set-Location -LiteralPath $PSScriptRoot   # go to the script's folder
+# The script does not change the folder of the shell: it uses full paths ($PSScriptRoot).
 
 $source = Join-Path $PSScriptRoot 'monacoframe.exe'
 $defaultFolder = Join-Path $env:LOCALAPPDATA 'Programs\MonacoFrame'

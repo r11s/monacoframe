@@ -61,7 +61,8 @@ settings. It has no extensions, no terminal and no Git view, on purpose.</p>
 
 <h2 id="the-first-start">The first start</h2>
 
-<p>On the first start the window is empty. Use <strong>File &gt; Open Folder …</strong> to choose a
+<p>On the first start the window shows a start view with a few buttons (Open Folder, Open File, New File,
+Recent Folders), not an empty file. Use <strong>File &gt; Open Folder …</strong> to choose a
 folder: its files appear in the file tree on the left, and a click opens a file in a tab.
 You can also start MonacoFrame with a folder or files on the command line:</p>
 
@@ -134,7 +135,7 @@ those of the menus.</p>
 </tr>
 <tr>
 <td><code>Ctrl+W</code></td>
-<td>Close the tab</td>
+<td>Close the file (the tab)</td>
 </tr>
 <tr>
 <td><code>Ctrl+Tab</code>, <code>Ctrl+Shift+Tab</code></td>
@@ -208,17 +209,25 @@ list is read again every time, so new files are found. At most 20000 files are s
 
 <h3 id="open-recent">Open Recent</h3>
 
-<p><strong>File &gt; Open Recent …</strong> lists the folders and files you opened last, the newest first.
-Type a few letters to search, Enter opens. A folder replaces the open one (the open files are closed
-first, with one question about unsaved changes); a file opens in a tab. What is open already is not
-listed, and neither is what cannot be found now. <strong>Clear List</strong> at the end empties the list.</p>
+<p><strong>File &gt; Open Recent Folders …</strong> and <strong>Open Recent Files …</strong> list the folders or the files you opened last,
+the newest first. Type a few letters to search, Enter opens. A folder replaces the open one (the open
+files are closed first, with one question about unsaved changes); a file opens in a tab. What is open
+already is not listed, and neither is what cannot be found now. <strong>Clear Both Lists</strong> at the end empties
+both lists.</p>
 
 <h3 id="another-folder">Another folder</h3>
 
-<p>Opening another folder (File &gt; Open Folder or Open Recent) closes the open files first. If some of
+<p>Opening another folder (File &gt; Open Folder or Open Recent Folders) closes the open files first. If some of
 them have unsaved changes, one dialog names them: Save All, Don&#39;t Save or Cancel. Cancel keeps everything
 as it was. Two open files with the same name show their folder beside the name in the tab
 (<code>main.go  src</code>).</p>
+
+<h3 id="closing-files-and-folders">Closing files and folders</h3>
+
+<p><strong>File &gt; Close File</strong> (<code>Ctrl+W</code>) closes the tab that is shown. There is no empty &quot;Untitled&quot; file left behind: after the last file
+the window shows the start view (without a folder) or an empty place (with a folder). <strong>File &gt; Close Folder</strong> closes all files
+(with one question about unsaved changes, like opening another folder) and empties the file tree. Both are off when there is
+nothing to close.</p>
 
 <h3 id="closing-and-unsaved-files">Closing and unsaved files</h3>
 
@@ -501,7 +510,7 @@ at once.</p>
 <h2 id="what-is-saved">What is saved</h2>
 
 <p>Three files in the settings folder of your user: <code>settings.json</code>, <code>session.json</code> and
-<code>recent.json</code> (the list of File &gt; Open Recent). Your own color schemes are not there but in
+<code>recent.json</code> (the lists of File &gt; Open Recent Folders / Files). Your own color schemes are not there but in
 <code>.monacoframe/themes</code> in your home folder (see <a href="#own-color-schemes">Own color schemes</a>).</p>
 
 <table>
