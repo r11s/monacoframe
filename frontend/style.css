@@ -39,6 +39,8 @@ body {
 }
 #bar { border-bottom: 1px solid var(--line); }
 #status { border-top: 1px solid var(--line); gap: 16px; font-size: 12px; }
+/* An empty line at the end keeps the height of the bar when there is no file and all texts are empty. */
+#status::after { content: "\200b"; }
 #side button, #settings button, #help button {
   font: inherit;
   color: inherit;
