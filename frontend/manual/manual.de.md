@@ -5,7 +5,7 @@
 - [Das Fenster](#das-fenster)
 - [Tasten](#tasten)
 - [Dateien und Ordner](#dateien-und-ordner)
-- [Vorschau von Markdown und HTML](#vorschau-von-markdown-und-html)
+- [Vorschau von Markdown, HTML und SVG](#vorschau-von-markdown-html-und-svg)
 - [Browser und Drucken](#browser-und-drucken)
 - [Bilder und Hex](#bilder-und-hex)
 - [Farbschemas](#farbschemas)
@@ -86,7 +86,7 @@ Strg unter Windows und Linux, Cmd unter macOS. MonacoFrame hat keine besonderen 
 | `Strg+B` | Seitenleiste zeigen oder verstecken |
 | `Strg+,` | Einstellungen |
 | `Strg+K`, dann `Strg+T` | Farbdesigns des gezeigten Aussehens |
-| `Strg+Umschalt+V` | Vorschau von Markdown oder HTML |
+| `Strg+Umschalt+V` | Vorschau von Markdown, HTML oder SVG |
 | `Strg+F`, `Strg+H` | Suchen, Ersetzen (unter macOS `Alt+Cmd+F` für Ersetzen) |
 | `Alt+Hoch`, `Alt+Runter` | Zeile verschieben |
 | `Umschalt+Alt+Runter` | Zeile duplizieren |
@@ -144,12 +144,15 @@ Beim nächsten Start zeigt MonacoFrame das Fenster dort, wo es war (wenn dieser 
 des Baums, die Seitenleiste und die Tabs mit ihren Dateien und Cursorn. Dateien, die es nicht mehr gibt, bleiben weg. Nicht
 gespeicherte Texte werden nicht gemerkt: Beim Schließen wird danach gefragt.
 
-## Vorschau von Markdown und HTML
+## Vorschau von Markdown, HTML und SVG
 
-Bei einer Datei mit der Endung `.md`, `.markdown`, `.html`, `.htm` und einigen weiteren öffnet **Ansicht > Vorschau**
+Bei einer Datei mit der Endung `.md`, `.markdown`, `.html`, `.htm`, `.svg` und einigen weiteren öffnet **Ansicht > Vorschau**
 (`Strg+Umschalt+V`) eine Vorschau rechts vom Editor. Sie folgt dem, was du tippst, und den Farben des Themas. Den Balken zwischen
 Editor und Vorschau kannst du ziehen. Die Vorschau steht auch in den Kontextmenüs des Editors, des Tabs und der Vorschau selbst.
 
+- **SVG:** Die Datei öffnet sich mit dem Bild schon in der Vorschau (`Strg+Umschalt+V` schließt sie). Das Bild füllt die Fläche, auf
+  einem Schachbrett, das die durchsichtigen Stellen zeigt, und es folgt dem, was du tippst. Ein Skript im SVG läuft nicht, und
+  verlinkte Bilder oder Schriften werden nicht geladen. Solange der Text kein gültiges SVG ist, steht dort ein kurzer Hinweis.
 - **Scrollen** geht in beide Richtungen: Die Vorschau folgt dem Editor, und der Editor folgt, wenn du die Vorschau scrollst.
 - **Markdown:** Ein Doppelklick auf einen Block führt zurück in den Editor, mit dem Cursor in seiner Zeile. **Esc** in der Vorschau
   gibt dem Editor den Fokus zurück.
@@ -192,8 +195,8 @@ Syntaxfarben, ein helles Schema behält sie. Die Seite ist eine Kopie: Zeige sie
 
 Eine Datei mit der Endung .png, .jpg, .jpeg, .gif, .bmp, .ico, .webp oder .avif öffnet sich in einem Tab als Bild, ganz im Fenster
 und nie größer, als sie ist. Ein Klick zeigt die wirkliche Größe, ein zweiter geht zurück. Ein Schachbrett zeigt die durchsichtigen
-Stellen, und die Statusleiste nennt den Typ und die Größe. Ein Bild kann nicht bearbeitet werden. SVG ist Text und öffnet sich im
-Editor.
+Stellen, und die Statusleiste nennt den Typ und die Größe. Ein Bild kann nicht bearbeitet werden. SVG ist Text: Es öffnet sich im
+Editor, mit dem Bild daneben (siehe [Vorschau von Markdown, HTML und SVG](#vorschau-von-markdown-html-und-svg)).
 
 Eine Datei, die kein Text ist (Programme, Archive, Dokumente), öffnet sich als **Hex und ASCII**, nur lesbar:
 

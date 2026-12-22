@@ -5,7 +5,7 @@
 - [The window](#the-window)
 - [Keys](#keys)
 - [Files and folders](#files-and-folders)
-- [Preview of Markdown and HTML](#preview-of-markdown-and-html)
+- [Preview of Markdown, HTML and SVG](#preview-of-markdown-html-and-svg)
 - [Browser and printing](#browser-and-printing)
 - [Pictures and hex](#pictures-and-hex)
 - [Color schemes](#color-schemes)
@@ -89,7 +89,7 @@ those of the menus.
 | `Ctrl+B` | Show or hide the side bar |
 | `Ctrl+,` | Settings |
 | `Ctrl+K`, then `Ctrl+T` | Color themes of the look that is shown |
-| `Ctrl+Shift+V` | Preview of Markdown or HTML |
+| `Ctrl+Shift+V` | Preview of Markdown, HTML or SVG |
 | `Ctrl+F`, `Ctrl+H` | Find, Replace (on macOS `Alt+Cmd+F` for Replace) |
 | `Alt+Up`, `Alt+Down` | Move the line |
 | `Shift+Alt+Down` | Duplicate the line |
@@ -151,14 +151,17 @@ screen), the folder of the tree, the side bar, and the tabs with their files and
 that are gone are left out. Texts that were not saved are not remembered: closing asks about
 them.
 
-## Preview of Markdown and HTML
+## Preview of Markdown, HTML and SVG
 
 For a file ending in `.md`, `.markdown`, `.html`,
-`.htm` and a few more, **View > Preview** (`Ctrl+Shift+V`) opens a
+`.htm`, `.svg` and a few more, **View > Preview** (`Ctrl+Shift+V`) opens a
 preview right of the editor. It follows what you type and the colors of the theme. The bar between
 editor and preview can be dragged. The preview is also in the context menus of the editor, the tab and
 the preview itself.
 
+- **SVG:** the file opens with its picture already shown (`Ctrl+Shift+V` closes it). The picture fills the pane on a checkerboard
+  that shows the transparent parts, and it follows what you type. A script in the SVG does not run, and linked pictures or
+  fonts are not loaded. While the text is not valid SVG, the pane shows a short hint.
 - **Scrolling** goes both ways: the preview follows the editor, and the editor follows
   when you scroll the preview.
 - **Markdown:** a double click on a block goes back to the editor, with the cursor in its
@@ -209,7 +212,7 @@ copy: show it again after a change.
 A file ending in .png, .jpg, .jpeg, .gif, .bmp, .ico, .webp or .avif opens in a tab as a picture,
 all of it in the window and never larger than it is. A click shows its real size, a second click goes
 back. A checkerboard shows the transparent parts, and the status bar names the type and the size.
-A picture cannot be edited. SVG is text and opens in the editor.
+A picture cannot be edited. SVG is text: it opens in the editor with its picture beside it (see [Preview of Markdown, HTML and SVG](#preview-of-markdown-html-and-svg)).
 
 A file that is no text (programs, archives, documents) opens as **hex and ASCII**, read
 only:

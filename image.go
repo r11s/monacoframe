@@ -15,7 +15,7 @@ import (
 var maxImage int64 = 32 << 20
 
 // The endings of the pictures that the web view of every system shows, with their types. SVG is not
-// here: it is text, and it is edited like text.
+// here: it is text, and it is edited like text (its picture is the preview, frontend/js/preview.js).
 var imageTypes = map[string]string{
 	".png":  "image/png",
 	".jpg":  "image/jpeg",
