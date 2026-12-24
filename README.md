@@ -336,7 +336,7 @@ what is wrong with them (a problem also shows in the message bar at the start) a
   one is replaced (an update). At most 30 plugins of the user.
 
 A change works at once and in all windows (`plugins:changed`). A scheme that is gone (its plugin switched off or removed) is replaced by the
-standard colors in the settings.
+standard colors in the settings. Schemes of the user whose `base` is a scheme of a plugin that is switched off wait (no message) until it is on again; a base that no plugin has is still a mistake.
 
 Without the plugin vim-colors only the standard colors "MonacoFrame" (and the own schemes of the user) are left; a setting
 that names a scheme that is gone is reset to the standard colors.

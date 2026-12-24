@@ -320,7 +320,8 @@ In diesem Fenster hat jedes Plugin einen Knopf **Ausschalten** (oder **Einschalt
 lassen sich nicht löschen, aber ausschalten. Eigene Plugins haben zusätzlich **Entfernen** (fragt vorher und löscht den Ordner). Mit **Aus Ordner installieren …**
 und **Aus ZIP installieren …** unten holst du ein Plugin aus einem Ordner oder einer `.zip`-Datei in deinen Plugin-Ordner; ein Plugin mit
 derselben id wird ersetzt, so aktualisierst du auch eines. Eine Änderung gilt sofort, in allen Fenstern. Ist ein Farbschema, das du benutzt,
-weg, weil sein Plugin aus ist oder entfernt wurde, kommen die Standardfarben zurück.
+weg, weil sein Plugin aus ist oder entfernt wurde, kommen die Standardfarben zurück. Eigene Farbschemas, die ein Schema eines
+Plugins als `base` nennen (zum Beispiel `"base": "delek"`), werden nicht angeboten, solange das Plugin aus ist; sie kommen zurück, wenn du es einschaltest.
 
 Ein Plugin ist ein Ordner mit einer Datei `plugin.json`. Eigene Plugins kommen nach `~/.monacoframe/plugins`
 (unter Windows `C:\Users\<Name>\.monacoframe\plugins`), je Plugin ein Ordner:

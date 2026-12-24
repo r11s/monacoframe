@@ -15,6 +15,11 @@ export const standard = "monacoframe";
 export const schemes = [];
 export const setPlugin = list => schemes.splice(0, schemes.length, ...list);
 
+// The ids of schemes of plugins that are switched off: schemes of the user may name one of them as their base
+// (schemeimport.js); they wait until the plugin is on again.
+export const off = new Set();
+export const setOff = ids => { off.clear(); for (const id of ids) off.add(id); };
+
 // The schemes of the user (ownschemes.js reads them from ~/.monacoframe/themes): same form, with the
 // id "own:vim/<file>" or "own:monaco/<file>" and own: { kind, file } besides. The list is replaced
 // whenever the files are read again.

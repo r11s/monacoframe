@@ -87,7 +87,7 @@ type PluginInfo struct {
 	Description string `json:"description"`
 	License     string `json:"license"`
 	Source      string `json:"source"`   // "bundled" or "user"
-	Disabled    bool   `json:"disabled"` // switched off: its schemes are not given
+	Disabled    bool   `json:"disabled"` // switched off: the interface does not use its schemes
 	Dir         string `json:"dir"`      // where it is ("" for a bundled one)
 	Schemes     string `json:"schemes"`  // the text of the schemes file, "" if the plugin has none
 	Err         string `json:"err"`      // a code if the plugin cannot be used
@@ -234,7 +234,6 @@ func listPlugins(bundled fs.FS, userDir string, disabled map[string]bool) Plugin
 	for i := range result.Plugins {
 		if disabled[result.Plugins[i].ID] {
 			result.Plugins[i].Disabled = true
-			result.Plugins[i].Schemes = ""
 		}
 	}
 	return result

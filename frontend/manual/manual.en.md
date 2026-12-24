@@ -343,7 +343,8 @@ In that window each plugin has a button **Switch off** (or **Switch on**); the p
 cannot be deleted, but they can be switched off. Your own plugins also have **Remove** (it asks first and deletes the folder). **Install from folder …**
 and **Install from ZIP …** at the bottom take a plugin from a folder or a `.zip` file and put it into your plugin folder; a plugin with the
 same id is replaced, so this is also how you update one. A change works at once, in all windows. If a color scheme that you use
-is gone because its plugin is off or removed, the standard colors come back.
+is gone because its plugin is off or removed, the standard colors come back. Color schemes of your own that name a scheme of a
+plugin as their `base` (for example `"base": "delek"`) are not offered while that plugin is off; they come back when it is switched on.
 
 A plugin is a folder with a file `plugin.json`. Your own plugins go into `~/.monacoframe/plugins`
 (on Windows `C:\Users\<name>\.monacoframe\plugins`), one folder for each:

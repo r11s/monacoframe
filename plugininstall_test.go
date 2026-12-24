@@ -261,10 +261,10 @@ func TestDisabledPlugins(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 
-	// Listed, but nothing given.
+	// Listed and read, but marked.
 	bundled := demoFS(goodManifest, `{"schemes":[]}`)
 	list := listPlugins(bundled, "", map[string]bool{"demo": true}).Plugins
-	if len(list) != 1 || !list[0].Disabled || list[0].Schemes != "" || list[0].Err != "" {
+	if len(list) != 1 || !list[0].Disabled || list[0].Schemes == "" || list[0].Err != "" {
 		t.Errorf("got %+v", list)
 	}
 }

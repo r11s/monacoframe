@@ -17,7 +17,7 @@ export const names = kind => files.filter(file => file.kind === kind).map(file =
 // Is this path a file of the folder of the schemes?
 export const isThemeFile = (path, windows) => inFolder(dir, path, windows);
 
-// reload reads the folder again. A file that cannot be used keeps the last good version of its scheme
+// reload reads the folder again (a scheme whose base is in a plugin that is switched off is left out, without a problem). A file that cannot be used keeps the last good version of its scheme
 // (if there was one); that is a problem to tell the user: { kind, file, message }.
 // The answer is { problems, cut }.
 export async function reload() {
@@ -40,6 +40,7 @@ export async function reload() {
       problem = file.err === "tooLarge" ? "the file is too large" : file.err === "notUtf8" ? "the file is not UTF-8" : file.detail || file.err;
     } else {
       const parsed = parseFile(file.kind, file.file, file.text);
+      if (parsed.skip) continue; // waits for a plugin that is switched off
       if (parsed.error) problem = parsed.error;
       else list.push(parsed.scheme);
     }

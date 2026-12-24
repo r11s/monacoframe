@@ -342,6 +342,20 @@ const sch = await import(pathToFileURL(path.join(js, "schemes.js")));
 
   // A file for Vim.
   const desert = sch.find("desert");
+  // The plugin of the base is switched off: no mistake, the scheme waits (skip), a base that never was is still a mistake.
+  {
+    const keep = colors.schemes.slice();
+    colors.setPlugin([]);
+    colors.setOff(["desert"]);
+    const waiting = si.parseVim(JSON.stringify({ base: "desert", name: "Mine" }), "mine.json");
+    eq(waiting.skip, true, "base in a plugin that is off: skip");
+    ok(waiting.error.includes("switched off"), "and it says why");
+    const typo = si.parseVim(JSON.stringify({ base: "dessert", name: "Mine" }), "mine.json");
+    ok(typo.error.includes("no color scheme") && !typo.skip, "a wrong base is a mistake");
+    colors.setOff([]);
+    colors.setPlugin(keep);
+    eq(si.parseVim(JSON.stringify({ base: "desert", name: "Mine" }), "mine.json").skip, undefined, "on again: it works");
+  }
   let r = si.parseVim(JSON.stringify({ base: "desert", name: "Mine", syntax: { Comment: "#FF0000 iu" } }), "mine.json");
   eq(r.scheme.id, "own:vim/mine");
   eq(r.scheme.name, "Mine");

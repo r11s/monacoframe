@@ -4,7 +4,7 @@
 // when the program starts, before the settings (they may name a scheme of a plugin).
 
 import * as backend from "./backend.js";
-import { standard, setPlugin } from "./schemes.js";
+import { standard, setPlugin, setOff } from "./schemes.js";
 import { parseSchemes } from "./pluginparse.js";
 
 let list = [];  // what is shown in Help > Plugins
@@ -38,6 +38,7 @@ export async function load() {
   if (!result || result.err) return;
   dir = result.dir || "";
   const schemes = [];
+  const off = [];
   const taken = new Set([standard]);
   list = (result.plugins || []).map(plugin => {
     const item = { id: plugin.id, name: plugin.name, version: plugin.version, description: plugin.description,
@@ -47,7 +48,8 @@ export async function load() {
       const read = parseSchemes(plugin.schemes, standard, taken);
       for (const scheme of read.schemes) {
         taken.add(scheme.id);
-        schemes.push({ ...scheme, plugin: plugin.id });
+        if (plugin.disabled) off.push(scheme.id); // known, but not used
+        else schemes.push({ ...scheme, plugin: plugin.id });
       }
       item.schemes = read.schemes.length;
       item.problems = read.problems;
@@ -55,4 +57,5 @@ export async function load() {
     return item;
   });
   setPlugin(schemes);
+  setOff(off);
 }

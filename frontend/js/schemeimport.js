@@ -23,7 +23,7 @@
 // The answer is { scheme } or { error: "what is wrong" }.
 
 import { opaque, rulesOf, bracketColors, windowColors } from "./schemebuild.js";
-import { schemes as builtin } from "./schemes.js";
+import { schemes as builtin, off as switchedOff } from "./schemes.js";
 
 export const kinds = ["vim", "monaco"];
 export const MAX_FILES = 50;      // for each kind
@@ -104,7 +104,11 @@ export function parseVim(text, file) {
   let base = null;
   if (data.base !== undefined) {
     base = builtin.find(scheme => scheme.id === data.base);
-    if (!base) return { error: `base: no color scheme "${String(data.base).slice(0, 40)}"` };
+    if (!base) {
+      // The scheme of a plugin that is switched off: not wrong, it waits (skip: no message, not kept).
+      if (switchedOff.has(data.base)) return { error: `base: the plugin of "${String(data.base).slice(0, 40)}" is switched off`, skip: true };
+      return { error: `base: no color scheme "${String(data.base).slice(0, 40)}"` };
+    }
   }
   const type = data.type === undefined ? base?.type : data.type;
   if (type !== "light" && type !== "dark") return { error: 'type: "light" or "dark" is needed (or a base)' };
