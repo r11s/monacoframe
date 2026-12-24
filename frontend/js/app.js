@@ -344,6 +344,7 @@ function editorMenuActions() {
     { id: "preview", label: t("mPreview"), when: "mfPreviewable", run: () => togglePreview() },
     { id: "browser", label: t("mOpenBrowser"), when: "mfBrowse", run: () => openInBrowser() },
     { id: "showhtml", label: t("mShowHtml"), when: "mfShowHtml", run: () => showAsHtml() },
+    { id: "format", label: t("mFormat"), when: "mfFormat", run: formatDocument },
     // The word wrap: the entry says what a click does (a menu of Monaco has no check marks).
     { id: "wrap", label: t(settings.get().wordWrap === "on" ? "cmWrapOff" : "cmWrapOn"), when: "mfAlways", run: toggleWrap },
   ];
@@ -358,6 +359,7 @@ function setEditorConditions() {
   view.setCondition("mfPreviewable", name !== "");
   view.setCondition("mfBrowse", canBrowse(active));
   view.setCondition("mfShowHtml", !!active && kindOf(active) === "editor");
+  view.setCondition("mfFormat", !!active && kindOf(active) === "editor" && view.canFormat(active.buffer));
 }
 
 // View > Hex View: the bytes of the file on the disk instead of the text or the picture, and back.
@@ -861,6 +863,16 @@ async function reloadSchemes() {
   if (problems.length) showSchemeProblems(problems);
 }
 
+// Edit > Format Document (Shift+Alt+F): JSON gets the usual layout. Text that is no JSON stays as it is, and the
+// message says where the mistake is.
+function formatDocument() {
+  if (!active || kindOf(active) !== "editor") return;
+  const result = view.formatDocument(active.buffer);
+  if (result.error) showError("badJson", `${result.error}, ${t("atLine", result.line, result.column)}`);
+  else if (result.done || result.same) clearError();
+  view.focus();
+}
+
 // --- Plugins (Help > Plugins …) ---
 
 // Plugins were installed, removed, switched on or off, here or in another window: read them again, use what they
@@ -1182,6 +1194,8 @@ function buildMenus() {
       { id: "duplicate", label: t("mDuplicate"), keys: "Shift+Alt+Down", run: edit("editor.action.copyLinesDownAction") },
       { id: "moveUp", label: t("mMoveUp"), keys: "Alt+Up", run: edit("editor.action.moveLinesUpAction") },
       { id: "moveDown", label: t("mMoveDown"), keys: "Alt+Down", run: edit("editor.action.moveLinesDownAction") },
+      "-",
+      { id: "format", label: t("mFormat"), keys: "Shift+Alt+F", disabled: !active || kindOf(active) !== "editor" || !view.canFormat(active.buffer), run: formatDocument },
     ] },
     { id: "view", label: t("menuView"), items: [
       { id: "side", label: t("mSide"), keys: "Mod+B", checked: !$("side").hidden, run: toggleSide },
@@ -1346,6 +1360,7 @@ async function main() {
   });
   view.setMenuActions(editorMenuActions());
   view.chord(() => pickTheme());
+  view.formatKey(formatDocument);
   hexview.init((code, detail, name) => showError(code, detail, name));
   applyAppearance(settings.get());
   darkQuery.addEventListener("change", () => {

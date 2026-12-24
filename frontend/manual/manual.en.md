@@ -95,6 +95,7 @@ those of the menus.
 | `Ctrl+F`, `Ctrl+H` | Find, Replace (on macOS `Alt+Cmd+F` for Replace) |
 | `Alt+Up`, `Alt+Down` | Move the line |
 | `Shift+Alt+Down` | Duplicate the line |
+| `Shift+Alt+F` | Format Document (JSON files) |
 | `Alt+Click`, `Ctrl+Alt+Up/Down` | More cursors |
 | `Ctrl+Plus`, `Ctrl+-`, `Ctrl+0` | Larger, smaller, normal font |
 | `F2` | Rename in the file tree |

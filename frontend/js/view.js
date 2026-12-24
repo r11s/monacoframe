@@ -5,6 +5,8 @@
 // position were when it was left, and the version that is on the disk.
 
 import monaco from "../vendor/monaco/monaco.js";
+import { formatJson } from "./jsonformat.js";
+import * as jsonlanguage from "./jsonlanguage.js";
 import * as vimcolor from "./vimcolor.js";
 import { stack } from "./fonts.js";
 
@@ -13,6 +15,8 @@ import { stack } from "./fonts.js";
 self.MonacoEnvironment = {
   getWorker: () => new Worker(new URL("../vendor/monaco/editor.worker.js", import.meta.url)),
 };
+
+jsonlanguage.register(monaco); // before the first text: the language comes from the name of the file
 
 let editor = null;
 let current = null; // the buffer that is shown
@@ -290,6 +294,33 @@ export const focus = () => editor.focus();
 export function run(command) {
   editor.focus();
   editor.trigger("menu", command, null);
+}
+
+// Can the text of this file be formatted (Edit > Format Document)? Today: JSON (jsonformat.js).
+export const canFormat = buffer => !!buffer && buffer.model.getLanguageId() === "json";
+
+// formatDocument formats the text of the file that is shown, as one step that undo takes back, and keeps the cursor
+// on its line. The answer is { done: true }, { same: true } (it was formatted already), { unsupported: true } or
+// { error, line, column } (the text is no JSON; nothing changes).
+export function formatDocument(buffer) {
+  if (!canFormat(buffer) || editor.getModel() !== buffer.model) return { unsupported: true };
+  const model = buffer.model;
+  const options = model.getOptions();
+  const result = formatJson(model.getValue(), options.insertSpaces ? " ".repeat(options.tabSize) : "\t");
+  if (result.error) return result;
+  if (result.text === model.getValue().replace(/\r\n/g, "\n")) return { same: true };
+  const cursor = editor.getPosition();
+  editor.pushUndoStop();
+  editor.executeEdits("format", [{ range: model.getFullModelRange(), text: result.text }]);
+  editor.pushUndoStop();
+  if (cursor) editor.setPosition(model.validatePosition(cursor));
+  return { done: true };
+}
+
+// Shift+Alt+F in the editor calls run (Monaco would look for a formatter of its own, which is not there).
+export function formatKey(run) {
+  const { KeyMod, KeyCode } = monaco;
+  editor.addCommand(KeyMod.Shift | KeyMod.Alt | KeyCode.KeyF, run);
 }
 
 // A new name (after "Save As", rename, move): the language may change with the extension. "" is no name (the file is gone).

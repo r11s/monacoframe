@@ -84,6 +84,13 @@ Reveal in File Explorer, Cut, Copy, Paste, Copy Path, Copy Relative Path, Rename
 Delete asks first and moves the item to the trash of the system (Recycle Bin, Trash); where that is not possible it asks again before
 deleting for good. Open tabs follow a rename or move; a file that is deleted closes its tab, or, if it has unsaved changes, keeps the text in
 a tab without a name. Cut and Copy work inside the tree (not with other programs), and there is one item at a time.
+**Edit > Format Document** (Shift+Alt+F, also in the context menu of the editor) formats a JSON file: every value on its own line,
+indented like the setting says (spaces or tabs), `{}` and `[]` when empty. Keys keep their order, strings and numbers are copied
+letter for letter, so only the white space changes (`frontend/js/jsonformat.js`, tested in `tools/test-logic.mjs`). A step of undo takes it back.
+Text that is no JSON stays as it is and the message bar names the place of the mistake (JSON with comments is not formatted).
+The Monaco of MonacoFrame has no language services (they would need workers and several MB), so there is no formatter for CSS,
+HTML or JavaScript. JSON is a language of its own here (`frontend/js/jsonlanguage.js`: colors, brackets, quotes) because it is one of the
+services that were left out.
 Everything else is Monaco: Ctrl+F find,
 Ctrl+H replace, Alt+click or Ctrl+Alt+Up/Down more cursors, Ctrl+Z undo, and so on.
 

@@ -187,8 +187,8 @@ function onKey(event) {
   if (event.key === "Alt" && !isMac) document.body.classList.add("alt");
 
   // Alt+letter opens a menu (not on macOS: Option+letter types a character there;
-  // not with Ctrl: AltGr is Ctrl+Alt on Windows).
-  if (event.altKey && !event.ctrlKey && !event.metaKey && !isMac && event.key.length === 1) {
+  // not with Ctrl: AltGr is Ctrl+Alt on Windows; not with Shift: Shift+Alt+F is Format Document).
+  if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !isMac && event.key.length === 1) {
     if (document.querySelector("dialog[open]")) return;
     const letter = event.key.toLowerCase();
     const index = build().findIndex(menu => split(menu.label).letter.toLowerCase() === letter);

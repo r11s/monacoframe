@@ -282,6 +282,34 @@ eq(mac.shortcut("Mod+K Mod+T"), "⌘K ⌘T");
   ok(colors.find("blue"), "loaded again");
 }
 
+// ---------- Format Document (jsonformat.js) ----------
+{
+  const { formatJson } = await import(pathToFileURL(path.join(js, "jsonformat.js")));
+  eq(formatJson('{"a":1,"b":[1,2,{"c":null}],"d":{},"e":[]}\n').text,
+    '{\n  "a": 1,\n  "b": [\n    1,\n    2,\n    {\n      "c": null\n    }\n  ],\n  "d": {},\n  "e": []\n}\n');
+  eq(formatJson('[1, "x"]', "\t").text, '[\n\t1,\n\t"x"\n]', "tabs");
+  eq(formatJson(" \n 5 ").text, "5", "a plain value; no new line at the end if there was none");
+  eq(formatJson("{}\r\n").text, "{}\n", "an empty object, a line end");
+  // Nothing of the content changes.
+  const odd = '{"2":1,"1":2,"1":3,"big":12345678901234567890.123e+5,"s":"\\u00e4\\n\\/","n":-0.0}';
+  eq(formatJson(odd).text.replace(/\s+(?=(?:[^"]|"(?:[^"\\]|\\.)*")*$)/g, ""), odd, "same keys in the same order, same numbers and strings");
+  eq(JSON.parse(formatJson(odd).text), JSON.parse(odd), "same value");
+  const again = formatJson(formatJson(odd).text);
+  eq(again.text, formatJson(odd).text, "formatting twice changes nothing");
+  // What is no JSON is not touched; the place is told.
+  const bad = [['{"a":1,}', 1, 8], ['{"a" 1}', 1, 6], ["[1,2", 1, 5], ["// c\n{}", 1, 1], ["{'a':1}", 1, 2], ['{"a":\n"x\ny"}', 2, 1], ["[1]\n x", 2, 2], ["01", 1, 2], ["", 1, 1], ["[1 2]", 1, 4]];
+  for (const [text, line, column] of bad) {
+    const result = formatJson(text);
+    ok(result.error && result.text === undefined, `no JSON: ${JSON.stringify(text)}`);
+    eq([result.line, result.column], [line, column], `place of ${JSON.stringify(text)}`);
+  }
+  ok(formatJson("[".repeat(500)).error.includes("deeply"), "nested too deeply is an error, not a crash");
+  ok(formatJson("[".repeat(150) + "]".repeat(150)).text.startsWith("[\n"), "deep, but within the limit");
+  // The language of JSON files (jsonlanguage.js).
+  const lang = await import(pathToFileURL(path.join(js, "jsonlanguage.js")));
+  ok(lang.extensions.includes(".json") && lang.extensions.every(e => e.startsWith(".")), "extensions");
+}
+
 // ---------- Color theme list ----------
 
 const themepick = await import(pathToFileURL(path.join(js, "themepick.js")));

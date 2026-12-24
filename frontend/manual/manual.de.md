@@ -92,6 +92,7 @@ Strg unter Windows und Linux, Cmd unter macOS. MonacoFrame hat keine besonderen 
 | `Strg+F`, `Strg+H` | Suchen, Ersetzen (unter macOS `Alt+Cmd+F` für Ersetzen) |
 | `Alt+Hoch`, `Alt+Runter` | Zeile verschieben |
 | `Umschalt+Alt+Runter` | Zeile duplizieren |
+| `Umschalt+Alt+F` | Dokument formatieren (JSON-Dateien) |
 | `Alt+Klick`, `Strg+Alt+Hoch/Runter` | Mehrere Cursor |
 | `Strg+Plus`, `Strg+-`, `Strg+0` | Schrift größer, kleiner, normal |
 | `F2` | Umbenennen im Dateibaum |
