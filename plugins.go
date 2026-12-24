@@ -1,6 +1,8 @@
 // plugins.go: the plugins of MonacoFrame. A plugin is a folder with a file plugin.json that says what the
 // plugin brings; this file finds the folders and reads them, the user interface (frontend/js/plugins.js) uses
-// what is in them. There is no code of a plugin that runs: a plugin only gives data, so it can do no harm.
+// what is in them. Most plugins only give data (color schemes). A plugin that gives a "colorizer" brings a
+// JavaScript module as well: it runs in the window with the rights of the program, so installing one asks
+// the user first (see plugininstall.go), and the files of such a plugin are served to the window by pluginfiles.go.
 //
 // Where plugins are:
 //
@@ -16,9 +18,14 @@
 //	  "contributes": { "schemes": "schemes.json" } }
 //
 // api is the version of this form (1). id is the name of the folder: lower case letters, digits and "-".
-// contributes lists the files of the plugin that the program uses; today only "schemes": a JSON file with
-// color schemes (the form is in frontend/js/pluginparse.js). Anything else in the folder is ignored, and so
-// is an unknown entry of contributes.
+// contributes lists the files of the plugin that the program uses:
+//
+//	"schemes"    a JSON file with color schemes (the form is in frontend/js/pluginparse.js)
+//	"colorizer"  a JavaScript module (.js) that colors the text with its own rules (the interface is in
+//	             frontend/js/syntaxcolor.js). The plugin may have more files, in sub folders, that the module
+//	             loads: they are copied when it is installed, and served as /plugins/<id>/<path>.
+//
+// Anything else in the folder is ignored, and so is an unknown entry of contributes.
 //
 // At most maxPlugins of each place are read, and only the files that plugin.json names (a plain file name,
 // never a path), each at most maxPluginFile bytes. A folder that cannot be used is listed with its error, so
@@ -55,6 +62,7 @@ const (
 var (
 	pluginIDPattern   = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
 	pluginFilePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.json$`)
+	pluginCodePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.js$`)
 )
 
 // pluginsPath is the folder of the plugins of the user, "" if the home folder is not known.
@@ -75,7 +83,8 @@ type pluginManifest struct {
 	Description string `json:"description"`
 	License     string `json:"license"`
 	Contributes struct {
-		Schemes string `json:"schemes"`
+		Schemes   string `json:"schemes"`
+		Colorizer string `json:"colorizer"`
 	} `json:"contributes"`
 }
 
@@ -86,11 +95,13 @@ type PluginInfo struct {
 	Version     string `json:"version"`
 	Description string `json:"description"`
 	License     string `json:"license"`
-	Source      string `json:"source"`   // "bundled" or "user"
-	Disabled    bool   `json:"disabled"` // switched off: the interface does not use its schemes
-	Dir         string `json:"dir"`      // where it is ("" for a bundled one)
-	Schemes     string `json:"schemes"`  // the text of the schemes file, "" if the plugin has none
-	Err         string `json:"err"`      // a code if the plugin cannot be used
+	Source      string `json:"source"`    // "bundled" or "user"
+	Disabled    bool   `json:"disabled"`  // switched off: the interface does not use its schemes
+	Dir         string `json:"dir"`       // where it is ("" for a bundled one)
+	Schemes     string `json:"schemes"`   // the text of the schemes file, "" if the plugin has none
+	Colorizer   string `json:"colorizer"` // the name of the module that colors text, "" if the plugin has none
+	Stamp       int64  `json:"stamp"`     // when that module was changed (ms): the window loads a new one when it changes
+	Err         string `json:"err"`       // a code if the plugin cannot be used
 	Detail      string `json:"detail"`
 }
 
@@ -173,6 +184,20 @@ func readPlugin(fsys fs.FS, id, source, dir string) PluginInfo {
 			return bad(errPluginFile, file+" is no valid JSON")
 		}
 		info.Schemes = strings.TrimPrefix(string(text), "\xef\xbb\xbf")
+	}
+	if file := manifest.Contributes.Colorizer; file != "" {
+		if !pluginCodePattern.MatchString(file) {
+			return bad(errPluginManifest, `"contributes.colorizer" is not the name of a .js file`)
+		}
+		stat, err := fs.Stat(fsys, id+"/"+file)
+		if err != nil || !stat.Mode().IsRegular() {
+			return bad(errPluginFile, file+" is missing")
+		}
+		if stat.Size() > maxPluginFile {
+			return bad(errPluginFile, file+" is too large")
+		}
+		info.Colorizer = file
+		info.Stamp = stat.ModTime().UnixMilli()
 	}
 	return info
 }

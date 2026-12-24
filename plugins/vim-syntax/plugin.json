@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "id": "vim-syntax",
+  "name": "Syntax colors like Vim",
+  "version": "1.0.0",
+  "description": "Colors the code with the syntax rules of Vim, as gVim shows it, for the Vim color schemes. An experiment. 87 languages and formats; the file type is detected as in Vim.",
+  "license": "Vim",
+  "contributes": {
+    "colorizer": "colorizer.js"
+  }
+}

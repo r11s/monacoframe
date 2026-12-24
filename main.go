@@ -44,7 +44,7 @@ func main() {
 		Icon:     appIcon, // Dock icon on macOS, see icon_darwin.go
 		Services: []application.Service{application.NewService(files), application.NewService(webService)},
 		Assets: application.AssetOptions{
-			Handler: application.AssetFileServerFS(assets),
+			Handler: pluginFileHandler(files.pluginsDir, application.AssetFileServerFS(assets)),
 		},
 		// Quitting from outside the windows (Cmd+Q on macOS) goes through the user
 		// interfaces too: they ask about unsaved changes.

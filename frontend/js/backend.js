@@ -69,6 +69,8 @@ export const pluginFiles = () => Call.ByName(files + "PluginFiles");
 // Install a plugin: the user chooses a folder (kind "folder") or a .zip file (kind "zip"); the answer has the id in
 // name, or cancelled, or an error. RemovePlugin deletes a plugin of the user; SetPluginEnabled switches one on or off.
 export const installPlugin = kind => Call.ByName(files + "InstallPlugin", kind);
+// InstallPluginAt installs the plugin in the folder or .zip at path (after the user said yes to the question about its code).
+export const installPluginAt = path => Call.ByName(files + "InstallPluginAt", path);
 export const removePlugin = id => Call.ByName(files + "RemovePlugin", id);
 export const setPluginEnabled = (id, enabled) => Call.ByName(files + "SetPluginEnabled", id, enabled);
 // The version number.

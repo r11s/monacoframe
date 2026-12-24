@@ -369,7 +369,8 @@ easy to read (contrast of at least 4.5:1). The colors of the code stay as Vim ha
 
 <p><strong>Syntax colors like Vim</strong> (a setting in Editor): with a color scheme of Vim chosen, the code
 is colored with the syntax rules of Vim itself, so it looks as it does in gVim. Vim does not have to be
-installed. It works for 87 languages and formats; any other file keeps the colors of Monaco.</p>
+installed. It works for 87 languages and formats; any other file keeps the colors of Monaco. The rules are the plugin
+<strong>Syntax colors like Vim</strong>, which is not part of the program (see Plugins); without it the setting does nothing.</p>
 
 <h3 id="own-color-schemes">Own color schemes</h3>
 
@@ -496,9 +497,13 @@ plugin as their <code>base</code> (for example <code>&quot;base&quot;: &quot;del
 </code></pre>
 
 <p><code>id</code> is the name of the folder (lower case letters, digits and <code>-</code>). A plugin with the id of one that comes with the program
-replaces it. A plugin only brings data (today color schemes), it cannot run
-code. If a plugin or one of its schemes has a mistake, the message bar says so at the start and <strong>Help &gt; Plugins …</strong> shows
+replaces it. Most plugins only bring data (color schemes), they cannot run
+code. A plugin that colors text brings program code (a JavaScript module): MonacoFrame asks before it installs one, and only
+plugins that you trust should be installed. If a plugin or one of its schemes has a mistake, the message bar says so at the start and <strong>Help &gt; Plugins …</strong> shows
 the place; the rest still works.</p>
+
+<p>The plugin <strong>Syntax colors like Vim</strong> is in the folder <code>plugins/vim-syntax</code> of the MonacoFrame repository (6.6 MB, it is not part of the program). Install it with
+<strong>Help &gt; Plugins … &gt; Install from folder …</strong>; switch it off or remove it and the editor goes back to the colors of Monaco.</p>
 
 <p>If the plugin <strong>Vim color schemes</strong> is missing, only the standard colors are there, and a setting that names a
 scheme of the plugin goes back to the standard colors.</p>

@@ -101,11 +101,11 @@ Author and license of each scheme, as the header of its Vim file says:
 
 Where "not named in the file" stands, the header names no license. The headers are quoted in full in `LIZENZEN.md` of vim-semantic.
 
-## Syntax colors like Vim (`frontend/vendor/vim/`)
+## Syntax colors like Vim (the plugin `plugins/vim-syntax/`, not part of the program)
 
 The setting "Syntax colors like Vim" (an experiment) colors the code with the syntax rules of Vim, as gVim shows it.
 All of it comes from [vim-semantic](https://github.com/r11s/vim-semantic) (the author's own project), made into this
-folder by `tools/build-vim.mjs`:
+folder by `tools/build-vim.mjs`. The plugin folder has the licenses with it (`LICENSE`, `licenses/`):
 
 - `vim.js` and `worker.js`: the engine (`faerben.js`) and the detection of the file type (`erkennen.js`, `dateitypen.json`) of
   vim-semantic, bundled and minified (`worker.js` is the same engine as a Web Worker). The detection is derived from `filetype.vim` of Vim.

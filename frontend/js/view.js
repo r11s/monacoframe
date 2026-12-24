@@ -57,11 +57,10 @@ function indent(model) {
 // settings: see settings.js; dark: use the dark colors.
 export function start(element, listeners, settings, dark) {
   indentation = { tabSize: settings.tabSize, insertSpaces: settings.insertSpaces, detectIndentation: settings.detectIndentation };
-  vimcolor.init(monaco);
   editor = monaco.editor.create(element, {
     model: null,
     theme: dark ? "vs-dark" : "vs",
-    "semanticHighlighting.enabled": true, // the coloring of vimcolor.js
+    "semanticHighlighting.enabled": true, // the coloring of a plugin (vimcolor.js)
     automaticLayout: true,   // follows the size of the window
     scrollBeyondLastLine: false,
     bracketPairColorization: { enabled: true },
@@ -137,7 +136,8 @@ const defined = new Map(); // theme name -> the scheme that was told (a scheme o
 let colorScheme = null; // the scheme of Vim that colors now (setColors), null for the standard colors
 // vim: color with the rules of Vim as well (vimcolor.js), for a scheme of Vim.
 export function setColors(dark, scheme, vim = true) {
-  const byVim = !!scheme && vim && !!scheme.editor.semantic; // a scheme in Monaco's form has no groups of Vim
+  // a scheme in Monaco's form has no groups of Vim; without the plugin nothing colors by them
+  const byVim = !!scheme && vim && !!scheme.editor.semantic && vimcolor.available();
   colorScheme = byVim ? scheme : null;
   vimcolor.setScheme(byVim ? scheme : null);
   // Vim does not color brackets by depth, and Monaco's colors would cover the colors of Vim.

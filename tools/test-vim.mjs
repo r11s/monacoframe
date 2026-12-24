@@ -1,4 +1,4 @@
-// Tests of the Vim coloring (frontend/vendor/vim): node tools/test-vim.mjs
+// Tests of the Vim coloring (plugins/vim-syntax): node tools/test-vim.mjs
 // The engine (tools/vim/) and its data are those of vim-semantic; this checks that the bundle works in
 // MonacoFrame (without Node's fs) and that the colors of a scheme reach every group it gives.
 import assert from "node:assert/strict";
@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const vendor = path.join(root, "frontend", "vendor", "vim");
+const vendor = path.join(root, "plugins", "vim-syntax");
 const vim = await import(pathToFileURL(path.join(vendor, "vim.js")));
 const { vimColors } = await import(pathToFileURL(path.join(root, "tools", "load-plugin-schemes.mjs")));
 const { schemes } = await import(pathToFileURL(path.join(root, "frontend", "js", "schemes.js")));
@@ -87,7 +87,7 @@ const colored = Object.keys(schemes.find(s => s.id === "desert").editor.semantic
 }
 
 // A part of a text from the top is colored as the whole text is, except for its last lines.
-// (This is why vimcolor.js colors only as far as the screen needs.)
+// (This is why colorizer.js colors only as far as the screen needs.)
 const parts = {
   python: ["def f(a):\n    \"\"\"A string\n    over lines.\"\"\"\n    return a  # c\n\n", 5],
   c: ["/* a comment\n   over lines */\nint f(int a) {\n  return a; // c\n}\n\n#define X 1\n", 7],

@@ -48,7 +48,7 @@ script waits until you have closed it (it never closes it itself).
 
 | Part | Files |
 | --- | --- |
-| Model: reads and writes text files | `model.go`, `model_test.go`, `settings.go`, `session.go`, `recent.go`, `themes.go`, `plugins.go` |
+| Model: reads and writes text files | `model.go`, `model_test.go`, `settings.go`, `session.go`, `recent.go`, `themes.go`, `plugins.go`, `plugininstall.go`, `pluginfiles.go` |
 | Controller: dialogs and calls from the window | `controller.go`, `windows.go`, `window.go`, `frontend/js/app.js` |
 | View: the page with Monaco | `frontend/index.html`, `style.css`, `js/view.js` |
 
@@ -319,10 +319,17 @@ schemes of Vim are no longer part of the program's code but a plugin that comes 
 **netbeans-earth** (`frontend/plugins/netbeans-earth/`): the "Earth" scheme of Apache NetBeans (light, white background, dark blue keywords, orange strings), made by
 `node tools/build-netbeans-earth.mjs` from the VS Code theme in `tools/plugin-sources/netbeans-earth/` (Apache-2.0, see `THIRD-PARTY-NOTICES.md`).
 A plugin can bring one scheme or many; a scheme may also say `"vimScheme": "default"`, the scheme of Vim whose links "Syntax colors like Vim" uses.
-A plugin gives **data only**, no code of a plugin runs, so there is nothing to sandbox; MonacoFrame checks what it reads.
+Most plugins give **data only** (color schemes): no code runs, MonacoFrame checks what it reads. A plugin that colors text (a **colorizer**) brings
+a JavaScript module and more files; it runs in the window with the rights of the program, so installing one asks first (see below).
 Later kinds of contributions (menus, commands) come with the plugins that need them.
 
+The third plugin is **vim-syntax**, "Syntax colors like Vim": the syntax rules of Vim (6.6 MB, the engine of vim-semantic and the data) are
+**not part of the program** (that is why the program is much smaller); the plugin is the folder `plugins/vim-syntax/` of this repository. Install it
+with Help > Plugins > Install from folder … and choose that folder. Without it the setting "Syntax colors like Vim" does nothing and the editor
+keeps the colors of Monaco.
+
     frontend/plugins/<id>/            comes with the program (go:embed)
+    plugins/<id>/                     in the repository only, not in the program: plugins to install (vim-syntax)
     ~/.monacoframe/plugins/<id>/      the plugins of the user; the same id replaces the bundled one (if it works)
 
     { "api": 1, "id": "vim-colors", "name": "Vim color schemes", "version": "1.0.0",
@@ -341,7 +348,7 @@ what is wrong with them (a problem also shows in the message bar at the start) a
   Which are off is kept in `plugins.json` next to the settings (`{ "disabled": ["vim-colors"] }`). A switched-off plugin is listed, but gives nothing.
 - **Remove**, for plugins of the user: after a question their folder in `~/.monacoframe/plugins` is deleted (a bundled plugin that it replaced is back).
 - **Install from folder …** and **Install from ZIP …**: a dialog chooses a folder or a `.zip` with a `plugin.json` (in the top, or in the one
-  folder that is the top of the zip). Only `plugin.json` and the files it names are copied, each within the limits above; the copy
+  folder that is the top of the zip). Only `plugin.json` and the files it names are copied, each within the limits above (a plugin with a colorizer is copied whole, see below); the copy
   is read once more like at the start, and only then put in place, so a mistake leaves everything as it was. A plugin with the id of an installed
   one is replaced (an update). At most 30 plugins of the user.
 
@@ -351,8 +358,16 @@ standard colors in the settings. Schemes of the user whose `base` is a scheme of
 Without the plugin vim-colors only the standard colors "MonacoFrame" (and the own schemes of the user) are left; a setting
 that names a scheme that is gone is reset to the standard colors.
 
-Behind it: `plugins.go` (finds and reads the folders, `plugins_test.go`), `plugininstall.go` (install, remove, switch off and on, `plugininstall_test.go`), `frontend/js/pluginparse.js` (checks the data, pure
-functions, tested in `tools/test-logic.mjs`), `plugins.js` (asks Go and hands the schemes to `schemes.js`). `node tools/build-schemes.mjs`
+**A plugin with a colorizer** has `"contributes": { "colorizer": "colorizer.js" }`: a JavaScript module (a plain `.js` file name) that
+MonacoFrame loads with `import()` when the plugin is on, and that gives `start(monaco, host)` (the form is in `frontend/js/vimcolor.js`).
+All files of the plugin are copied (at most 2000 files, 40 MB, 8 MB for one file, 6 folders deep; names with letters, digits and `._- `,
+no names that begin with a dot, no links), because the module loads more files (a Web Worker, data). Before that a question tells that
+the plugin brings program code, which runs with the rights of the program; the answer is "Install" or "Cancel". The files are served to the
+window as `/plugins/<id>/<path>` by `pluginfiles.go` from `~/.monacoframe/plugins` (`os.Root`: no way out of the folder, not by `..`, not by a link; only
+`GET` and `HEAD`). Only the first colorizer that is on and in order is used. If its module does not load, Help > Plugins … says why.
+
+Behind it: `plugins.go` (finds and reads the folders, `plugins_test.go`), `plugininstall.go` (install, remove, switch off and on, `plugininstall_test.go`), `pluginfiles.go` (the files of the plugins of the user for the window), `frontend/js/pluginparse.js` (checks the data, pure
+functions, tested in `tools/test-logic.mjs`), `plugins.js` (asks Go and hands the schemes to `schemes.js`), `vimcolor.js` (loads and uses the colorizer). `node tools/build-schemes.mjs`
 makes `frontend/plugins/vim-colors/` from the themes in `tools/themes/`.
 
 ## Contrast
@@ -398,11 +413,11 @@ every piece of text the group Vim would give it (Comment, Constant, Statement ..
 tokens" in the colors of the scheme. It works for the 87 languages and formats that vim-semantic knows; the file type
 is detected as in Vim (by its name and content, so a file that is not saved yet has no Vim colors). Any other file keeps the
 colors of Monaco, which also happens when the setting "Syntax colors like Vim" (Editor) is off.
-The engine is in `tools/vim/` and the data (6 MB) in `frontend/vendor/vim/`; `node tools/build-vim.mjs` makes `vim.js` and
+This is the plugin **vim-syntax** (`plugins/vim-syntax/`, 6.6 MB; not part of the program, see Plugins; `colorizer.js` is its module). The engine is in `tools/vim/` and the data (6 MB) in `plugins/vim-syntax/`; `node tools/build-vim.mjs` makes `vim.js` and
 `worker.js` from the engine (with the folder of a newer vim-semantic as argument it takes engine and data from there
 first). A file type is loaded when it is first needed. Vim's rules read a text from the top (what a line is depends on the lines before it), so only the
 part up to the end of the screen plus three pages is colored, and it grows as you scroll down. The engine runs in a Web
-Worker (`frontend/vendor/vim/worker.js`), so typing is not held up; where there is none, the page does the work itself.
+Worker (`plugins/vim-syntax/worker.js`), so typing is not held up; where there is none, the page does the work itself.
 Limits: after a change only the lines it reaches are colored again (a few more above it), so typing in a large file stays
 fast (about 15 ms at most for 13000 lines of C, in the worker); texts of more than 100000 lines keep Monaco's colors, brackets are not colored by depth while the Vim coloring is on, and backgrounds (of Todo and Error, for example) are not shown.
 
@@ -420,5 +435,5 @@ Only UTF-8 files up to 20 MB. A file with mixed line endings gets one kind (Mona
 when saved.
 
 MonacoFrame is MIT licensed (`LICENSE`), except the color schemes of Vim (`frontend/plugins/vim-colors/`, `tools/themes/`), NetBeans Earth (`frontend/plugins/netbeans-earth/`, Apache-2.0) and the Vim coloring
-(`frontend/vendor/vim/`, `tools/vim/`): they come from Vim and are under the Vim license (`licenses/Vim-license.txt`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
+(`plugins/vim-syntax/`, `tools/vim/`): they come from Vim and are under the Vim license (`licenses/Vim-license.txt`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
 All third-party components and their licenses are listed in `THIRD-PARTY-NOTICES.md` (texts in `licenses/`).

@@ -1,6 +1,6 @@
-// vim-worker.js: the Web Worker of the Vim coloring (vimcolor.js sends it the text and gets the
+// vim-worker.js: the Web Worker of the Vim coloring (colorizer.js of the plugin sends it the text and gets the
 // tokens back, so that typing is never held up by the engine). Bundled by tools/build-vim.mjs
-// into frontend/vendor/vim/worker.js.
+// into plugins/vim-syntax/worker.js.
 import { makeColorer } from "./vim-colorer.js";
 
 const colorer = makeColorer(new URL("./", self.location.href));

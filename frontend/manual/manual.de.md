@@ -247,7 +247,8 @@ wie Vim sie hat.
 
 **Syntaxfarben wie Vim** (eine Einstellung unter Editor): Ist ein Farbschema von Vim gewählt, wird der Code mit den Syntaxregeln von
 Vim selbst gefärbt und sieht aus wie in gVim. Vim muss dafür nicht installiert sein. Das geht für 87 Sprachen und Formate; jede andere
-Datei behält die Farben von Monaco.
+Datei behält die Farben von Monaco. Die Regeln sind das Plugin **Syntax colors like Vim**, das nicht zum Programm gehört (siehe Plugins);
+ohne es bewirkt die Einstellung nichts.
 
 ### Eigene Farbschemas
 
@@ -334,9 +335,13 @@ Ein Plugin ist ein Ordner mit einer Datei `plugin.json`. Eigene Plugins kommen n
 ```
 
 `id` ist der Name des Ordners (Kleinbuchstaben, Ziffern und `-`). Ein Plugin mit der id eines mitgelieferten ersetzt dieses.
-Ein Plugin bringt nur Daten (heute Farbschemas), es kann keinen Code
-ausführen. Hat ein Plugin oder eines seiner Schemas einen Fehler, sagt die Meldungsleiste das beim Start, und
+Die meisten Plugins bringen nur Daten (Farbschemas), sie können keinen Code
+ausführen. Ein Plugin, das Text färbt, bringt Programmcode mit (ein JavaScript-Modul): MonacoFrame fragt vor der Installation, und es sollten nur
+Plugins installiert werden, denen du traust. Hat ein Plugin oder eines seiner Schemas einen Fehler, sagt die Meldungsleiste das beim Start, und
 **Hilfe > Plugins …** zeigt die Stelle; der Rest funktioniert weiter.
+
+Das Plugin **Syntax colors like Vim** liegt im Ordner `plugins/vim-syntax` des MonacoFrame-Repositorys (6,6 MB, es gehört nicht zum Programm). Installiere es mit
+**Hilfe > Plugins … > Aus Ordner installieren …**; schaltest du es aus oder entfernst es, gelten wieder die Farben von Monaco.
 
 Fehlt das Plugin **Vim color schemes**, gibt es nur die Standardfarben, und eine Einstellung, die ein Schema des Plugins
 nennt, geht auf die Standardfarben zurück.

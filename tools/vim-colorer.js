@@ -1,7 +1,7 @@
 // vim-colorer.js: the work of the Vim coloring that needs the engine: the rules of a file type
 // and the list of the tokens of a text. It runs in a worker (vim-worker.js), and in the page
-// itself when the worker is not available (vimcolor.js). tools/build-vim.mjs bundles it with
-// the engine (tools/vim/, from vim-semantic) into frontend/vendor/vim/.
+// itself when the worker is not available (colorizer.js of the plugin). tools/build-vim.mjs bundles it with
+// the engine (tools/vim/, from vim-semantic) into plugins/vim-syntax/.
 //
 // "vim-faerben", "vim-scheme" and "vim-kolorierer" are faerben.js, scheme.json and kolorierer.js
 // in tools/vim/ (aliases of the build).
@@ -15,7 +15,7 @@ if (!legend.includes("vim_Normal")) legend.push("vim_Normal");
 const index = new Map(legend.map((type, i) => [type, i]));
 const NORMAL = index.get("vim_Normal");
 
-// makeColorer: base is the folder of the rules (the URL of vendor/vim/). Where the rules come
+// makeColorer: base is the folder of the rules (the URL of the folder of the plugin). Where the rules come
 // from can be changed (fetchFile, for tests); it gives the parsed JSON, or null if there is none.
 export function makeColorer(base, fetchFile = async url => {
   const response = await fetch(url);

@@ -13,7 +13,7 @@
 //           variables of style.css
 //   editor  what Monaco needs: the colors of the editor, a color for every kind of token
 //           that Monaco's languages know (the groups of Vim: Comment, Constant ...), and the
-//           colors of the groups of Vim themselves (for vimcolor.js)
+//           colors of the groups of Vim themselves (for the plugin vim-syntax)
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -48,7 +48,7 @@ for (const theme of themes) {
   for (const [key, value] of Object.entries(colors)) {
     if (colorPrefixes.some(prefix => key === prefix || key.startsWith(prefix))) editorColors[key] = value;
   }
-  // The colors of the groups of Vim, for the coloring with Vim's own rules (vimcolor.js): the
+  // The colors of the groups of Vim, for the coloring with Vim's own rules (colorizer.js of the plugin): the
   // group without "vim_", "rrggbb" and then b (bold), i (italic), u (underline).
   const semantic = {};
   for (const [name, style] of Object.entries(groups)) {

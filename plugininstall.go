@@ -3,7 +3,8 @@
 //
 // Install takes a folder or a .zip with a plugin.json (in the top, or in the one folder that is the top of
 // a zip). Not everything is copied: only plugin.json and the files it names (see plugins.go), each at most as large as
-// plugins.go allows. The copy is made beside the others, read once more like at the start, and only then put in
+// plugins.go allows. A plugin with code (a "colorizer") is copied whole (copyPluginTree, with limits), and the
+// user is asked first: InstallPlugin answers pluginCode and the window asks, then InstallPluginAt installs. The copy is made beside the others, read once more like at the start, and only then put in
 // place; a plugin of the same id is replaced (an update). A mistake leaves everything as it was.
 //
 // Plugins that come with the program cannot be removed; every plugin can be switched off. That is kept in
@@ -20,6 +21,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -28,6 +30,7 @@ import (
 const (
 	errPluginLimit   = "pluginLimit"   // there are as many plugins of the user as maxPlugins
 	errPluginMissing = "pluginMissing" // no plugin of the user with that id
+	errPluginCode    = "pluginCode"    // the plugin brings code: the user must say yes first (Name: the plugin, Path: where it is)
 )
 
 // pluginsMu protects plugins.json and the folder of the plugins while they are changed.
@@ -156,15 +159,75 @@ func pluginRoot(fsys fs.FS) (fs.FS, error) {
 	return fs.Sub(fsys, found)
 }
 
-// installPlugin installs the plugin in src (a folder or a .zip) into dest (the folder of the plugins of
-// the user). It gives the id of the plugin.
-func installPlugin(src, dest string) (string, error) {
-	if dest == "" {
-		return "", errors.New("the home folder is not known")
-	}
+// Limits for the files of a plugin with code (all its files are copied, not only the ones plugin.json names).
+const (
+	maxTreeFiles = 2000     // files
+	maxTreeBytes = 40 << 20 // together
+	maxTreeFile  = 8 << 20  // one file
+	maxTreeDepth = 6        // folders deep
+)
+
+// treeNamePattern is what each part of the path of a file of a plugin looks like (pluginfiles.go serves the same).
+var treeNamePattern = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._ -]{0,99}$`)
+
+// copyPluginTree copies all plain files of root into dir. Links, other kinds of files, names that begin with "."
+// and the folder __MACOSX of a zip made on a Mac are left out; so is a file whose name has other letters than
+// treeNamePattern allows.
+func copyPluginTree(root fs.FS, dir string) error {
+	files := 0
+	var total int64
+	return fs.WalkDir(root, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return &CodeError{errPluginFile, name + " cannot be read"}
+		}
+		if name == "." {
+			return nil
+		}
+		parts := strings.Split(name, "/")
+		for _, part := range parts {
+			if part == "__MACOSX" || !treeNamePattern.MatchString(part) {
+				if entry.IsDir() {
+					return fs.SkipDir
+				}
+				return nil
+			}
+		}
+		if entry.IsDir() {
+			if len(parts) > maxTreeDepth {
+				return &CodeError{errPluginFile, "folders in " + name + " are nested too deep"}
+			}
+			return os.MkdirAll(filepath.Join(dir, filepath.FromSlash(name)), 0o755)
+		}
+		if !entry.Type().IsRegular() {
+			return nil
+		}
+		files++
+		if files > maxTreeFiles {
+			return &CodeError{errPluginFile, "the plugin has too many files"}
+		}
+		limit := int64(maxTreeFile)
+		if name == "plugin.json" {
+			limit = maxPluginManifest
+		}
+		if err := copyPluginFile(root, name, filepath.Join(dir, filepath.FromSlash(name)), limit); err != nil {
+			return err
+		}
+		if stat, err := os.Stat(filepath.Join(dir, filepath.FromSlash(name))); err == nil {
+			total += stat.Size()
+		}
+		if total > maxTreeBytes {
+			return &CodeError{errPluginFile, "the plugin is too large"}
+		}
+		return nil
+	})
+}
+
+// openPlugin opens src (a folder or a .zip) and reads its plugin.json. close must be called when done.
+func openPlugin(src string) (root fs.FS, manifest pluginManifest, closer func(), err error) {
+	closer = func() {}
 	stat, err := os.Stat(src)
 	if err != nil {
-		return "", err
+		return nil, manifest, closer, err
 	}
 	var source fs.FS
 	if stat.IsDir() {
@@ -172,38 +235,72 @@ func installPlugin(src, dest string) (string, error) {
 	} else if strings.HasSuffix(strings.ToLower(src), ".zip") {
 		archive, err := zip.OpenReader(src)
 		if err != nil {
-			return "", &CodeError{errPluginFile, "no valid ZIP file"}
+			return nil, manifest, closer, &CodeError{errPluginFile, "no valid ZIP file"}
 		}
-		defer archive.Close()
+		closer = func() { archive.Close() }
 		source = archive
 	} else {
-		return "", &CodeError{errPluginFile, "a folder or a .zip file is needed"}
+		return nil, manifest, closer, &CodeError{errPluginFile, "a folder or a .zip file is needed"}
 	}
-	root, err := pluginRoot(source)
+	fail := func(err error) (fs.FS, pluginManifest, func(), error) {
+		closer()
+		return nil, manifest, func() {}, err
+	}
+	root, err = pluginRoot(source)
 	if err != nil {
-		return "", err
+		return fail(err)
 	}
-
-	// The manifest says the id and the file; it is read again completely below.
-	stateInfo, err := fs.Stat(root, "plugin.json")
-	if err != nil || stateInfo.Size() > maxPluginManifest {
-		return "", &CodeError{errPluginManifest, "plugin.json is too large"}
+	// The manifest says the id and the files; it is read again completely after the copy.
+	info, err := fs.Stat(root, "plugin.json")
+	if err != nil || info.Size() > maxPluginManifest {
+		return fail(&CodeError{errPluginManifest, "plugin.json is too large"})
 	}
 	raw, err := fs.ReadFile(root, "plugin.json")
 	if err != nil {
-		return "", &CodeError{errPluginManifest, "plugin.json cannot be read"}
+		return fail(&CodeError{errPluginManifest, "plugin.json cannot be read"})
 	}
-	var manifest pluginManifest
 	if json.Unmarshal([]byte(strings.TrimPrefix(string(raw), "\xef\xbb\xbf")), &manifest) != nil {
-		return "", &CodeError{errPluginManifest, "plugin.json is no valid JSON"}
+		return fail(&CodeError{errPluginManifest, "plugin.json is no valid JSON"})
 	}
+	if !pluginIDPattern.MatchString(manifest.ID) {
+		return fail(&CodeError{errPluginManifest, `"id": lower case letters, digits and "-"`})
+	}
+	if file := manifest.Contributes.Schemes; file != "" && !pluginFilePattern.MatchString(file) {
+		return fail(&CodeError{errPluginManifest, `"contributes.schemes" is not the name of a .json file`})
+	}
+	if file := manifest.Contributes.Colorizer; file != "" && !pluginCodePattern.MatchString(file) {
+		return fail(&CodeError{errPluginManifest, `"contributes.colorizer" is not the name of a .js file`})
+	}
+	return root, manifest, closer, nil
+}
+
+// pluginHasCode tells whether the plugin in src brings code (it runs in the window): the program asks the user
+// before it installs one. name is the name of the plugin for the question.
+func pluginHasCode(src string) (name string, code bool, err error) {
+	_, manifest, closer, err := openPlugin(src)
+	if err != nil {
+		return "", false, err
+	}
+	defer closer()
+	name = short(manifest.Name, 60)
+	if name == "" {
+		name = manifest.ID
+	}
+	return name, manifest.Contributes.Colorizer != "", nil
+}
+
+// installPlugin installs the plugin in src (a folder or a .zip) into dest (the folder of the plugins of
+// the user). It gives the id of the plugin.
+func installPlugin(src, dest string) (string, error) {
+	if dest == "" {
+		return "", errors.New("the home folder is not known")
+	}
+	root, manifest, closer, err := openPlugin(src)
+	if err != nil {
+		return "", err
+	}
+	defer closer()
 	id := manifest.ID
-	if !pluginIDPattern.MatchString(id) {
-		return "", &CodeError{errPluginManifest, `"id": lower case letters, digits and "-"`}
-	}
-	if manifest.Contributes.Schemes != "" && !pluginFilePattern.MatchString(manifest.Contributes.Schemes) {
-		return "", &CodeError{errPluginManifest, `"contributes.schemes" is not the name of a .json file`}
-	}
 
 	pluginsMu.Lock()
 	defer pluginsMu.Unlock()
@@ -229,12 +326,19 @@ func installPlugin(src, dest string) (string, error) {
 	if err := os.Mkdir(staged, 0o755); err != nil {
 		return "", err
 	}
-	if err := copyPluginFile(root, "plugin.json", filepath.Join(staged, "plugin.json"), maxPluginManifest); err != nil {
-		return "", err
-	}
-	if file := manifest.Contributes.Schemes; file != "" {
-		if err := copyPluginFile(root, file, filepath.Join(staged, file), maxPluginFile); err != nil {
+	if manifest.Contributes.Colorizer != "" {
+		// A plugin with code: all its files.
+		if err := copyPluginTree(root, staged); err != nil {
 			return "", err
+		}
+	} else {
+		if err := copyPluginFile(root, "plugin.json", filepath.Join(staged, "plugin.json"), maxPluginManifest); err != nil {
+			return "", err
+		}
+		if file := manifest.Contributes.Schemes; file != "" {
+			if err := copyPluginFile(root, file, filepath.Join(staged, file), maxPluginFile); err != nil {
+				return "", err
+			}
 		}
 	}
 	if info := readPlugin(os.DirFS(work), id, "user", ""); info.Err != "" {
@@ -306,9 +410,26 @@ func (s *FileService) InstallPlugin(ctx context.Context, kind string) Result {
 	}
 	abs, _ := filepath.Abs(path)
 	s.rememberDir(filepath.Dir(abs))
-	id, err := installPlugin(abs, s.pluginsDir)
+	name, code, err := pluginHasCode(abs)
 	if err != nil {
 		return fail(err, filepath.Base(abs))
+	}
+	if code {
+		return Result{Err: errPluginCode, Name: name, Path: abs}
+	}
+	return s.installAt(abs)
+}
+
+// InstallPluginAt installs the plugin in a folder or .zip that the user has chosen, after he or she said yes to the
+// question about its code (InstallPlugin answered pluginCode with this path).
+func (s *FileService) InstallPluginAt(path string) Result {
+	return s.installAt(path)
+}
+
+func (s *FileService) installAt(path string) Result {
+	id, err := installPlugin(path, s.pluginsDir)
+	if err != nil {
+		return fail(err, filepath.Base(path))
 	}
 	s.pluginsChanged()
 	return Result{Name: id, Path: filepath.Join(s.pluginsDir, id)}

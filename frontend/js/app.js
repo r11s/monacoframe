@@ -14,6 +14,7 @@ import * as settings from "./settings.js";
 import * as colors from "./schemes.js";
 import * as ownschemes from "./ownschemes.js";
 import * as plugins from "./plugins.js";
+import * as vimcolor from "./vimcolor.js";
 import { copyOf, fileNameOf, stem as schemeStem } from "./schemeimport.js";
 import * as quick from "./quickopen.js";
 import * as picker from "./picker.js";
@@ -879,8 +880,17 @@ function formatDocument() {
 // give (a scheme that is gone is replaced by the standard colors) and show the new list if the window is open.
 async function pluginsChanged() {
   await plugins.load();
+  await useColorizer();
   await reloadSchemes();
   help.updatePlugins(plugins.all(), plugins.folder());
+}
+
+// The plugin that colors text (vimcolor.js) is loaded, changed or let go. The colors of the editor are set again by the
+// caller (reloadSchemes, the settings), because they depend on whether there is such a plugin.
+async function useColorizer() {
+  const { id, url } = plugins.colorizer();
+  const problem = await vimcolor.use(url);
+  if (problem) plugins.fail(id, problem);
 }
 
 const pluginError = result => t("err_" + result.err, result.detail || result.name);
@@ -898,8 +908,14 @@ const pluginActions = {
     return result.err ? pluginError(result) : t("pluginRemoved", plugin.name);
   },
   install: async kind => {
-    const result = await backend.installPlugin(kind);
+    let result = await backend.installPlugin(kind);
     if (result.cancelled) return "";
+    // A plugin with code runs in the window with the rights of the program: the user says yes first.
+    if (result.err === "pluginCode") {
+      const answer = await ask(t("pluginCodeAsk", result.name), [{ id: "yes", label: t("pluginCodeYes") }, { id: "no", label: t("cancel") }]);
+      if (answer !== "yes") return "";
+      result = await backend.installPluginAt(result.path);
+    }
     return result.err ? pluginError(result) : t("pluginInstalled", result.name);
   },
 };
@@ -1322,6 +1338,7 @@ function settingsShown(shown) {
 async function main() {
   await backend.windowKey(); // before the events: they name the window they are for
   await plugins.load(); // before the settings: they may name a scheme of a plugin
+  await useColorizer(); // and the colors of the editor may need the plugin that colors text
   const schemeProblems = (await ownschemes.reload()).problems; // before the settings: they may name one of them
   settings.load(await backend.loadSettings());
   setLanguage(settings.get().language);

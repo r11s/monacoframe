@@ -11,9 +11,22 @@ let list = [];  // what is shown in Help > Plugins
 let dir = "";   // the folder of the plugins of the user (it may not exist)
 
 // The plugins, for the list: { id, name, version, description, license, source, dir, disabled, schemes (the number),
-// err, detail, problems (texts) }.
+// colorizer (the name of the module, or ""), stamp, err, detail, problems (texts) }.
 export const all = () => list;
 export const folder = () => dir;
+
+// The module of the plugin that colors text (see vimcolor.js): the address, or "" if no plugin on and in order has one. The
+// first one counts. The address changes when the file was changed, so that a plugin that was installed again is loaded again.
+export function colorizer() {
+  const plugin = list.find(item => item.colorizer && !item.disabled && !item.err);
+  return plugin ? { id: plugin.id, url: `/plugins/${plugin.id}/${plugin.colorizer}?v=${plugin.stamp}` } : { id: "", url: "" };
+}
+
+// A plugin could not be used after all (its module did not load): the text is listed with the others.
+export function fail(id, text) {
+  const plugin = list.find(item => item.id === id);
+  if (plugin && text) plugin.problems.push(text);
+}
 
 // The first problem of all plugins ("name: what is wrong") and the number of the others, or "".
 export function summary() {
@@ -42,7 +55,8 @@ export async function load() {
   const taken = new Set([standard]);
   list = (result.plugins || []).map(plugin => {
     const item = { id: plugin.id, name: plugin.name, version: plugin.version, description: plugin.description,
-      license: plugin.license, source: plugin.source, dir: plugin.dir, disabled: !!plugin.disabled, schemes: 0, err: plugin.err || "",
+      license: plugin.license, source: plugin.source, dir: plugin.dir, disabled: !!plugin.disabled, schemes: 0,
+      colorizer: plugin.colorizer || "", stamp: plugin.stamp || 0, err: plugin.err || "",
       detail: plugin.detail || "", problems: [] };
     if (plugin.schemes) {
       const read = parseSchemes(plugin.schemes, standard, taken);

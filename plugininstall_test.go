@@ -285,3 +285,115 @@ func TestPluginServiceMethods(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 }
+
+const codeManifest = `{"api":1,"id":"coded","name":"Coded","version":"1","contributes":{"colorizer":"colorizer.js"}}`
+
+func TestInstallPluginWithCode(t *testing.T) {
+	files := map[string]string{
+		"plugin.json": codeManifest, "colorizer.js": "export const a = 1;", "worker.js": "x",
+		"syntax/c.json": "{}", "syntax/deep/er/x.json": "{}",
+		".hidden": "no", "bad name!.json": "no", "__MACOSX/x.json": "no", "syntax/.git/config": "no",
+	}
+	src := t.TempDir()
+	writeTree(t, src, files)
+	name, hasCode, err := pluginHasCode(src)
+	if err != nil || !hasCode || name != "Coded" {
+		t.Fatalf("pluginHasCode: %q %v %v", name, hasCode, err)
+	}
+	for _, from := range []string{src, makeZip(t, files)} {
+		dest := t.TempDir()
+		id, err := installPlugin(from, dest)
+		if err != nil || id != "coded" {
+			t.Fatalf("%s: %q %v", from, id, err)
+		}
+		for _, name := range []string{"plugin.json", "colorizer.js", "worker.js", "syntax/c.json", "syntax/deep/er/x.json"} {
+			if _, err := os.Stat(filepath.Join(dest, "coded", filepath.FromSlash(name))); err != nil {
+				t.Errorf("%s is not copied: %v", name, err)
+			}
+		}
+		for _, name := range []string{".hidden", "bad name!.json", "__MACOSX", "syntax/.git"} {
+			if _, err := os.Stat(filepath.Join(dest, "coded", filepath.FromSlash(name))); err == nil {
+				t.Errorf("%s was copied", name)
+			}
+		}
+		list, _ := readPlugins(os.DirFS(dest), "user", dest)
+		if len(list) != 1 || list[0].Err != "" || list[0].Colorizer != "colorizer.js" || list[0].Stamp == 0 {
+			t.Errorf("listed: %+v", list)
+		}
+	}
+	// A data plugin has no code.
+	data := t.TempDir()
+	writeTree(t, data, map[string]string{"plugin.json": demoManifest, "schemes.json": `{"schemes":[]}`})
+	if _, hasCode, err := pluginHasCode(data); err != nil || hasCode {
+		t.Errorf("data plugin: %v %v", hasCode, err)
+	}
+}
+
+func TestInstallPluginWithCodeMistakes(t *testing.T) {
+	// The module is missing / not a .js name / too many files.
+	cases := map[string]map[string]string{
+		"pluginFile":     {"plugin.json": codeManifest},
+		"pluginManifest": {"plugin.json": `{"api":1,"id":"coded","name":"C","contributes":{"colorizer":"../x.js"}}`},
+	}
+	for want, files := range cases {
+		src := t.TempDir()
+		writeTree(t, src, files)
+		dest := t.TempDir()
+		_, err := installPlugin(src, dest)
+		if got := code(err); !strings.HasPrefix(got, want) {
+			t.Errorf("%s: %s", want, got)
+		}
+		if entries, _ := os.ReadDir(dest); len(entries) != 0 {
+			t.Errorf("%s left %d entries", want, len(entries))
+		}
+	}
+	many := map[string]string{"plugin.json": codeManifest, "colorizer.js": "x"}
+	for i := 0; i <= maxTreeFiles; i++ {
+		many["d/f"+strings.Repeat("a", 3)+string(rune('a'+i%26))+string(rune('a'+i/26%26))+string(rune('a'+i/676))+".json"] = "{}"
+	}
+	src := t.TempDir()
+	writeTree(t, src, many)
+	if _, err := installPlugin(src, t.TempDir()); !strings.HasPrefix(code(err), "pluginFile") {
+		t.Errorf("too many files: %s", code(err))
+	}
+}
+
+// The plugins in plugins/ (not part of the program) must be installable as they are.
+func TestRepositoryPluginsInstall(t *testing.T) {
+	entries, err := os.ReadDir("plugins")
+	if err != nil || len(entries) == 0 {
+		t.Fatalf("plugins/: %v", err)
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		src := filepath.Join("plugins", entry.Name())
+		dest := t.TempDir()
+		id, err := installPlugin(src, dest)
+		if err != nil || id != entry.Name() {
+			t.Fatalf("%s: %q %v", src, id, err)
+		}
+		list, _ := readPlugins(os.DirFS(dest), "user", dest)
+		if len(list) != 1 || list[0].Err != "" || list[0].License == "" || list[0].Version == "" {
+			t.Errorf("%s: %+v", src, list)
+		}
+		// Every file that the plugin has is copied (no limit, no name that is left out).
+		var want, got int
+		filepath.WalkDir(src, func(path string, d os.DirEntry, err error) error {
+			if err == nil && d.Type().IsRegular() {
+				want++
+			}
+			return nil
+		})
+		filepath.WalkDir(filepath.Join(dest, id), func(path string, d os.DirEntry, err error) error {
+			if err == nil && d.Type().IsRegular() {
+				got++
+			}
+			return nil
+		})
+		if want != got {
+			t.Errorf("%s: %d files, %d copied", src, want, got)
+		}
+	}
+}

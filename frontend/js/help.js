@@ -109,6 +109,7 @@ function renderPlugins() {
     const facts = [plugin.source === "user" ? t("pluginUser") : t("pluginBundled")];
     if (plugin.disabled) facts.push(t("pluginOff"));
     if (plugin.schemes) facts.push(t("pluginSchemes", plugin.schemes));
+    if (plugin.colorizer) facts.push(t("pluginCode"));
     if (plugin.license) facts.push(t("pluginLicense", plugin.license));
     lines.push({ text: facts.join(" · "), note: true });
     if (plugin.source === "user" && plugin.dir) lines.push({ text: plugin.dir, note: true });
