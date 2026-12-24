@@ -68,20 +68,43 @@ export const version = () => Call.ByName(files + "Version");
 
 // --- Window ---
 //
+// The name of this window. Go calls every window by a name, and an event for one window carries it
+// (all windows get all events). Ask it once at the start, before the events are used.
+let key = "";
+export const windowKey = async () => (key = await Call.ByName(files + "WindowKey"));
+const mine = fn => event => {
+  if (!event || event.data == null || event.data === key) fn();
+};
 // The window wants to close: the user interface decides (unsaved changes).
-export const onClosing = fn => Events.On("app:closing", () => fn());
+export const onClosing = fn => Events.On("app:closing", mine(fn));
 // "About MonacoFrame" in the menu bar of macOS (appmenu_darwin.go): the user interface shows its own dialog.
-export const onAbout = fn => Events.On("app:about", () => fn());
-// The program ends (and with it the window). Go does not ask again.
-export const closeNow = () => Call.ByName(files + "Quit");
+export const onAbout = fn => Events.On("app:about", mine(fn));
+// Another window saved the settings: { } they are to be read again (loadSettings).
+export const onSettingsChanged = fn => Events.On("settings:changed", () => fn());
+// How this window is closed: { windows, quitting, later } (see controller.go, windows.go).
+export const closeInfo = () => Call.ByName(files + "CloseInfo");
+// The window ends, after the user interface has settled unsaved changes. The last window ends the
+// program; while the program is quitting the next window is asked. Go does not ask again.
+export const closeNow = () => Call.ByName(files + "CloseWindow");
+// File > Quit: every window is asked to close, one after the other, this one first.
+export const quitAll = () => Call.ByName(files + "QuitAll");
+// The user said "Cancel" to the question about closing: a quit that is under way ends.
+export const cancelClose = () => Call.ByName(files + "CancelClose");
+// More windows. The answers are like those of the dialogs: { path, name, err, detail, cancelled }.
+// A new window without a folder; a window with a folder that the user chooses (or that is open in
+// another window already: that one comes to the front); the same for a folder of the list of recent ones.
+export const newWindow = () => Call.ByName(files + "NewWindow");
+export const openFolderInNewWindow = () => Call.ByName(files + "OpenFolderInNewWindow");
+export const openFolderWindow = path => Call.ByName(files + "OpenFolderWindow", path);
 // The title of the window (the page title alone does not change it).
 export const setTitle = text => Call.ByName(files + "SetTitle", text);
 // A file that a page refers to (page.go): { path, type, data (Base64), err }. folder: the opened folder.
 export const pageResource = (doc, base, ref, folder) => Call.ByName(files + "PageResource", doc, base, ref, folder);
 // The web server and the browser (webservice.go).
 const web = "main.WebService.";
-// Tells the web folder: the folder of the file tree.
-export const setWebFolder = path => Call.ByName(web + "SetFolder", path);
+// Tells the folder of the file tree ("" when there is none): the web server (View > Open in Browser)
+// and the check "this folder is open in another window" use it.
+export const setFolder = path => Call.ByName(files + "SetFolder", path);
 // Shows a file in the browser of the system, at its address on the web server: { err, detail, name, started, root }.
 export const openInBrowser = path => Call.ByName(web + "OpenInBrowser", path);
 // Shows a page that was made here (for printing) in the browser: source says what it is made of.

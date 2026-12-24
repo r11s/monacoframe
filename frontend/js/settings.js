@@ -31,6 +31,8 @@ export const schema = [
   { key: "schemeLight", cat: "general", kind: "select", get options() { return ids("light"); }, value: standard, label: schemeLabel },
   { key: "schemeDark", cat: "general", kind: "select", get options() { return ids("dark"); }, value: standard, label: schemeLabel },
   { key: "language", cat: "general", kind: "select", options: ["auto", "de", "en"], value: "auto" },
+  // Which windows come back at the start: all that were open, the one used last, none (windows.go reads it).
+  { key: "restoreWindows", cat: "general", kind: "select", options: ["all", "last", "none"], value: "all" },
   { key: "fontSize", cat: "editor", kind: "number", min: 8, max: 40, value: 14 },
   // A font of the list or an own name (fonts.js); empty: the default fonts.
   { key: "fontFamily", cat: "editor", kind: "font", value: "" },
@@ -84,6 +86,16 @@ export function load(json) {
   try { raw = json ? JSON.parse(json) : null; } catch { /* damaged: defaults */ }
   current = normalize(raw);
   return current;
+}
+
+// adopt takes settings that another window has saved (the JSON text of the file): shown on the page
+// and returned, not told to the listener, which would keep them again. false: nothing is different.
+export function adopt(json) {
+  const before = JSON.stringify(current);
+  load(json);
+  if (JSON.stringify(current) === before) return false;
+  refresh();
+  return true;
 }
 
 // update changes some settings from outside the dialog (the menus): { fontSize: 16 }.

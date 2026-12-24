@@ -126,6 +126,10 @@ those of the menus.</p>
 <td>New file</td>
 </tr>
 <tr>
+<td><code>Ctrl+Shift+N</code></td>
+<td>New window</td>
+</tr>
+<tr>
 <td><code>Ctrl+O</code></td>
 <td>Open file</td>
 </tr>
@@ -191,7 +195,7 @@ those of the menus.</p>
 </tr>
 <tr>
 <td><code>Ctrl+Q</code></td>
-<td>Quit (Linux; Cmd+Q on macOS)</td>
+<td>Quit all windows (Linux; Cmd+Q on macOS)</td>
 </tr>
 </tbody></table>
 
@@ -231,8 +235,30 @@ nothing to close.</p>
 
 <h3 id="closing-and-unsaved-files">Closing and unsaved files</h3>
 
-<p>Closing the window (and Cmd+Q on macOS) asks once, in one dialog that names the files with unsaved
-changes: Save All, Don&#39;t Save or Cancel.</p>
+<p>Closing a window (and Quit, Cmd+Q on macOS) asks once, in one dialog that names the files with unsaved
+changes: Save All, Don&#39;t Save or Cancel. Without unsaved changes it asks &quot;Close this window?&quot; or &quot;Quit MonacoFrame?&quot;.</p>
+
+<h3 id="several-windows">Several windows</h3>
+
+<p><strong>File &gt; New Window</strong> (<code>Ctrl+Shift+N</code>) opens another window next to this one, without a folder. <strong>File &gt; Open Folder in New
+Window …</strong> asks for a folder and shows it in a window of its own. In the list of <strong>Open Recent Folders …</strong> <code>Shift+Enter</code>
+does the same. If another window shows that folder already, that window comes to the front. So you can work in two folders side by
+side: put the windows next to each other with the means of your system (on Windows <code>Win</code> + arrow keys). Up to 12 windows can be open.</p>
+
+<p>Every window has its own folder, tabs and side bar. They share the settings (a change in one window is taken over by the
+others at once), the lists of recent folders and files, and the color schemes. The title of a window names the file and the
+folder. If the same file is open in two windows and you save it in both, the second window finds that the file was
+changed (see &quot;Files changed by another program&quot;) and asks before it overwrites anything.</p>
+
+<ul>
+<li><strong>Closing a window</strong> with its close button (<code>Alt+F4</code> on Windows) closes that window only; it does not come back at the next start.
+The last window closes MonacoFrame.</li>
+<li><strong>File &gt; Quit</strong> (<code>Cmd+Q</code> on macOS, <code>Ctrl+Q</code> on Linux) asks every window in turn, this one first, about unsaved changes. All windows
+come back at the next start. Cancel in any window stops the quit.</li>
+<li><strong>Starting MonacoFrame again</strong> (opening a file or folder from the file manager, or <code>monacoframe C:\work\site</code> in a shell) opens a window in
+the program that is running instead of a second program.</li>
+<li><strong>View &gt; Open in Browser</strong> has one site folder at a time: that of the window that last opened a folder or used it.</li>
+</ul>
 
 <h3 id="files-changed-by-another-program">Files changed by another program</h3>
 
@@ -243,10 +269,10 @@ reloaded by themselves.</p>
 
 <h3 id="the-session">The session</h3>
 
-<p>On the next start MonacoFrame shows the window where it was (if that place is still on a
-screen), the folder of the tree, the side bar, and the tabs with their files and cursors. Files
+<p>On the next start MonacoFrame shows the windows where they were (if that place is still on a
+screen), each with the folder of the tree, the side bar, and the tabs with their files and cursors. Files
 that are gone are left out. Texts that were not saved are not remembered: closing asks about
-them.</p>
+them. The setting <strong>Windows at start</strong> says which windows come back: all, only the one used last, or none (one empty window).</p>
 
 <h2 id="preview-of-markdown-and-html">Preview of Markdown and HTML</h2>
 
@@ -469,6 +495,10 @@ at once.</p>
 <tr>
 <td>Language</td>
 <td>Automatic, German or English (the built-in menus and the find box of Monaco stay English)</td>
+</tr>
+<tr>
+<td>Windows at start</td>
+<td>Which windows come back at the next start: all, the one used last, or none</td>
 </tr>
 <tr>
 <td>Font size</td>

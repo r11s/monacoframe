@@ -9,8 +9,9 @@
 //	View        frontend/            the page with Monaco (view.js), the tabs and
 //	                                 the file tree (tree.js)
 //
-// session.go and window.go remember between two runs where the window was and
-// what it showed. main.go only puts the parts together.
+// session.go and window.go remember between two runs where the windows were and
+// what they showed; windows.go is the program with several windows. main.go only
+// puts the parts together.
 package main
 
 import (
@@ -18,7 +19,6 @@ import (
 	"os"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 // assets is the folder frontend/ with the user interface, built into the
@@ -29,61 +29,47 @@ import (
 var assets embed.FS
 
 func main() {
-	files := &FileService{args: os.Args[1:], sessionFile: sessionPath(), settingsFile: settingsPath(), recentFile: recentPath(), themesDir: themesPath()}
+	files := &FileService{sessionFile: sessionPath(), settingsFile: settingsPath(), recentFile: recentPath(), themesDir: themesPath()}
 	files.session = loadSession(files.sessionFile)
 
 	webService := newWebService()
+	files.web = webService
 
-	app := application.New(application.Options{
+	options := application.Options{
 		Name:     "MonacoFrame",
 		Icon:     appIcon, // Dock icon on macOS, see icon_darwin.go
 		Services: []application.Service{application.NewService(files), application.NewService(webService)},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
-		// Quitting from outside the window (Cmd+Q on macOS) goes through the user
-		// interface too: it asks about unsaved changes.
+		// Quitting from outside the windows (Cmd+Q on macOS) goes through the user
+		// interfaces too: they ask about unsaved changes.
 		ShouldQuit: files.shouldQuit,
 		OnShutdown: func() {
 			files.shutdown()
 			webService.close()
 		},
-	})
+	}
+	// Starting the program again while it runs opens a window in the running one. Where the system
+	// cannot do that (no session bus on Linux), every start is a program of its own.
+	if singleInstancePossible() {
+		options.SingleInstance = &application.SingleInstanceOptions{
+			UniqueID: "io.github.r11s.monacoframe",
+			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
+				if len(data.Args) > 0 {
+					data.Args = data.Args[1:] // the first is the name of the program
+				}
+				files.secondLaunch(data.Args, data.WorkingDir)
+			},
+		}
+	}
+	app := application.New(options)
+	files.app = app
 
-	options := application.WebviewWindowOptions{
-		Title:     "MonacoFrame",
-		Width:     standardWidth,
-		Height:    standardHeight,
-		MinWidth:  minWidth,
-		MinHeight: minHeight,
-		URL:       "/",
-	}
-	// The window as it was when closed. If it is not on any screen now, the
-	// user interface puts it right (FileService.LoadSession).
-	last := files.session.Window
-	if usable(last) {
-		options.InitialPosition = application.WindowXY
-		options.X, options.Y = last.X, last.Y
-		options.Width, options.Height = last.Width, last.Height
-	}
-	win := app.Window.NewWithOptions(options)
-
-	// memory keeps track of where the window is: it looks again on every move
-	// and resize.
-	memory := &windowMemory{win: win, minW: minWidth, minH: minHeight}
-	if usable(last) {
-		memory.load(*last)
-	}
-	for _, event := range []events.WindowEventType{events.Common.WindowDidMove,
-		events.Common.WindowDidResize, events.Common.WindowMaximise,
-		events.Common.WindowUnMaximise} {
-		win.OnWindowEvent(event, func(*application.WindowEvent) {
-			memory.note()
-			files.windowMoved()
-		})
-	}
-	files.attach(app, win, memory)
-	setAppMenu(app) // the menu bar of macOS; nothing on other systems
+	// The windows of the last session (as the setting says), and what the command line names.
+	folder, started := splitArgs(os.Args[1:], "")
+	files.startWindows(restoreMode(loadSettings(files.settingsFile)), folder, started)
+	setAppMenu(app, files) // the menu bar of macOS; nothing on other systems
 
 	if err := app.Run(); err != nil {
 		panic(err)

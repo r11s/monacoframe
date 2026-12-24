@@ -77,6 +77,7 @@ Strg unter Windows und Linux, Cmd unter macOS. MonacoFrame hat keine besonderen 
 | Taste | Was sie tut |
 | --- | --- |
 | `Strg+N` | Neue Datei |
+| `Strg+Umschalt+N` | Neues Fenster |
 | `Strg+O` | Datei öffnen |
 | `Strg+S`, `Strg+Umschalt+S` | Speichern, Speichern unter |
 | `Strg+W` | Datei (den Tab) schließen |
@@ -93,7 +94,7 @@ Strg unter Windows und Linux, Cmd unter macOS. MonacoFrame hat keine besonderen 
 | `Alt+Klick`, `Strg+Alt+Hoch/Runter` | Mehrere Cursor |
 | `Strg+Plus`, `Strg+-`, `Strg+0` | Schrift größer, kleiner, normal |
 | `F2` | Umbenennen im Dateibaum |
-| `Strg+Q` | Beenden (Linux; Cmd+Q unter macOS) |
+| `Strg+Q` | Alle Fenster beenden (Linux; Cmd+Q unter macOS) |
 
 Alles andere ist Monaco mit seinen üblichen Tasten: `Strg+Z` Rückgängig, `Strg+D` nächster Treffer, `Strg+/` Kommentar und so weiter.
 
@@ -129,8 +130,30 @@ ausgegraut, wenn nichts zu schließen ist.
 
 ### Schließen und ungespeicherte Dateien
 
-Beim Schließen des Fensters (und mit Cmd+Q unter macOS) fragt MonacoFrame einmal, in einem Dialog, der die Dateien mit
-ungespeicherten Änderungen nennt: Alle speichern, Nicht speichern oder Abbrechen.
+Beim Schließen eines Fensters (und beim Beenden, Cmd+Q unter macOS) fragt MonacoFrame einmal, in einem Dialog, der die Dateien mit
+ungespeicherten Änderungen nennt: Alle speichern, Nicht speichern oder Abbrechen. Ohne ungespeicherte Änderungen fragt es
+„Dieses Fenster schließen?“ oder „MonacoFrame beenden?“.
+
+### Mehrere Fenster
+
+**Datei > Neues Fenster** (`Strg+Umschalt+N`) öffnet ein weiteres Fenster neben diesem, ohne Ordner. **Datei > Ordner in neuem Fenster
+öffnen …** fragt nach einem Ordner und zeigt ihn in einem eigenen Fenster. In der Liste **Zuletzt geöffnete Ordner …** tut
+`Umschalt+Enter` dasselbe. Zeigt schon ein anderes Fenster diesen Ordner, kommt dieses Fenster nach vorn. So kannst du in zwei Ordnern
+nebeneinander arbeiten: Ordne die Fenster mit den Mitteln deines Systems nebeneinander an (unter Windows `Win` + Pfeiltasten). Bis zu 12
+Fenster können offen sein.
+
+Jedes Fenster hat seinen eigenen Ordner, seine Tabs und seine Seitenleiste. Gemeinsam sind die Einstellungen (eine Änderung in einem Fenster
+übernehmen die anderen sofort), die Listen der zuletzt geöffneten Ordner und Dateien und die Farbschemata. Der Titel eines Fensters nennt die
+Datei und den Ordner. Ist dieselbe Datei in zwei Fenstern offen und du speicherst in beiden, merkt das zweite Fenster, dass die Datei geändert wurde
+(siehe „Dateien, die ein anderes Programm geändert hat“), und fragt, bevor es etwas überschreibt.
+
+- **Ein Fenster schließen** mit seinem Schließknopf (`Alt+F4` unter Windows) schließt nur dieses Fenster; es kommt beim nächsten Start nicht wieder.
+  Das letzte Fenster beendet MonacoFrame.
+- **Datei > Beenden** (`Cmd+Q` unter macOS, `Strg+Q` unter Linux) fragt jedes Fenster der Reihe nach, dieses zuerst, nach ungespeicherten Änderungen. Alle
+  Fenster kommen beim nächsten Start wieder. Abbrechen in einem Fenster hält das Beenden an.
+- **MonacoFrame noch einmal starten** (eine Datei oder einen Ordner aus dem Dateimanager öffnen, oder `monacoframe C:\work\site` in einer Shell) öffnet
+  ein Fenster in dem Programm, das schon läuft, statt ein zweites Programm zu starten.
+- **Ansicht > Im Browser öffnen** hat immer nur einen Ordner als Website: den des Fensters, das zuletzt einen Ordner geöffnet oder es benutzt hat.
 
 ### Dateien, die ein anderes Programm geändert hat
 
@@ -140,9 +163,10 @@ MonacoFrame ihn mit der Datei auf der Platte. Hat ein anderes Programm die Datei
 
 ### Die Sitzung
 
-Beim nächsten Start zeigt MonacoFrame das Fenster dort, wo es war (wenn dieser Platz noch auf einem Bildschirm liegt), den Ordner
-des Baums, die Seitenleiste und die Tabs mit ihren Dateien und Cursorn. Dateien, die es nicht mehr gibt, bleiben weg. Nicht
-gespeicherte Texte werden nicht gemerkt: Beim Schließen wird danach gefragt.
+Beim nächsten Start zeigt MonacoFrame die Fenster dort, wo sie waren (wenn dieser Platz noch auf einem Bildschirm liegt), jedes mit dem Ordner
+des Baums, der Seitenleiste und den Tabs mit ihren Dateien und Cursorn. Dateien, die es nicht mehr gibt, bleiben weg. Nicht
+gespeicherte Texte werden nicht gemerkt: Beim Schließen wird danach gefragt. Die Einstellung **Fenster beim Start** sagt, welche Fenster
+wiederkommen: alle, nur das zuletzt benutzte oder keines (ein leeres Fenster).
 
 ## Vorschau von Markdown und HTML
 
@@ -297,6 +321,7 @@ Erklärung und ihr Bedienelement. Eine Einstellung, die vom Standard abweicht, h
 | Erscheinungsbild | Wie das System, hell oder dunkel |
 | Farbschema (hell), Farbschema (dunkel) | Eines für das helle und eines für das dunkle Aussehen, auch deine eigenen |
 | Sprache | Automatisch, Deutsch oder English (die eingebauten Menüs und das Suchfeld von Monaco bleiben englisch) |
+| Fenster beim Start | Welche Fenster beim nächsten Start wiederkommen: alle, das zuletzt benutzte oder keines |
 | Schriftgröße | 8 bis 40 Pixel (auch Strg+Plus, Strg+-, Strg+0) |
 | Schriftart | Eine Liste bekannter Schriften, die Schrift des Systems oder ein eigener Name. Sie gilt im Editor, in der Hex-Ansicht und auf der Druckseite. Eine Schrift, die nicht installiert ist, ergibt die Standardschrift. |
 | Zeilenabstand | Der Abstand der Zeilen in Prozent der Schriftgröße, 100 bis 250 (Standard 150: bei Schriftgröße 14 ist eine Zeile 21 Pixel hoch). Er gilt im Editor und in der Hex-Ansicht. |

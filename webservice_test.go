@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"os"
@@ -107,29 +108,29 @@ func TestOpenInBrowser(t *testing.T) {
 		}
 	}
 	// No folder: an HTML file opens as a file of the system, anything else says why not.
-	if r := s.OpenInBrowser(filepath.Join(other, "out.html")); r.Err != "" || r.Started || !strings.HasPrefix((*opened)[0], "file://") {
+	if r := s.OpenInBrowser(context.Background(), filepath.Join(other, "out.html")); r.Err != "" || r.Started || !strings.HasPrefix((*opened)[0], "file://") {
 		t.Errorf("without folder, html: %+v %v", r, *opened)
 	}
-	if r := s.OpenInBrowser(filepath.Join(other, "out.txt")); r.Err != errNoFolder {
+	if r := s.OpenInBrowser(context.Background(), filepath.Join(other, "out.txt")); r.Err != errNoFolder {
 		t.Errorf("without folder, text: %+v", r)
 	}
-	s.SetFolder(root)
-	if r := s.OpenInBrowser(filepath.Join(root, "notes.md")); r.Err != "" || !r.Started || !strings.HasSuffix((*opened)[1], "/notes.md") || !strings.HasPrefix((*opened)[1], "http://localhost:") {
+	s.setFolder(root)
+	if r := s.OpenInBrowser(context.Background(), filepath.Join(root, "notes.md")); r.Err != "" || !r.Started || !strings.HasSuffix((*opened)[1], "/notes.md") || !strings.HasPrefix((*opened)[1], "http://localhost:") {
 		t.Errorf("md: %+v %v", r, *opened)
 	}
-	if r := s.OpenInBrowser(filepath.Join(site, "page.html")); r.Err != "" || r.Started || !strings.HasPrefix((*opened)[2], "http://shop.localhost:") {
+	if r := s.OpenInBrowser(context.Background(), filepath.Join(site, "page.html")); r.Err != "" || r.Started || !strings.HasPrefix((*opened)[2], "http://shop.localhost:") {
 		t.Errorf("site: %+v %v", r, *opened)
 	}
-	if r := s.OpenInBrowser(filepath.Join(other, "out.html")); r.Err != "" || !strings.HasPrefix((*opened)[3], "file://") {
+	if r := s.OpenInBrowser(context.Background(), filepath.Join(other, "out.html")); r.Err != "" || !strings.HasPrefix((*opened)[3], "file://") {
 		t.Errorf("outside, html: %+v %v", r, *opened)
 	}
-	if r := s.OpenInBrowser(filepath.Join(other, "out.txt")); r.Err != errWebOutside {
+	if r := s.OpenInBrowser(context.Background(), filepath.Join(other, "out.txt")); r.Err != errWebOutside {
 		t.Errorf("outside, text: %+v", r)
 	}
-	if r := s.OpenInBrowser("relative.html"); r.Err != errNoName {
+	if r := s.OpenInBrowser(context.Background(), "relative.html"); r.Err != errNoName {
 		t.Errorf("relative: %+v", r)
 	}
-	if r := s.OpenInBrowser(filepath.Join(root, "missing.html")); r.Err == "" {
+	if r := s.OpenInBrowser(context.Background(), filepath.Join(root, "missing.html")); r.Err == "" {
 		t.Error("a missing file must give an error")
 	}
 	// The server shows the Markdown file as a page.

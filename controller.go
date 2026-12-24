@@ -8,19 +8,20 @@
 package main
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 // Result is the answer of all methods of FileService.
@@ -39,42 +40,27 @@ type Result struct {
 	Cancelled bool   `json:"cancelled"` // the user closed the dialog
 }
 
-// FileService is registered with Wails in main.go.
+// FileService is registered with Wails in main.go. There is one for all windows (windows.go);
+// a method that has to know its window takes the context of the call as its first parameter, which
+// Wails fills in (the user interface does not pass it, see backend.js).
 type FileService struct {
-	args []string // the command line without the name of the program
-
 	app *application.App
-	win *application.WebviewWindow
+	web *WebService // knows the folder of each window
 
 	mu      sync.Mutex
 	lastDir string // the folder of the last dialog
 
-	ready      atomic.Bool // the user interface is running and answers on closing
-	allowClose atomic.Bool // the user interface said: close now
+	sessionFile  string // where the session is kept, "" for nowhere
+	settingsFile string // where the settings are kept, "" for nowhere
+	recentFile   string // where the folders and files opened last are kept (recent.go), "" for nowhere
+	themesDir    string // the color schemes of the user (themes.go), "" for nowhere
 
-	sessionFile  string        // where the session is kept, "" for nowhere
-	settingsFile string        // where the settings are kept, "" for nowhere
-	recentFile   string        // where the folders and files opened last are kept (recent.go), "" for nowhere
-	themesDir    string        // the color schemes of the user (themes.go), "" for nowhere
-	session      Session       // the last one, from the file (mu protects it)
-	memory       *windowMemory // where the window is
-	placed       sync.Once     // the window is put where it was, once
-	windowTimer  *time.Timer   // waits a moment after the window moved (mu protects it)
-}
-
-// attach tells the service about the application and the window, which are
-// created after it. It also takes over the closing of the window.
-func (s *FileService) attach(app *application.App, win *application.WebviewWindow, memory *windowMemory) {
-	s.app, s.win, s.memory = app, win, memory
-	// The window does not close by itself: the user interface asks about
-	// unsaved changes first and then calls Quit. If the interface does not
-	// run (not ready), the window closes at once, so it never gets stuck.
-	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
-		if s.ready.Load() && !s.allowClose.Load() {
-			e.Cancel()
-			app.Event.Emit("app:closing")
-		}
-	})
+	// all protected by mu
+	session   Session         // the last one, from the file
+	windows   []*winState     // the windows that are open, the oldest first
+	quitting  bool            // the program is to end: the windows are asked one after the other
+	asked     map[string]bool // the windows that were asked while quitting
+	forceQuit atomic.Bool     // the program ends now, Go does not ask again
 }
 
 // fail turns an error into a Result.
@@ -117,37 +103,45 @@ func (s *FileService) read(path string) Result {
 	return fromDocument(doc)
 }
 
-// StartFiles reads the files named on the command line, one Result each.
-// Folders among them are left to StartFolder.
-func (s *FileService) StartFiles() []Result {
+// StartFiles reads the files that this window is to open at its start (the command line), one
+// Result each.
+func (s *FileService) StartFiles(ctx context.Context) []Result {
 	results := []Result{}
-	for _, arg := range s.args {
-		if isFolder(arg) {
-			continue
-		}
-		results = append(results, s.read(arg))
+	ws := s.windowOf(ctx)
+	if ws == nil {
+		return results
+	}
+	s.mu.Lock()
+	files := slices.Clone(ws.startFiles)
+	s.mu.Unlock()
+	for _, path := range files {
+		results = append(results, s.read(path))
 	}
 	return results
 }
 
-// StartFolder is the first folder named on the command line, if there is one.
-func (s *FileService) StartFolder() Result {
-	for _, arg := range s.args {
-		if isFolder(arg) {
-			abs, _ := filepath.Abs(arg)
-			s.rememberDir(abs)
-			return Result{Path: abs, Name: filepath.Base(abs)}
-		}
+// StartFolder is the folder that this window is to show at its start, if there is one.
+func (s *FileService) StartFolder(ctx context.Context) Result {
+	ws := s.windowOf(ctx)
+	if ws == nil {
+		return Result{}
 	}
-	return Result{}
+	s.mu.Lock()
+	folder := ws.startFolder
+	s.mu.Unlock()
+	if folder == "" {
+		return Result{}
+	}
+	s.rememberDir(folder)
+	return Result{Path: folder, Name: filepath.Base(folder)}
 }
 
 // OpenFolderDialog lets the user choose a folder for the file tree.
-func (s *FileService) OpenFolderDialog() Result {
+func (s *FileService) OpenFolderDialog(ctx context.Context) Result {
 	path, err := s.app.Dialog.OpenFile().
 		CanChooseFiles(false).
 		CanChooseDirectories(true).
-		AttachToWindow(s.win).
+		AttachToWindow(s.windowOf(ctx).win).
 		SetTitle("MonacoFrame").
 		SetDirectory(s.dir()).
 		PromptForSingleSelection()
@@ -276,11 +270,11 @@ func (s *FileService) ReadFile(path string) Result {
 }
 
 // OpenDialog lets the user choose a file and reads it.
-func (s *FileService) OpenDialog() Result {
+func (s *FileService) OpenDialog(ctx context.Context) Result {
 	path, err := s.app.Dialog.OpenFile().
 		CanChooseFiles(true).
 		CanChooseDirectories(false).
-		AttachToWindow(s.win).
+		AttachToWindow(s.windowOf(ctx).win).
 		SetTitle("MonacoFrame").
 		SetDirectory(s.dir()).
 		PromptForSingleSelection()
@@ -309,12 +303,12 @@ func (s *FileService) Save(path, text string, withBOM bool, stamp string) Result
 
 // SaveAs lets the user choose a name and writes the text there. name is the
 // proposal for the file name, "" for a file without a name.
-func (s *FileService) SaveAs(name, text string, withBOM bool) Result {
+func (s *FileService) SaveAs(ctx context.Context, name, text string, withBOM bool) Result {
 	if name == "" {
 		name = "untitled.txt"
 	}
 	path, err := s.app.Dialog.SaveFile().
-		AttachToWindow(s.win).
+		AttachToWindow(s.windowOf(ctx).win).
 		SetDirectory(s.dir()).
 		SetFilename(name).
 		PromptForSingleSelection()
@@ -333,82 +327,48 @@ func (s *FileService) SaveAs(name, text string, withBOM bool) Result {
 }
 
 // SetTitle sets the title of the window.
-func (s *FileService) SetTitle(text string) { s.win.SetTitle(text) }
-
-// LoadSession gives the part of the last session that belongs to the user
-// interface, as JSON ("" if there is none). The user interface asks once at the
-// start; this is also where the window is put where it was.
-func (s *FileService) LoadSession() string {
-	s.placed.Do(s.placeWindow)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return string(s.session.UI)
+func (s *FileService) SetTitle(ctx context.Context, text string) {
+	if ws := s.windowOf(ctx); ws != nil {
+		ws.win.SetTitle(text)
+	}
 }
 
-// SaveSession keeps the part of the session that belongs to the user
-// interface, together with the place of the window.
-func (s *FileService) SaveSession(ui string) {
+// LoadSession gives the part of the last session that belongs to the user interface of this
+// window, as JSON ("" if there is none). The user interface asks once at the start; this is also
+// where the window is put where it was.
+func (s *FileService) LoadSession(ctx context.Context) string {
+	ws := s.windowOf(ctx)
+	if ws == nil {
+		return ""
+	}
+	ws.placed.Do(func() { s.placeWindow(ws) })
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return string(s.record(ws.id).UI)
+}
+
+// SaveSession keeps the part of the session that belongs to the user interface of this window,
+// together with the places of all windows.
+func (s *FileService) SaveSession(ctx context.Context, ui string) {
 	if len(ui) > maxSessionUI || !json.Valid([]byte(ui)) {
 		return
 	}
+	ws := s.windowOf(ctx)
+	if ws == nil {
+		return
+	}
 	// The window is asked outside of the lock: it answers through its own thread.
-	state, known := s.memory.current()
+	ws.memory.note()
 	s.mu.Lock()
-	s.session.UI = json.RawMessage(ui)
+	if ws.closing { // closed on purpose: it must not come back
+		s.mu.Unlock()
+		return
+	}
+	rec := s.record(ws.id)
+	rec.UI = json.RawMessage(ui)
+	rec.Seen = time.Now().UnixMilli()
 	s.mu.Unlock()
-	s.write(state, known)
-}
-
-// write puts the session into its file, with the window as given.
-func (s *FileService) write(state windowState, known bool) {
-	s.mu.Lock()
-	if known {
-		s.session.Window = &state
-	}
-	snapshot := s.session
-	s.mu.Unlock()
-	if err := saveSession(s.sessionFile, snapshot); err != nil {
-		log.Print(err)
-	}
-}
-
-// windowMoved is called when the window moved or changed its size. A moment
-// later the place is written, so a crash does not lose it. It only uses what
-// the window memory already knows (last), never the window itself.
-func (s *FileService) windowMoved() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.windowTimer != nil {
-		s.windowTimer.Stop()
-	}
-	s.windowTimer = time.AfterFunc(time.Second, func() {
-		state, known := s.memory.last()
-		s.write(state, known)
-	})
-}
-
-// shutdown is called by Wails at the very end, on every way out of the
-// program. It writes the place of the window as it was last.
-func (s *FileService) shutdown() {
-	state, known := s.memory.last()
-	s.write(state, known)
-}
-
-// shouldQuit is asked when the whole program is to end from outside of the
-// window (Cmd+Q and the Dock on macOS). The user interface asks about unsaved
-// changes first; it ends the program with Quit.
-func (s *FileService) shouldQuit() bool {
-	if !s.ready.Load() || s.allowClose.Load() {
-		return true
-	}
-	s.app.Event.Emit("app:closing")
-	return false
-}
-
-// Quit ends the program, after the user interface has settled unsaved changes.
-func (s *FileService) Quit() {
-	s.allowClose.Store(true)
-	s.app.Quit()
+	s.write()
 }
 
 // LoadSettings gives the settings of the user as JSON text ("" if there are
@@ -419,36 +379,18 @@ func (s *FileService) LoadSettings() string { return loadSettings(s.settingsFile
 func (s *FileService) SaveSettings(text string) {
 	if err := saveSettings(s.settingsFile, text); err != nil {
 		log.Print(err)
-	}
-}
-
-// placeWindow puts the window where it was, if that is still on a screen.
-func (s *FileService) placeWindow() {
-	s.mu.Lock()
-	saved := s.session.Window
-	s.mu.Unlock()
-	if !usable(saved) {
 		return
 	}
-	var areas []application.Rect
-	for _, screen := range s.app.Screen.GetAll() {
-		areas = append(areas, screen.WorkArea)
-	}
-	// Without information about the screens: believe the saved place.
-	if len(areas) == 0 || onScreen(*saved, areas) {
-		s.win.SetBounds(application.Rect{X: saved.X, Y: saved.Y, Width: saved.Width, Height: saved.Height})
-	} else {
-		s.win.SetSize(standardWidth, standardHeight)
-		s.win.Center()
-	}
-	if saved.Maximised {
-		s.win.Maximise()
-	}
-	s.memory.note()
+	// The other windows take them over (the one that saved them finds nothing new).
+	s.app.Event.Emit("settings:changed")
 }
 
 // Ready is called by the user interface when it has started.
-func (s *FileService) Ready() { s.ready.Store(true) }
+func (s *FileService) Ready(ctx context.Context) {
+	if ws := s.windowOf(ctx); ws != nil {
+		ws.ready.Store(true)
+	}
+}
 
 // Version is the version number and the build, for the title and later for an
 // About dialog.

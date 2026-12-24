@@ -7,6 +7,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -14,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"monacoframe/web"
 )
@@ -38,8 +41,9 @@ type WebService struct {
 	browser func(address string) error
 
 	mu      sync.Mutex
-	folder  string // the web folder: the folder of the file tree, "" if none
-	exports string // the folder of the pages made for the browser, "" until needed
+	folder  string          // the web folder: the folder of the file tree of the window that used it last, "" if none
+	folders map[uint]string // the folder of each window (by the id of the window)
+	exports string          // the folder of the pages made for the browser, "" until needed
 }
 
 // WebOpened is the answer of OpenInBrowser and ShowPage.
@@ -57,12 +61,49 @@ func newWebService() *WebService {
 	return s
 }
 
-// SetFolder tells the web folder: the folder of the file tree, "" when there is none. The server follows
+// windowID is the id of the window that made a call, 0 if the call has none.
+func windowID(ctx context.Context) uint {
+	if w, ok := ctx.Value(application.WindowKey).(application.Window); ok && w != nil {
+		return w.ID()
+	}
+	return 0
+}
+
+// setFolder tells the web folder: the folder of the file tree, "" when there is none. The server follows
 // a change at once, it asks at every request.
-func (s *WebService) SetFolder(path string) {
+func (s *WebService) setFolder(path string) {
 	s.mu.Lock()
 	s.folder = path
 	s.mu.Unlock()
+}
+
+// setWindowFolder tells the folder of the file tree of a window. The server has one web folder: the
+// one of the window that opened a folder, or showed a file in the browser, last.
+func (s *WebService) setWindowFolder(id uint, path string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.folders == nil {
+		s.folders = map[uint]string{}
+	}
+	s.folders[id] = path
+	s.folder = path
+}
+
+// forgetWindow is called when a window has closed.
+func (s *WebService) forgetWindow(id uint) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.folders, id)
+}
+
+// activate makes the folder of the window that made the call the web folder.
+func (s *WebService) activate(ctx context.Context) {
+	id := windowID(ctx)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if path, known := s.folders[id]; known && id != 0 {
+		s.folder = path
+	}
 }
 
 func (s *WebService) webFolder() string {
@@ -80,7 +121,8 @@ func (s *WebService) fail(err error, name string) WebOpened {
 // The server starts if it does not run; the answer tells that, so that the user interface can say where
 // it is. A file that is not in the web folder but is an HTML page is opened as a file of the system
 // (without server: scripts run, but links that start with "/" do not work).
-func (s *WebService) OpenInBrowser(file string) WebOpened {
+func (s *WebService) OpenInBrowser(ctx context.Context, file string) WebOpened {
+	s.activate(ctx)
 	name := filepath.Base(file)
 	if file == "" || !filepath.IsAbs(file) {
 		return s.fail(&CodeError{errNoName, name}, name)

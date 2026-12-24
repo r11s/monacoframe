@@ -15,13 +15,13 @@ package main
 import "github.com/wailsapp/wails/v3/pkg/application"
 
 // setAppMenu sets the menu bar.
-func setAppMenu(app *application.App) {
+func setAppMenu(app *application.App, files *FileService) {
 	menu := application.NewMenu()
 
 	program := menu.AddSubmenu("MonacoFrame")
-	// The dialog is part of the window, so the user interface opens it.
+	// The dialog is part of the window, so the user interface opens it: the one in front.
 	program.Add("About MonacoFrame").OnClick(func(*application.Context) {
-		app.Event.Emit("app:about")
+		app.Event.Emit("app:about", files.currentKey())
 	})
 	program.AddSeparator()
 	program.AddRole(application.ServicesMenu)

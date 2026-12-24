@@ -49,7 +49,7 @@ script waits until you have closed it (it never closes it itself).
 | Part | Files |
 | --- | --- |
 | Model: reads and writes text files | `model.go`, `model_test.go`, `settings.go`, `session.go`, `recent.go`, `themes.go` |
-| Controller: dialogs and calls from the window | `controller.go`, `frontend/js/app.js` |
+| Controller: dialogs and calls from the window | `controller.go`, `windows.go`, `window.go`, `frontend/js/app.js` |
 | View: the page with Monaco | `frontend/index.html`, `style.css`, `js/view.js` |
 
 `main.go` only connects the parts. `frontend/js/backend.js` is the only file that knows Wails.
@@ -65,10 +65,10 @@ duplicate lines); View switches side bar, minimap, scroll bar, word wrap, whites
 
 ## Keys
 
-Ctrl/Cmd+N new, +O open, +S save, +Shift+S save as, +W close file,
+Ctrl/Cmd+N new, +Shift+N new window, +O open, +S save, +Shift+S save as, +W close file,
 Ctrl+Tab / Ctrl+Shift+Tab (or Ctrl+PageDown / PageUp) next and previous tab,
-Ctrl/Cmd+B show or hide the side bar, Ctrl/Cmd+P quick open, Ctrl/Cmd+, settings. Closing the window and Cmd+Q on macOS always ask first in one dialog,
-which names the files with unsaved changes (Save All, Don't Save, Cancel).
+Ctrl/Cmd+B show or hide the side bar, Ctrl/Cmd+P quick open, Ctrl/Cmd+, settings. Closing a window and Quit (File > Quit, Cmd+Q on macOS, Ctrl+Q on Linux) always ask first in one dialog,
+which names the files with unsaved changes (Save All, Don't Save, Cancel); see "Several windows".
 
 File tree: "Open Folder" (or a folder on the command line, `monacoframe C:\work\project`). Opening **another** folder
 closes the open files first (one question about unsaved changes: Save All, Don't Save, Cancel; Cancel keeps everything as it is);
@@ -89,15 +89,47 @@ Ctrl+H replace, Alt+click or Ctrl+Alt+Up/Down more cursors, Ctrl+Z undo, and so 
 
 ## Session
 
-On the next start MonacoFrame shows the window where it was (if that is still on a screen), the folder of
+On the next start MonacoFrame shows the windows where they were (if that is still on a screen), each with the folder of
 the tree, the side bar and the tabs with their files and cursors. Files that are gone are left out. Texts
 that were not saved are not remembered: closing asks about them. Files and folders named on the command
-line come on top of the last session.
+line come on top of the last session (in the window that was used last).
 
 The session is the file `session.json` in the settings folder of the user (Windows `%AppData%\MonacoFrame`,
-Linux `~/.config/MonacoFrame`, macOS `~/Library/Application Support/MonacoFrame`). Deleting it starts clean. The place of the window is written a second after every move; tabs and
+Linux `~/.config/MonacoFrame`, macOS `~/Library/Application Support/MonacoFrame`). Deleting it starts clean. It has one record for each window
+(`{ "windows": [{ "id", "window": place and size, "ui": folder, tabs ..., "seen": time of the last use }] }`); a file of the time with one window
+(`window` and `ui` at the top) is read as one record and written in the new form. The places of the windows are written a second after every move; tabs and
 folder a second after a change, the cursor after five seconds of calm; nothing is written if nothing changed.
 So a crash loses almost nothing.
+
+## Several windows
+
+**File > New Window** (Ctrl/Cmd+Shift+N) opens another window next to this one, without a folder, with the size of this one a little
+lower and to the right. **File > Open Folder in New Window …** asks for a folder and shows it in a window of its own; in the list of
+**Open Recent Folders …** Shift+Enter does the same. If another window shows that folder already, that window comes to the front instead.
+Placing the windows side by side is left to the system (Windows: Win+arrow keys). At most 12 windows can be open.
+
+One program runs: every window has its own folder, tabs and side bar, and they share the settings (a change in one window is taken over
+by the others at once), the lists of recent folders and files, and the color schemes. The title of a window names its file and folder, so the taskbar tells
+them apart. If the same file is open in two windows and one saves it, the other finds "changed by another program" when it saves
+(the check of "Changed files" below), so nothing is overwritten by accident.
+
+- **Closing a window** (its close button, Alt+F4 on Windows) closes that window only. It asks as before about unsaved changes; without any it asks
+  "Close this window?". The window is then no longer part of the session, so it does not come back. The last window closes the program.
+- **Quit** (File > Quit, Cmd+Q, Ctrl+Q on Linux) asks every window in turn, this one first (one question about unsaved changes each, "Quit
+  MonacoFrame?" once at the beginning). All windows stay in the session. "Cancel" in any window ends the quit; windows that were closed already stay closed.
+- **Windows at start** (setting, General): *All* brings back every window that was open (the default), *The one used last* only that
+  one, *None* starts with one empty window.
+- **Starting the program again** (a file or folder opened from the file manager, or `monacoframe C:\work\other` in a shell) does not start a second program:
+  the one that runs opens a window for it (a folder that is open already is brought to the front). This uses a lock of the system (a named object on Windows, the
+  session bus of the desktop on Linux, the system itself on macOS). Without a session bus on Linux, or if the variable
+  `MONACOFRAME_NO_SINGLE_INSTANCE` is set, every start is a program of its own (then two programs write the same `session.json`).
+- **The web server** (View > Open in Browser) has one site folder at a time: that of the window that opened a folder or used "Open in
+  Browser" last. A page that is open in the browser from the folder of another window shows the other folder after a reload.
+
+How it works: `windows.go` keeps a record for every window (`winState`) and finds the window of a call (Wails puts it into the context of the call;
+the methods of `FileService` that need it take `context.Context` first, the user interface does not pass it). An event for one window carries the
+name of the window (`WindowKey`), because Wails sends every event to all windows; `backend.js` lets only the matching ones through. The tests are
+in `windows_test.go` and `session_test.go`.
 
 ## Open Recent
 
@@ -305,7 +337,7 @@ box; at the left the categories (General, Editor); each setting has a title, an 
 setting that differs from the default has a bar at its left edge and a "Reset" link; "Reset all" restores all defaults.
 Changes work at once and are kept in `settings.json` next to `session.json`: appearance (like the system, light,
 dark), a color scheme for each of light and dark, language (automatic, German, English), font size, font (a list of known fonts, the font of the system or an own name, for the editor, the hex view and the print page), line height (in percent of the font size, 100 to 250, default 150), tab width, indent with spaces, detect indentation, word wrap,
-minimap, scroll bar (it can be hidden), show whitespace. The 34 color schemes of Vim are there to choose from ("MonacoFrame" is the standard); they make the editor, the tabs, the side bar and the dialogs look like Vim's schemes, see `THIRD-PARTY-NOTICES.md` (made by `node tools/build-schemes.mjs` from the themes in `tools/themes/`). A wrong or missing value is replaced by the default, so the file can be edited by hand.
+minimap, scroll bar (it can be hidden), show whitespace, which windows come back at the start (all, the one used last, none). The 34 color schemes of Vim are there to choose from ("MonacoFrame" is the standard); they make the editor, the tabs, the side bar and the dialogs look like Vim's schemes, see `THIRD-PARTY-NOTICES.md` (made by `node tools/build-schemes.mjs` from the themes in `tools/themes/`). A wrong or missing value is replaced by the default, so the file can be edited by hand.
 The language applies to MonacoFrame; the built-in menus and the find box of Monaco stay English.
 
 ## Syntax colors like Vim (experiment)

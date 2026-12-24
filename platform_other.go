@@ -102,3 +102,22 @@ func openURL(address string) error {
 	go cmd.Wait()
 	return nil
 }
+
+// singleInstancePossible: can a second start of the program hand over to the first? (main.go)
+// On Linux that goes over the session bus of the desktop; without one, or when the variable
+// MONACOFRAME_NO_SINGLE_INSTANCE is set (a sandbox may refuse the name), every start is a program
+// of its own.
+func singleInstancePossible() bool {
+	if os.Getenv("MONACOFRAME_NO_SINGLE_INSTANCE") != "" {
+		return false
+	}
+	if os.Getenv("DBUS_SESSION_BUS_ADDRESS") != "" {
+		return true
+	}
+	if dir := os.Getenv("XDG_RUNTIME_DIR"); dir != "" {
+		if _, err := os.Stat(filepath.Join(dir, "bus")); err == nil {
+			return true
+		}
+	}
+	return false
+}

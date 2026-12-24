@@ -51,3 +51,6 @@ func openURL(address string) error {
 	go cmd.Wait()
 	return nil
 }
+
+// singleInstancePossible: can a second start of the program hand over to the first? (main.go)
+func singleInstancePossible() bool { return true }

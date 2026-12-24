@@ -114,7 +114,7 @@ function refresh() {
   renderTabs();
   if (!active) {
     // No file: the name of the program only, and nothing in the status line.
-    document.title = "MonacoFrame";
+    document.title = folderPath ? folderName(folderPath) + " - MonacoFrame" : "MonacoFrame";
     if (document.title !== shownTitle) {
       shownTitle = document.title;
       backend.setTitle(shownTitle);
@@ -123,7 +123,7 @@ function refresh() {
     return;
   }
   const text = (view.isDirty(active.buffer) ? "● " : "") + label(active);
-  document.title = text + " - MonacoFrame";
+  document.title = text + (folderPath ? " - " + folderName(folderPath) : "") + " - MonacoFrame";
   if (document.title !== shownTitle) {
     shownTitle = document.title;
     backend.setTitle(shownTitle);
@@ -623,9 +623,6 @@ async function saveAs(tab = active) {
 
 let quitting = false;
 
-// quitProgram is called when the window is closed or the program is quit (on
-// every system). It always asks once, in one dialog that names the files with
-// unsaved changes, if there are any.
 // unsavedChoice asks once about all files with unsaved changes, in one dialog that names them:
 // "yes" (Save All), "no" (Don't Save) or "cancel".
 function unsavedChoice(changed) {
@@ -656,16 +653,23 @@ async function closeAllTabs() {
   return true;
 }
 
-async function quitProgram() {
+// closeWindow is called when Go wants this window to close: its close button, File > Quit and Cmd+Q (the
+// last one for every window in turn). It always asks once, in one dialog that names the files with
+// unsaved changes, if there are any; without any it asks whether to close, except for the later windows
+// of a quit that was confirmed already. The last window ends the program.
+async function closeWindow() {
   if (quitting || $("ask").open) return; // already asking
   quitting = true;
+  let done = false;
   try {
     const before = active;
+    const info = await backend.closeInfo();
     const changed = tabs.filter(tab => view.isDirty(tab.buffer));
+    const onlyThis = info.windows > 1 && !info.quitting; // this window closes, the program goes on
     let choice;
     if (changed.length === 0) {
-      choice = await ask(t("quitAsk"), [
-        { id: "no", label: t("quit") },
+      choice = info.later ? "no" : await ask(t(onlyThis ? "closeWindowAsk" : "quitAsk"), [
+        { id: "no", label: t(onlyThis ? "closeWindow" : "quit") },
         { id: "cancel", label: t("cancel") },
       ]);
     } else {
@@ -680,11 +684,16 @@ async function quitProgram() {
     }
     if (before && tabs.includes(before)) show(before); // the tab that was shown
     await saveNow();
+    done = true;
     await backend.closeNow();
   } finally {
+    if (!done) backend.cancelClose(); // a quit that was under way ends
     quitting = false;
   }
 }
+
+// File > Quit: Go asks every window, one after the other, this one first.
+const quitAll = () => backend.quitAll();
 
 // --- Folder and side bar ---
 
@@ -697,8 +706,9 @@ async function showFolder({ path, name }) {
   tree.setActive(active ? active.path : "");
   folderPath = path;
   noteRecent("folder", path);
-  backend.setWebFolder(path);
+  backend.setFolder(path);
   layout(); // with a folder the start view is gone
+  refresh(); // the title names the folder
   remember();
 }
 
@@ -713,9 +723,25 @@ async function closeFolder() {
   $("side").classList.remove("has-root");
   $("side-title").textContent = "";
   $("refresh").hidden = true;
-  backend.setWebFolder("");
+  backend.setFolder("");
   layout(); // no file and no folder: the start view
+  refresh();
   remember();
+}
+
+// File > New Window: another window without a folder, next to this one.
+async function newWindow() {
+  const result = await backend.newWindow();
+  if (result.err) showError(result.err, result.detail, result.name);
+}
+
+// File > Open Folder in New Window: a window of its own for a folder. If another window shows the folder
+// already, that one comes to the front.
+async function openFolderInNewWindow() {
+  const result = await backend.openFolderInNewWindow();
+  if (result.cancelled) return;
+  if (result.err) showError(result.err, result.detail, result.name);
+  else clearError();
 }
 
 async function openFolder() {
@@ -761,13 +787,16 @@ async function openRecent(kind) {
   items.push({ name: t("recentClear"), detail: "", value: null });
   picker.open({
     placeholder: t(folders ? "recentPlaceholderFolders" : "recentPlaceholderFiles"),
-    hint: t("recentHint"),
+    hint: t(folders ? "recentHintFolders" : "recentHint"),
     items,
     current: 0,
     preview: () => {},
-    accept: async item => {
+    accept: async (item, shift) => {
       if (!item) await backend.clearRecent();
-      else if (folders) await switchFolder({ path: item.path, name: folderName(item.path) });
+      else if (folders && shift) {
+        const result = await backend.openFolderWindow(item.path);
+        if (result.err) showError(result.err, result.detail, result.name);
+      } else if (folders) await switchFolder({ path: item.path, name: folderName(item.path) });
       else openResult(await backend.readFile(item.path));
       view.focus();
     },
@@ -1043,8 +1072,8 @@ document.addEventListener("keydown", event => {
     "=": () => settings.update({ fontSize: size + 1 }),
     "-": () => settings.update({ fontSize: size - 1 }),
     "0": () => settings.update({ fontSize: settings.defaults.fontSize }),
-    ...(isLinux ? { q: quitProgram } : {}),
-    n: newTab,
+    ...(isLinux ? { q: quitAll } : {}),
+    n: () => (event.shiftKey ? newWindow() : newTab()),
     o: open,
     w: () => (settings.visible() ? settings.close() : closeTab(active)),
     s: () => (event.shiftKey ? saveAs() : save()),
@@ -1083,8 +1112,10 @@ function buildMenus() {
   return [
     { id: "file", label: t("menuFile"), items: [
       { id: "new", label: t("mNew"), keys: "Mod+N", run: newTab },
+      { id: "newWindow", label: t("mNewWindow"), keys: "Mod+Shift+N", run: newWindow },
       { id: "open", label: t("mOpen"), keys: "Mod+O", run: open },
       { id: "openFolder", label: t("mOpenFolder"), run: openFolder },
+      { id: "openFolderWindow", label: t("mOpenFolderWindow"), run: openFolderInNewWindow },
       { id: "recentFolders", label: t("mRecentFolders"), run: () => openRecent("folder") },
       { id: "recentFiles", label: t("mRecentFiles"), run: () => openRecent("file") },
       { id: "quick", label: t("mQuick"), keys: "Mod+P", run: quickOpen },
@@ -1101,7 +1132,7 @@ function buildMenus() {
       { id: "themeDark", label: t("mThemeDark"), keys: wantsDark(s) ? "Mod+K Mod+T" : undefined, run: () => pickTheme("dark") },
       { id: "newScheme", label: t("mNewScheme"), run: newColorScheme },
       "-",
-      { id: "quit", label: t("mQuit"), keys: quitKeys, run: quitProgram },
+      { id: "quit", label: t("mQuit"), keys: quitKeys, run: quitAll },
     ] },
     { id: "edit", label: t("menuEdit"), items: [
       { id: "undo", label: t("mUndo"), keys: "Mod+Z", run: edit("undo") },
@@ -1206,9 +1237,9 @@ function applyTexts() {
   }
 }
 
-// A setting was changed in the dialog: use it at once and keep it.
+// Use the settings (they were changed here or in another window).
 let shownLanguage = "";
-function settingsChanged(s) {
+function applySettings(s) {
   setLanguage(s.language);
   applyTexts();
   if (s.language !== shownLanguage) {
@@ -1218,8 +1249,19 @@ function settingsChanged(s) {
   applyAppearance(s);
   view.applySettings(s);
   view.setMenuActions(editorMenuActions()); // the entry for the word wrap names the other state
+}
+
+// A setting was changed here: use it at once and keep it (the other windows take it over).
+function settingsChanged(s) {
+  applySettings(s);
   clearTimeout(settingsTimer);
   settingsTimer = setTimeout(() => backend.saveSettings(JSON.stringify(settings.get())), 500);
+}
+
+// Another window kept settings: use them too, without keeping them again.
+async function settingsKeptElsewhere() {
+  const text = await backend.loadSettings();
+  if (text && settings.adopt(text)) applySettings(settings.get());
 }
 
 // The page of the settings was shown or hidden: it covers the editor and has a tab.
@@ -1231,6 +1273,7 @@ function settingsShown(shown) {
 
 // --- Start ---
 async function main() {
+  await backend.windowKey(); // before the events: they name the window they are for
   const schemeProblems = (await ownschemes.reload()).problems; // before the settings: they may name one of them
   settings.load(await backend.loadSettings());
   setLanguage(settings.get().language);
@@ -1288,8 +1331,9 @@ async function main() {
   // The files may have changed while another program was in front.
   window.addEventListener("focus", () => tree.reload());
   // Closing the window, Cmd+Q: Go keeps the program open and asks us first.
-  backend.onClosing(quitProgram);
+  backend.onClosing(closeWindow);
   backend.onAbout(async () => help.showAbout(await backend.version()));
+  backend.onSettingsChanged(settingsKeptElsewhere);
 
   // The last session first, then what the command line says on top of it.
   await restore(await backend.loadSession());

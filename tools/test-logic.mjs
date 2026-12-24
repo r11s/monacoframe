@@ -113,6 +113,12 @@ eq(normalize({ lineHeight: 10 }).lineHeight, 100, "line height: at least 100");
 eq(normalize({ lineHeight: 999 }).lineHeight, 250, "line height: at most 250");
 eq(normalize({ lineHeight: "175" }).lineHeight, 175, "line height: a number as text");
 eq(normalize({ lineHeight: "wide" }).lineHeight, 150, "line height: no number, the default");
+
+// Which windows come back at the start (windows.go reads the same setting from settings.json).
+eq(defaults.restoreWindows, "all", "restoreWindows: default is all");
+for (const value of ["all", "last", "none"]) eq(normalize({ restoreWindows: value }).restoreWindows, value, "restoreWindows: " + value);
+eq(normalize({ restoreWindows: "some" }).restoreWindows, "all", "restoreWindows: unknown value, the default");
+eq(normalize({ restoreWindows: 1 }).restoreWindows, "all", "restoreWindows: no text, the default");
 eq(defaults.fontFamily, "", "no font set: the default fonts");
 eq(normalize({ fontFamily: "  JetBrains Mono " }).fontFamily, "JetBrains Mono", "spaces are trimmed");
 eq(normalize({ fontFamily: "monospace" }).fontFamily, "monospace", "the font of the system");

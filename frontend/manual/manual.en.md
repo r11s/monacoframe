@@ -80,6 +80,7 @@ those of the menus.
 | Key | What it does |
 | --- | --- |
 | `Ctrl+N` | New file |
+| `Ctrl+Shift+N` | New window |
 | `Ctrl+O` | Open file |
 | `Ctrl+S`, `Ctrl+Shift+S` | Save, Save As |
 | `Ctrl+W` | Close the file (the tab) |
@@ -96,7 +97,7 @@ those of the menus.
 | `Alt+Click`, `Ctrl+Alt+Up/Down` | More cursors |
 | `Ctrl+Plus`, `Ctrl+-`, `Ctrl+0` | Larger, smaller, normal font |
 | `F2` | Rename in the file tree |
-| `Ctrl+Q` | Quit (Linux; Cmd+Q on macOS) |
+| `Ctrl+Q` | Quit all windows (Linux; Cmd+Q on macOS) |
 
 Everything else is Monaco, with its usual keys: `Ctrl+Z` undo, `Ctrl+D` the next
 match, `Ctrl+/` comment and so on.
@@ -134,8 +135,28 @@ nothing to close.
 
 ### Closing and unsaved files
 
-Closing the window (and Cmd+Q on macOS) asks once, in one dialog that names the files with unsaved
-changes: Save All, Don't Save or Cancel.
+Closing a window (and Quit, Cmd+Q on macOS) asks once, in one dialog that names the files with unsaved
+changes: Save All, Don't Save or Cancel. Without unsaved changes it asks "Close this window?" or "Quit MonacoFrame?".
+
+### Several windows
+
+**File > New Window** (`Ctrl+Shift+N`) opens another window next to this one, without a folder. **File > Open Folder in New
+Window …** asks for a folder and shows it in a window of its own. In the list of **Open Recent Folders …** `Shift+Enter`
+does the same. If another window shows that folder already, that window comes to the front. So you can work in two folders side by
+side: put the windows next to each other with the means of your system (on Windows `Win` + arrow keys). Up to 12 windows can be open.
+
+Every window has its own folder, tabs and side bar. They share the settings (a change in one window is taken over by the
+others at once), the lists of recent folders and files, and the color schemes. The title of a window names the file and the
+folder. If the same file is open in two windows and you save it in both, the second window finds that the file was
+changed (see "Files changed by another program") and asks before it overwrites anything.
+
+- **Closing a window** with its close button (`Alt+F4` on Windows) closes that window only; it does not come back at the next start.
+  The last window closes MonacoFrame.
+- **File > Quit** (`Cmd+Q` on macOS, `Ctrl+Q` on Linux) asks every window in turn, this one first, about unsaved changes. All windows
+  come back at the next start. Cancel in any window stops the quit.
+- **Starting MonacoFrame again** (opening a file or folder from the file manager, or `monacoframe C:\work\site` in a shell) opens a window in
+  the program that is running instead of a second program.
+- **View > Open in Browser** has one site folder at a time: that of the window that last opened a folder or used it.
 
 ### Files changed by another program
 
@@ -146,10 +167,10 @@ reloaded by themselves.
 
 ### The session
 
-On the next start MonacoFrame shows the window where it was (if that place is still on a
-screen), the folder of the tree, the side bar, and the tabs with their files and cursors. Files
+On the next start MonacoFrame shows the windows where they were (if that place is still on a
+screen), each with the folder of the tree, the side bar, and the tabs with their files and cursors. Files
 that are gone are left out. Texts that were not saved are not remembered: closing asks about
-them.
+them. The setting **Windows at start** says which windows come back: all, only the one used last, or none (one empty window).
 
 ## Preview of Markdown and HTML
 
@@ -324,6 +345,7 @@ at once.
 | Appearance | Like the system, light or dark |
 | Color schemes | One for the light look and one for the dark look, also your own |
 | Language | Automatic, German or English (the built-in menus and the find box of Monaco stay English) |
+| Windows at start | Which windows come back at the next start: all, the one used last, or none |
 | Font size | 8 to 40 pixels (also Ctrl+Plus, Ctrl+-, Ctrl+0) |
 | Font | A list of known fonts, the font of the system, or an own name. It is used in the editor, the hex view and the print page. A font that is not installed gives the default font. |
 | Line height | The distance of the lines in percent of the font size, 100 to 250 (150 is the default: at font size 14 a line is 21 pixels high). It is used in the editor and the hex view. |

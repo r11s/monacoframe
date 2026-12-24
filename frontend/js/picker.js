@@ -19,7 +19,8 @@ let options = null;
 const text = item => item.detail + "/" + item.name;
 
 // open(options): placeholder, hint, items [{ name, detail, value }], current (index of the item
-// that is in use), preview(value) for every item that is moved to, accept(value), cancel().
+// that is in use), preview(value) for every item that is moved to, accept(value, shift) (shift: Shift
+// was held), cancel().
 export function open(opts) {
   options = opts;
   items = opts.items;
@@ -58,7 +59,7 @@ function row(entry, index) {
   fill(name, entry.item.name, entry.indexes, offset);
   fill(detail, entry.item.detail, entry.indexes, 0);
   li.append(name, detail);
-  li.addEventListener("click", () => { selected = index; accept(); });
+  li.addEventListener("click", event => { selected = index; accept(event.shiftKey); });
   return li;
 }
 
@@ -97,12 +98,14 @@ function move(step) {
   mark(true);
 }
 
-function accept() {
+// accept keeps the chosen line. other: Shift was held (accept(value, true)): the list may do something
+// else with it, the recent folders open it in a new window.
+function accept(other = false) {
   const entry = shown[selected];
   if (!entry) return;
   accepted = true;
   dialog.close();
-  options.accept(entry.item.value);
+  options.accept(entry.item.value, other === true);
 }
 
 input.addEventListener("input", () => {
@@ -118,7 +121,7 @@ input.addEventListener("keydown", event => {
   else if (event.key === "PageUp") { event.preventDefault(); move(-8); }
   else if (event.key === "Home" && event.ctrlKey) { event.preventDefault(); selected = 0; mark(true); }
   else if (event.key === "End" && event.ctrlKey) { event.preventDefault(); selected = shown.length - 1; mark(true); }
-  else if (event.key === "Enter") { event.preventDefault(); accept(); }
+  else if (event.key === "Enter") { event.preventDefault(); accept(event.shiftKey); }
 });
 
 // Closed without a choice (Esc, a click on the dark area): back to what it was.

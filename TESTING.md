@@ -44,8 +44,22 @@ after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Ma
 - [ ] Ctrl+P in a big folder (a few thousand files): opens at once, typing is smooth, Enter opens, Esc closes.
 
 **Quit and session**
-- [ ] Close button, Alt+F4 (Windows), Ctrl+Q (Linux), Cmd+Q (macOS) and File > Quit all ask once; with unsaved files the dialog names them.
+- [ ] With one window: Close button, Alt+F4 (Windows), Ctrl+Q (Linux), Cmd+Q (macOS) and File > Quit all ask once ("Quit MonacoFrame?"); with unsaved files the dialog names them.
 - [ ] After a restart: folder, side bar width, tabs and the cursor of each tab are back.
+
+**Several windows** (needs the real Wails window)
+- [ ] File > New Window (Ctrl/Cmd+Shift+N): a second window appears a little lower and to the right, same size, with the start view; both are usable at once (type in one, then the other).
+- [ ] File > Open Folder in New Window …: choose a folder, it opens in a window of its own. Choose the same folder again (or from another window): the existing window comes to the front, no third window. In Open Recent Folders …, Shift+Enter does the same, plain Enter replaces the folder of this window.
+- [ ] Each window has its own folder and tabs; the title names file and folder (`main.go - site - MonacoFrame`), so the taskbar tells them apart.
+- [ ] Change the font size, the color scheme or the language in one window: the other window follows at once (and keeps the change after a restart).
+- [ ] Open the same file in two windows, change and save it in the first, change it in the second and save: the second asks "changed outside of MonacoFrame … overwrite?".
+- [ ] Close button of one window (two windows open): "Close this window?" (unsaved files: the usual dialog); the other window stays; after a restart that window does not come back.
+- [ ] File > Quit with two windows: the first asks "Quit MonacoFrame?", then the second window comes to the front and asks its unsaved files (none: it closes without a question); after a restart both come back. Cancel in the second window: the quit stops, the first window is closed, the second stays.
+- [ ] Cmd+Q (macOS) and Ctrl+Q (Linux) do the same as File > Quit. About (macOS menu bar) shows the dialog in the window that is in front only.
+- [ ] Setting "Windows at start": *All* (both come back), *The one used last* (only the window used last), *None* (one empty window). A window that was moved to the second monitor comes back there; with that monitor unplugged it comes back on screen.
+- [ ] Start the program again while it runs (`monacoframe <folder>` in a shell, or double-click a file in the file manager): no second program; a window opens in the running one (an open folder: that window comes to the front). Linux without a session bus, or with `MONACOFRAME_NO_SINGLE_INSTANCE=1`: every start is a program of its own.
+- [ ] View > Open in Browser in the second window serves the folder of that window; after that a reload in the browser tab from the first window shows the other folder (known limit).
+- [ ] 12 windows are open: another New Window shows "At most 12 windows can be open."
 
 **Menus and keys**
 - [ ] Every menu item does what it says, with the mouse and with Alt+letter, arrows, Enter, Esc (Windows, Linux).
