@@ -24,6 +24,7 @@ import * as preview from "./preview.js";
 import { codePage } from "./export.js";
 import { stack as fontStack } from "./fonts.js";
 import { kindOf as previewKind, liveLinks } from "./previewlib.js";
+import { cleanSvg, dangers } from "./svgprofile.js";
 import * as themepick from "./themepick.js";
 import { derive, textOn } from "./contrast.js";
 import * as menu from "./menu.js";
@@ -122,6 +123,7 @@ function refresh() {
       backend.setTitle(shownTitle);
     }
     for (const id of ["language", "encoding", "eol", "position"]) $(id).textContent = "";
+    showViewMode();
     return;
   }
   const text = (view.isDirty(active.buffer) ? "● " : "") + label(active);
@@ -136,6 +138,7 @@ function refresh() {
     $("encoding").textContent = "";
     $("eol").textContent = "";
     $("position").textContent = "";
+    showViewMode();
     return;
   }
   if (active.picture) {
@@ -145,15 +148,29 @@ function refresh() {
     $("encoding").textContent = info.dimensions;
     $("eol").textContent = info.size;
     $("position").textContent = "";
+    showViewMode();
     return;
   }
+  showViewMode();
   $("language").textContent = view.language(active.buffer);
   $("eol").textContent = view.eol(active.buffer);
   $("encoding").textContent = active.bom ? "UTF-8 BOM" : "UTF-8";
 }
 
+// The button in the status line: "View" or "Source" for a Markdown or SVG file (a click switches), else nothing.
+function showViewMode() {
+  const button = $("viewmode");
+  const name = previewKindOfTab();
+  button.hidden = name === "";
+  if (name === "") return;
+  button.textContent = previewing() ? t("modeView") : t("modeSource");
+  button.title = t("modeTitle");
+  if (previewing()) $("position").textContent = "";
+}
+
 function showPosition({ line, column }) {
   if (active && kindOf(active) !== "editor") return; // a picture or the bytes have no cursor
+  if (previewing()) return; // the rendered view has no cursor
   $("position").textContent = `${t("line")} ${line}, ${t("column")} ${column}`;
   remember(CURSOR_DELAY); // the cursor moves all the time: save it calmly
 }
@@ -193,19 +210,28 @@ function kindOf(tab) {
 function layout(page = settings.visible()) {
   const kind = active ? kindOf(active) : "";
   $("edit-area").hidden = page || kind !== "editor";
+  const looking = previewing() && !page;
+  const request = looking ? previewRequest() : null; // before the editor is hidden: it knows its first line
+  $("edit-area").classList.toggle("viewing", looking);
   $("start").hidden = page || !!active || !!folderPath; // without a file and a folder: where to begin
   imageview.show(kind === "image" && !page ? active.picture : null);
   hexview.show(kind === "hex" && !page ? active : null, !!active && !active.binary && view.isDirty(active.buffer));
-  if (previewing() && !page) preview.show(previewRequest());
+  if (request) preview.show(request);
   else preview.hide();
+  viewTab = looking ? active : null;
   setEditorConditions();
 }
 
-// --- Preview of Markdown and HTML ---
+// --- Rendered view of Markdown and SVG ---
 
-// "markdown", "html" or "" for the tab that is shown (by the ending of its name).
-const previewKindOfTab = () => (active && kindOf(active) === "editor" ? previewKind(active.name) : "");
-const previewing = () => !!active && active.preview === true && previewKindOfTab() !== "";
+// A tab of a Markdown or SVG file shows either the source (the editor) or the rendered view (preview.js), never both.
+// A file that is opened starts in the view; a tab without a file starts in the source (tab.source === true).
+
+// "markdown", "svg" or "" for a tab (by the ending of its name).
+const viewKindOf = tab => (tab && kindOf(tab) === "editor" ? previewKind(tab.name) : "");
+const previewKindOfTab = () => viewKindOf(active);
+const previewing = () => !!active && previewKindOfTab() !== "" && active.source !== true;
+let viewTab = null; // the tab whose view is in the frame now
 
 // What preview.js needs to make the page of the tab that is shown.
 function previewColors() {
@@ -224,33 +250,86 @@ function previewRequest() {
     folder: folderPath || "",
     colors: previewColors(),
     fontSize: settings.get().fontSize,
-    line: view.topLine(),
+    // The place in the text: the view keeps its own, the editor tells where it is.
+    line: viewTab === active && preview.visible() ? preview.topLine() || 1 : view.topLine(),
     lineCount: view.lineCount(active.buffer),
+    alt: active.name,
   };
 }
 
-// Who leads the scrolling: "editor", "preview" or "" (none for a moment).
-let leader = "";
-let leaderTimer = 0;
-function lead(who) {
-  leader = who;
-  clearTimeout(leaderTimer);
-  leaderTimer = setTimeout(() => { leader = ""; }, 200);
+// The focus goes to what the tab shows: the editor or the rendered view (so that the arrow keys scroll it).
+function focusContent() {
+  if (previewing() && !settings.visible()) preview.focus();
+  else view.focus();
 }
+
+// The editor has a new size after it was hidden: Monaco needs a moment before a line can be put at its top.
+const afterLayout = run => requestAnimationFrame(() => requestAnimationFrame(run));
 
 // The text, the colors or the name changed: the page is made again (after a short pause).
 function previewSoon() {
   if (previewing() && !settings.visible()) preview.update(previewRequest());
 }
 
-// View > Preview (Ctrl/Cmd+Shift+V): the preview of a Markdown or HTML file right of the editor, and back.
+// View > Source / Rendered View (Ctrl/Cmd+Shift+V, the button in the status line): a Markdown or SVG file shows its
+// source or its rendered view. The place in the text stays.
 function togglePreview(tab = active) {
-  if (!tab || kindOf(tab) !== "editor" || !previewKind(tab.name)) return;
+  if (!viewKindOf(tab)) return;
   if (tab !== active) show(tab);
-  active.preview = !active.preview;
+  const line = previewing() && viewTab === active ? preview.topLine() : 0;
+  active.source = previewing();
   layout();
   refresh();
-  view.focus();
+  if (active.source) {
+    afterLayout(() => {
+      if (line > 1 && active) view.scrollToLine(line);
+      focusContent();
+    });
+  } else {
+    focusContent();
+  }
+  remember();
+}
+
+// A double click in the view of a Markdown file: the source, with the cursor at that line.
+function editAt(line) {
+  if (!active || !previewing()) return;
+  active.source = true;
+  layout();
+  refresh();
+  afterLayout(() => view.goToLine(line));
+  remember();
+}
+
+// --- SVG: what a picture may contain (svgprofile.js) ---
+
+// The names of what was found in an SVG, for a message: "scripts, event attributes".
+const svgWords = found => dangers(found).map(([kind]) => t("svg_" + kind)).join(", ");
+
+// A message when the text of an SVG contains what is not shown or not run (script, event attributes, HTML, addresses).
+// Nothing is changed: Edit > Clean SVG does that.
+function svgNotice(tab) {
+  if (viewKindOf(tab) !== "svg" || tab !== active) return;
+  const result = cleanSvg(view.text(tab.buffer));
+  if (result.ok && result.dangerous) showInfo(t("svgFound", svgWords(result.found)));
+}
+
+// Edit > Clean SVG: the text is replaced by the cleaned one (one step for undo); the message says what was removed.
+function cleanSvgTab() {
+  if (viewKindOf(active) !== "svg") return;
+  const result = cleanSvg(view.text(active.buffer));
+  if (!result.ok) {
+    showError("svgBroken");
+    return;
+  }
+  if (!result.changed) {
+    showInfo(t("svgNothing"));
+    return;
+  }
+  view.replaceAll(active.buffer, result.text);
+  previewSoon();
+  const words = svgWords(result.found);
+  showInfo(words ? t("svgCleaned", words) : t("svgCleanedPlain"));
 }
 
 // Shows a message that is no error (the bar of the errors, in the colors of the bar).
@@ -291,7 +370,7 @@ async function showAsHtml(tab = active) {
   let page = "";
   if (kind) {
     const request = { ...previewRequest(), line: 1, lineCount: 1 };
-    ({ page } = await preview.makePage(request, { print: true, remote: true, title: name }));
+    ({ page } = await preview.makePage(request, { print: true, title: name }));
   } else {
     const { lines, colors } = await view.coloredLines(tab.buffer);
     const s = settings.get();
@@ -316,18 +395,20 @@ async function showManual() {
     return;
   }
   const request = { kind: "markdown", text, path: "", folder: "", colors: previewColors(), fontSize: settings.get().fontSize, line: 1, lineCount: 1 };
-  const { page } = await preview.makePage(request, { print: true, remote: false, title: t("manualTitle") });
+  const { page } = await preview.makePage(request, { print: true, title: t("manualTitle") });
   const result = await backend.showPage("manual:" + language, "manual-" + language, liveLinks(page));
   if (result.err) showError(result.err, result.detail, result.name);
   else if (result.started && result.root) showInfo(t("webStarted", result.root));
 }
 
-// The entries for showing a file (preview, browser, page for printing) in the context menus.
+// The label of the switch: it says what a click shows.
+const switchLabel = tab => t(tab && tab.source !== true ? "mViewSource" : "mViewRendered");
+
+// The entries for showing a file (view, browser, page for printing) in the context menus.
 function previewEntries(tab) {
   const entries = [];
-  if (kindOf(tab) === "editor" && previewKind(tab.name)) {
-    entries.push({ label: t("mPreview"), keys: "Mod+Shift+V", checked: tab.preview === true, run: () => togglePreview(tab) });
-  }
+  if (viewKindOf(tab)) entries.push({ label: switchLabel(tab), keys: "Mod+Shift+V", run: () => togglePreview(tab) });
+  if (viewKindOf(tab) === "svg") entries.push({ label: t("mSvgClean"), run: () => { if (tab !== active) show(tab); cleanSvgTab(); } });
   if (canBrowse(tab)) entries.push({ label: t("mOpenBrowser"), run: () => openInBrowser(tab) });
   if (kindOf(tab) === "editor") entries.push({ label: t("mShowHtml"), run: () => showAsHtml(tab) });
   return entries;
@@ -342,7 +423,8 @@ function previewMenu(x, y) {
 // The entries of the context menu of the editor (Monaco shows them where the conditions hold).
 function editorMenuActions() {
   return [
-    { id: "preview", label: t("mPreview"), when: "mfPreviewable", run: () => togglePreview() },
+    { id: "preview", label: t("mViewRendered"), when: "mfPreviewable", run: () => togglePreview() },
+    { id: "svgclean", label: t("mSvgClean"), when: "mfSvg", run: cleanSvgTab },
     { id: "browser", label: t("mOpenBrowser"), when: "mfBrowse", run: () => openInBrowser() },
     { id: "showhtml", label: t("mShowHtml"), when: "mfShowHtml", run: () => showAsHtml() },
     { id: "format", label: t("mFormat"), when: "mfFormat", run: formatDocument },
@@ -358,6 +440,7 @@ function setEditorConditions() {
   view.setCondition("mfAlways", true);
   const name = active && kindOf(active) === "editor" ? previewKind(active.name) : "";
   view.setCondition("mfPreviewable", name !== "");
+  view.setCondition("mfSvg", name === "svg");
   view.setCondition("mfBrowse", canBrowse(active));
   view.setCondition("mfShowHtml", !!active && kindOf(active) === "editor");
   view.setCondition("mfFormat", !!active && kindOf(active) === "editor" && view.canFormat(active.buffer));
@@ -369,7 +452,7 @@ function toggleHex() {
   active.hexMode = !active.hexMode;
   layout();
   refresh();
-  if (!active.hexMode && !active.picture) view.focus();
+  if (!active.hexMode && !active.picture) focusContent();
 }
 
 // A picture is decoded (or cannot be): its size is known now.
@@ -415,8 +498,9 @@ function openResult(result) {
   }
   const lone = tabs.length === 1 ? tabs[0] : null;
   const replace = lone && !lone.path && !view.isDirty(lone.buffer) && view.isEmpty(lone.buffer);
-  addTab(result);
+  const added = addTab(result);
   if (replace) discard(lone);
+  svgNotice(added);
   return true;
 }
 
@@ -460,7 +544,7 @@ async function closeTab(tab) {
   if (!tab) return; // File > Close File without a file
   if (!(await confirmDiscard(tab))) return;
   discard(tab);
-  if (active) view.focus();
+  if (active) focusContent();
 }
 
 // closeMany closes tabs one after the other, asking about unsaved changes of each; it stops when the
@@ -471,7 +555,7 @@ async function closeMany(list) {
     if (!(await confirmDiscard(tab))) break;
     discard(tab);
   }
-  if (active) view.focus();
+  if (active) focusContent();
 }
 
 // The path of a file relative to the folder of the file tree (the separators of the system), or null.
@@ -559,13 +643,13 @@ function step(direction) {
 
 function newTab() {
   clearError();
-  addTab({ path: "", name: "", text: "", bom: false });
+  addTab({ path: "", name: "", text: "", bom: false }).source = true; // without a file: the source
 }
 
 async function open() {
   const result = await backend.openDialog();
   if (!result.cancelled) openResult(result);
-  view.focus();
+  focusContent();
 }
 
 // true: saved, false: not saved (error or cancelled).
@@ -596,6 +680,7 @@ async function save(tab = active) {
   refresh();
   if (tab === active && tab.hexMode) layout(); // the bytes are the new ones
   schemeFileSaved(tab.path);
+  svgNotice(tab);
   return true;
 }
 
@@ -802,9 +887,9 @@ async function openRecent(kind) {
         if (result.err) showError(result.err, result.detail, result.name);
       } else if (folders) await switchFolder({ path: item.path, name: folderName(item.path) });
       else openResult(await backend.readFile(item.path));
-      view.focus();
+      focusContent();
     },
-    cancel: () => view.focus(),
+    cancel: () => focusContent(),
   });
 }
 
@@ -871,7 +956,7 @@ function formatDocument() {
   const result = view.formatDocument(active.buffer);
   if (result.error) showError("badJson", `${result.error}, ${t("atLine", result.line, result.column)}`);
   else if (result.done || result.same) clearError();
-  view.focus();
+  focusContent();
 }
 
 // --- Plugins (Help > Plugins …) ---
@@ -947,7 +1032,7 @@ async function newColorScheme() {
     },
   });
   if (name === null) {
-    view.focus();
+    focusContent();
     return;
   }
   const file = fileNameOf(name);
@@ -995,7 +1080,7 @@ function toggleSide() {
   $("side").hidden = hide;
   $("splitter").hidden = hide;
   if (!hide) $("tree").focus();
-  else view.focus();
+  else focusContent();
   remember();
 }
 
@@ -1048,7 +1133,7 @@ function sessionState() {
     version: 1,
     folder: folderPath,
     side: { visible: !$("side").hidden, width: currentSideWidth },
-    tabs: tabs.filter(tab => tab.path).map(tab => ({ path: tab.path, ...view.cursorOf(tab.buffer) })),
+    tabs: tabs.filter(tab => tab.path).map(tab => ({ path: tab.path, ...view.cursorOf(tab.buffer), ...(tab.source === true ? { source: true } : {}) })),
     active: active && active.path ? active.path : "",
   };
 }
@@ -1097,6 +1182,11 @@ async function restore(json) {
     const result = await backend.readFile(item.path);
     if (result.err || !openResult(result)) continue;
     view.setCursor({ line: item.line, column: item.column });
+    if (item.source === true && active && viewKindOf(active)) { // the source was shown, not the view
+      active.source = true;
+      layout();
+      refresh();
+    }
   }
   const wanted = tabs.find(tab => tab.path && saved.active && samePath(tab.path, saved.active));
   if (wanted) show(wanted);
@@ -1212,13 +1302,14 @@ function buildMenus() {
       { id: "moveDown", label: t("mMoveDown"), keys: "Alt+Down", run: edit("editor.action.moveLinesDownAction") },
       "-",
       { id: "format", label: t("mFormat"), keys: "Shift+Alt+F", disabled: !active || kindOf(active) !== "editor" || !view.canFormat(active.buffer), run: formatDocument },
+      { id: "svgclean", label: t("mSvgClean"), disabled: viewKindOf(active) !== "svg", run: cleanSvgTab },
     ] },
     { id: "view", label: t("menuView"), items: [
       { id: "side", label: t("mSide"), keys: "Mod+B", checked: !$("side").hidden, run: toggleSide },
       { id: "minimap", label: t("mMinimap"), checked: s.minimap, run: () => settings.update({ minimap: !s.minimap }) },
       { id: "wrap", label: t("mWrap"), checked: s.wordWrap === "on", run: toggleWrap },
       { id: "scrollbar", label: t("mScrollbar"), checked: s.scrollbar, run: () => settings.update({ scrollbar: !s.scrollbar }) },
-      { id: "preview", label: t("mPreview"), keys: "Mod+Shift+V", checked: previewing(), disabled: !previewKindOfTab(), run: () => togglePreview() },
+      { id: "preview", label: previewKindOfTab() ? switchLabel(active) : t("mPreview"), keys: "Mod+Shift+V", disabled: !previewKindOfTab(), run: () => togglePreview() },
       { id: "browser", label: t("mOpenBrowser"), disabled: !canBrowse(active), run: () => openInBrowser() },
       { id: "showhtml", label: t("mShowHtml"), disabled: !active || kindOf(active) !== "editor", run: () => showAsHtml() },
       { id: "hex", label: t("mHex"), checked: !!active && kindOf(active) === "hex", disabled: !active || active.binary || !active.path, run: toggleHex },
@@ -1331,7 +1422,7 @@ async function settingsKeptElsewhere() {
 function settingsShown(shown) {
   layout(shown);
   renderTabs();
-  if (!shown && active && kindOf(active) === "editor") view.focus();
+  if (!shown && active && kindOf(active) === "editor") focusContent();
 }
 
 // --- Start ---
@@ -1349,32 +1440,20 @@ async function main() {
   $("start-new").addEventListener("click", newTab);
   $("start-recent").addEventListener("click", () => openRecent("folder"));
   $("refresh").addEventListener("click", () => tree.reload());
-  $("quick").addEventListener("close", () => view.focus());
-  $("help").addEventListener("close", () => view.focus());
+  $("quick").addEventListener("close", () => focusContent());
+  $("help").addEventListener("close", () => focusContent());
   settings.init(settingsChanged, settingsShown);
-  menu.init($("menubar"), buildMenus, () => view.focus());
+  menu.init($("menubar"), buildMenus, () => focusContent());
   shownLanguage = settings.get().language;
 
   view.start($("editor"), { change: () => { refresh(); previewSoon(); }, cursor: showPosition }, settings.get(), wantsDark(settings.get()));
-  // Editor and preview follow each other; the one that was moved last leads, so that they do not
-  // chase each other.
-  view.onScroll(() => {
-    if (!previewing() || leader === "preview") return;
-    lead("editor");
-    preview.follow(view.topLine(), view.lineCount(active.buffer));
-  });
   preview.init({ openFile: async path => openResult(await backend.readFile(path)), openWeb: async url => {
       const result = await backend.openURL(url);
       if (result.err) showError(result.err, result.detail, result.name);
     }, contextMenu: previewMenu,
-    scrolled: line => {
-      if (leader === "editor" || !previewing()) return;
-      lead("preview");
-      view.scrollToLine(line);
-    },
-    edit: line => { if (active) view.goToLine(line); },
-    back: () => view.focus(),
+    edit: editAt,
   });
+  $("viewmode").addEventListener("click", () => togglePreview());
   view.setMenuActions(editorMenuActions());
   view.chord(() => pickTheme());
   view.formatKey(formatDocument);

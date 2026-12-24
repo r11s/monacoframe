@@ -7,6 +7,9 @@
 // <details>, and scripts, event attributes, styles, forms and frames are removed. page.js and the
 // policy of the page remove or stop what would load or run besides.
 //
+// Front matter (the block of fields at the top of a file of Hugo, Jekyll ...: --- YAML ---, +++ TOML +++ or a JSON
+// object) is no text of the page. It is shown as a folded box before the text (frontMatter, render).
+//
 // Before every block comes an empty marker <span data-line="n" data-end="m"> with the lines of the
 // text that it comes from (counted from 0). The preview uses them to follow the editor, and to go
 // back to the line of a block (a marker does not change the structure of the HTML in between, as a
@@ -72,12 +75,52 @@ export function makeSanitizer(DOMPurify) {
   });
 }
 
+// frontMatter(text) finds the block of fields at the very start of the text: { kind: "yaml" | "toml" | "json",
+// inner (the text between the lines of the markers), lines (the lines it takes, counted from the line of the first
+// marker to the closing marker line), rest (the text after it) }, or null. The first line must be exactly "---" or
+// "+++" (or "{" for JSON) and a closing line must follow: otherwise it is no front matter and the text stays as it is
+// (a "---" at the top that is only a line, or a block that is never closed, is text). A JSON block must be valid JSON.
+export function frontMatter(text) {
+  const source = String(text).replace(/\r\n?/g, "\n").replace(/^\uFEFF/, "");
+  const open = /^(---|\+\+\+|\{)[ \t]*\n/.exec(source);
+  if (!open) return null;
+  const marker = open[1];
+  const closing = marker === "---" ? /\n(?:---|\.\.\.)[ \t]*(?:\n|$)/ : marker === "+++" ? /\n\+\+\+[ \t]*(?:\n|$)/ : /\n\}[ \t]*(?:\n|$)/;
+  const from = open[0].length - 1; // the line break after the first marker may be the one before the closing line
+  const found = closing.exec(source.slice(from));
+  if (!found) return null;
+  const endAt = from + found.index + found[0].length;
+  const innerEnd = from + found.index;
+  const inner = source.slice(open[0].length, innerEnd < open[0].length ? open[0].length : innerEnd);
+  if (marker === "{") {
+    try { JSON.parse(source.slice(0, innerEnd + 2).replace(/\n$/, "")); } catch { return null; }
+  }
+  const kind = marker === "---" ? "yaml" : marker === "+++" ? "toml" : "json";
+  const consumed = source.slice(0, endAt);
+  return { kind, inner: marker === "{" ? source.slice(0, innerEnd + 2).replace(/\n$/, "") : inner, lines: (consumed.match(/\n/g) || []).length, rest: source.slice(endAt) };
+}
+
+// The title in a front matter, or "".
+function frontTitle(front) {
+  let title = "";
+  if (front.kind === "json") {
+    try { title = String(JSON.parse(front.inner).title ?? ""); } catch { title = ""; }
+  } else {
+    const m = /^title[ \t]*[:=][ \t]*(.*?)[ \t]*$/m.exec(front.inner);
+    if (m) title = m[1].replace(/^(["'])(.*)\1$/, "$2");
+  }
+  return title.trim().slice(0, 120);
+}
+
 // render(text, sanitize) gives the HTML of the body. sanitize: see above; without it HTML in the text
 // is shown as text.
 export function render(text, sanitize) {
   seen = new Map();
   htmlAllowed = typeof sanitize === "function";
-  const tokens = marked.lexer(String(text));
+  // The front matter is cut out; its lines stay as empty lines, so that the blocks keep their numbers.
+  const front = frontMatter(text);
+  const body = front ? "\n".repeat(front.lines) + front.rest : String(text);
+  const tokens = marked.lexer(body);
   const out = [];
   let line = 0;
   for (const token of tokens) {
@@ -93,5 +136,11 @@ export function render(text, sanitize) {
     line += newlines;
   }
   const html = out.join("\n");
-  return htmlAllowed ? sanitize(html) : html;
+  const rendered = htmlAllowed ? sanitize(html) : html;
+  if (!front) return rendered;
+  // The box is made here from escaped text, so it needs no cleaning; the class is for the style sheet.
+  const title = frontTitle(front);
+  const box = `<span data-line="0" data-end="${front.lines}"></span><details class="front-matter"><summary>Front Matter`
+    + `${title ? ` · ${escapeHtml(title)}` : ""}</summary><pre>${escapeHtml(front.inner)}</pre></details>\n`;
+  return box + rendered;
 }

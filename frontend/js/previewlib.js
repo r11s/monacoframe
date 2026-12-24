@@ -1,13 +1,14 @@
-// previewlib.js: the pure parts of the preview of Markdown and HTML files (no page, so they can be
+// previewlib.js: the pure parts of the rendered view of Markdown and SVG files (no page, so they can be
 // tested with node: tools/test-logic.mjs): what kind of file it is, where a link leads, the style sheet
-// of a Markdown page.
+// of a Markdown page, the page of a picture.
 
-// "markdown", "html" or "" (no preview) for the name of a file.
+// "markdown", "svg" or "" (no rendered view) for the name of a file. A HTML file has none: it is shown as source,
+// and a page with scripts is for the browser (View > Open in Browser).
 export function kindOf(name) {
   const m = /\.([^./\\]+)$/.exec(String(name || ""));
   const ending = m ? m[1].toLowerCase() : "";
   if (ending === "md" || ending === "markdown" || ending === "mdown" || ending === "mkd") return "markdown";
-  if (ending === "html" || ending === "htm" || ending === "xhtml") return "html";
+  if (ending === "svg") return "svg";
   return "";
 }
 
@@ -72,6 +73,9 @@ table { border-collapse: collapse; display: block; overflow: auto; max-width: 10
 th, td { border: 1px solid ${colors.line}; padding: 6px 12px; }
 th { background: ${colors.bar}; font-weight: 600; }
 img { max-width: 100%; }
+details.front-matter { border: 1px solid ${colors.line}; border-radius: 6px; padding: 4px 12px; margin: 0 0 1em; background: ${colors.bar}; }
+details.front-matter summary { cursor: pointer; opacity: 0.85; font-size: 0.9em; }
+details.front-matter pre { margin: 8px 0 4px; padding: 0; background: transparent; }
 input[type="checkbox"] { margin: 0 0.4em 0 0; }
 .md-image { border: 1px dashed ${colors.line}; border-radius: 4px; padding: 0 6px; opacity: 0.85; }
 `;
@@ -111,4 +115,31 @@ export function liveLinks(page) {
     if (/^https?:\/\//i.test(target)) return ` href="${target}" target="_blank"`;
     return whole;
   });
+}
+
+// --- SVG ---
+
+// The text as an address with its content (data:image/svg+xml;base64,...). A picture that is shown by <img> from such
+// an address can run no script and load nothing, whatever the file says.
+export function svgDataUrl(text) {
+  const bytes = new TextEncoder().encode(String(text));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return "data:image/svg+xml;base64," + btoa(binary);
+}
+
+// The style sheet of the page of an SVG: the picture fills the window and keeps its shape, on a light check
+// pattern (the colors of a picture are made for a light ground, and "currentColor" is black in an <img>).
+export const svgCss = `
+html, body { margin: 0; height: 100%; }
+body { display: flex; background-color: #fff; background-image: conic-gradient(#eee 25%, transparent 0 50%, #eee 0 75%, transparent 0); background-size: 20px 20px; }
+img { box-sizing: border-box; width: 100%; height: 100%; padding: 24px; object-fit: contain; color: #333; }
+`;
+
+// The page of an SVG. alt is what is shown if the picture cannot be drawn.
+export function svgPage(text, alt = "") {
+  const escaped = String(alt).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">`
+    + `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`
+    + `<style>${svgCss}</style></head><body><img src="${svgDataUrl(text)}" alt="${escaped}"></body></html>`;
 }

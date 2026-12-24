@@ -670,7 +670,7 @@ for (const [name, c] of sets) {
 // ---------- Preview (previewlib.js, markdown.js) ----------
 
 const pv = await import(pathToFileURL(path.join(js, "previewlib.js")));
-for (const [name, kind] of [["a.md", "markdown"], ["A.MARKDOWN", "markdown"], ["x.mkd", "markdown"], ["p.html", "html"], ["p.HTM", "html"], ["p.xhtml", "html"], ["logo.svg", ""], ["a.txt", ""], ["md", ""], ["a.md.bak", ""], ["", ""], [undefined, ""]]) {
+for (const [name, kind] of [["a.md", "markdown"], ["A.MARKDOWN", "markdown"], ["x.mkd", "markdown"], ["p.html", ""], ["p.HTM", ""], ["p.xhtml", ""], ["logo.svg", "svg"], ["LOGO.SVG", "svg"], ["a.svgz", ""], ["a.txt", ""], ["md", ""], ["a.md.bak", ""], ["", ""], [undefined, ""]]) {
   eq(pv.kindOf(name), kind, `kindOf(${name})`);
 }
 eq(pv.linkTarget("/p/doc.md", "#top"), { type: "anchor", id: "top" });
@@ -716,6 +716,91 @@ const md = await import(pathToFileURL(path.join(js, "markdown.js")));
   ok(!md.allowedAttributes.some(a => a.startsWith("on") || a === "style" || a === "action"), "the list of attributes");
 }
 eq(md.slug("Hallo Welt!", new Map()), "hallo-welt");
+
+// Front matter (markdown.js): the block of fields at the top is cut out and shown in a folded box.
+{
+  const fm = md.frontMatter;
+  const y = fm('---\ntitle: "Mein Beitrag"\ndate: 2026-12-24\n---\n# Hallo\n');
+  eq([y.kind, y.inner, y.lines, y.rest], ["yaml", 'title: "Mein Beitrag"\ndate: 2026-12-24', 4, "# Hallo\n"], "front matter: YAML");
+  eq(fm('+++\ntitle = "X"\n+++\n\nText').kind, "toml", "front matter: TOML");
+  eq(fm('{\n  "title": "J"\n}\nText').kind, "json", "front matter: JSON");
+  eq(fm('{\n  "title": J\n}\nText'), null, "front matter: invalid JSON is text");
+  eq(fm("---\nno end\n# Hallo"), null, "front matter: never closed is text");
+  eq(fm("Text\n---\na: b\n---\n"), null, "front matter: only at the very start");
+  eq(fm("---\n\nText after a line\n"), null, "front matter: a lone line is no front matter");
+  eq(fm("---\r\na: 1\r\n---\r\nx").inner, "a: 1", "front matter: CRLF");
+  eq(fm("\uFEFF---\na: 1\n---").kind, "yaml", "front matter: BOM");
+  eq(fm("---\na: 1\n...\nx").rest, "x", "front matter: closed by ...");
+  const html = md.render('---\ntitle: "A <b>"\n---\n\n# Hi\n\nText\n');
+  ok(html.includes('<details class="front-matter"><summary>Front Matter · A &lt;b&gt;</summary>') && !html.includes("<b>"), "front matter box: folded, escaped, with the title");
+  ok(html.includes('<h1 id="hi">') && html.includes('data-line="4"') && html.includes('data-line="6"'), "front matter: the lines of the text keep their numbers");
+  ok(!md.render("# Hi\n").includes("front-matter"), "no front matter: no box");
+}
+
+
+
+// ---------- SVG (svgprofile.js, previewlib.js) ----------
+
+const sv = await import(pathToFileURL(path.join(js, "svgprofile.js")));
+{
+  const logo = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="64"
+   height="64"
+   viewBox="0 0 64 64"
+   version="1.1"
+   inkscape:version="1.4.3"
+   sodipodi:docname="se_logo.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview id="namedview1" pagecolor="#ffffff" />
+  <defs id="defs1" />
+  <path fill="currentColor" d="M 4,4 H 60 V 60 H 4 Z" id="path1" />
+</svg>
+`;
+  const r = sv.cleanSvg(logo);
+  ok(r.ok && !r.dangerous && r.changed && r.found.other >= 3, "svg: Inkscape data is removed, no warning");
+  ok(r.text.includes('<path fill="currentColor" d="M 4,4 H 60 V 60 H 4 Z"') && !r.text.includes("sodipodi") && !r.text.includes("inkscape"), "svg: the picture stays, editor data goes");
+  ok(r.text.includes('xmlns="http://www.w3.org/2000/svg"'), "svg: the namespace stays");
+  const again = sv.cleanSvg(r.text);
+  ok(again.text === r.text && !again.changed, "svg: cleaning is idempotent");
+
+  const bad = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" onload="x()" width="10">
+  <script>alert(1)</script>
+  <a xlink:href="https://evil.test/"><rect x="1" y="1" width="5" height="5" fill="url(http://evil.test/a#f)"/></a>
+  <foreignObject><iframe src="http://x"/></foreignObject>
+  <image href="http://evil.test/p.png" width="3"/>
+  <image href="data:image/png;base64,AAAA" width="3"/>
+  <use href="#a"/><use href="java&#x09;script:alert(1)"/>
+  <style>@import url(http://evil.test/x.css); rect{fill:red}</style>
+  <style>rect{fill:url(#g)}</style>
+  <animate attributeName="href" to="javascript:alert(1)"/>
+  <rect style="fill:url(https://x/y)" onclick="1" data-x="1"/>
+  <text>Hi <tspan>there</tspan></text>
+</svg>`;
+  const b = sv.cleanSvg(bad);
+  ok(b.ok && b.dangerous, "svg: hostile sample is dangerous");
+  const out = b.text;
+  ok(!/script|onload|onclick|foreignObject|iframe|evil\.test|javascript|@import|<animate|data-x/i.test(out), "svg: nothing hostile is left");
+  ok(out.includes('href="#a"') && out.includes("data:image/png;base64,AAAA") && out.includes("rect{fill:url(#g)}") && out.includes("<tspan>there</tspan>"), "svg: harmless parts stay");
+  ok(!out.includes("<a ") && out.includes("<rect"), "svg: a link is unwrapped, its content stays");
+  const kinds = sv.dangers(b.found).map(d => d[0]);
+  ok(["script", "handler", "foreign", "external"].every(k => kinds.includes(k)), "svg: the danger kinds are named");
+  const twice = sv.cleanSvg(out);
+  ok(!twice.changed && !twice.dangerous, "svg: a cleaned text is clean");
+  ok(sv.cleanSvg("<svg><rect></svg>").ok === false && sv.cleanSvg("<svg").ok === false && sv.cleanSvg("plain text").ok === false && sv.cleanSvg("").ok === false, "svg: broken text is no SVG");
+  ok(sv.tokenize(logo).map(t => t.raw).join("") === logo, "svg: the tokens give the text back");
+  eq(sv.dangers(sv.cleanSvg('<svg xmlns="http://www.w3.org/2000/svg"><animate attributeName="x" to="3"/></svg>').found), [], "svg: animation alone is no warning");
+}
+{
+  const url = pv.svgDataUrl("<svg xmlns=\"http://www.w3.org/2000/svg\"><text>Grüße €</text></svg>");
+  ok(url.startsWith("data:image/svg+xml;base64,"), "svg data address");
+  eq(Buffer.from(url.split(",")[1], "base64").toString("utf8"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>Grüße €</text></svg>", "svg data address: UTF-8 survives");
+  const page = pv.svgPage("<svg/>", 'a"<b>');
+  ok(page.includes("img-src data:") && page.includes("default-src 'none'") && page.includes('alt="a&quot;&lt;b&gt;"') && !page.includes("<svg"), "svg page: strict policy, escaped alt, the text only as data");
+}
 
 // ---------- Page for printing (export.js) ----------
 

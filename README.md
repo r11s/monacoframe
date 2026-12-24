@@ -159,7 +159,7 @@ Folders); with a folder the place stays empty. **File > Close File** (Ctrl/Cmd+W
 (Ctrl/Cmd+N) still makes an "Untitled" tab. The program then has no state in which `active` may not be empty: everything in `app.js`
 that uses it asks first.
 
-A folder or file is noted when the user opens it (menu, tree, Quick Open, command line, a link in the preview), not when the last session is
+A folder or file is noted when the user opens it (menu, tree, Quick Open, command line, a link in the view), not when the last session is
 built again. It is kept by Go in `recent.json` next to `session.json` and read and written anew each time, so several windows do not
 overwrite each other (`recent.go`, tested with `go test`).
 
@@ -175,28 +175,32 @@ stand out; both colors are checked for contrast like the others (`contrast.js`).
 also a text or a picture, and takes it back; a text with changes that are not saved shows the saved file, with a note. The bytes
 cannot be edited here. The lines are made by `frontend/js/hexdump.js` (tested with `npm test`), the window is `hexview.js`.
 
-## Preview of Markdown and HTML
+## View and source of Markdown and SVG
 
-For a file with the ending .md, .markdown, .mdown, .mkd, .html, .htm or .xhtml, **View > Preview** (Ctrl/Cmd+Shift+V) opens a preview
-right of the editor. It follows what you type (after a pause of 0.2 s) and the theme colors; the bar between editor and preview can be
-dragged. The setting belongs to the tab. The preview is also in the context menus (right click in the editor, on the tab, and in the
-preview itself).
+A file with the ending .md, .markdown, .mdown, .mkd or .svg shows either its **source** (the editor) or its **rendered view**, never
+both: **View > Show Source / Show Rendered View** (Ctrl/Cmd+Shift+V), the button at the right of the status bar ("View" / "Source")
+and the context menus (editor, tab, view) switch. A file that is opened starts in the view; a new tab without a file starts in the
+source. The setting belongs to the tab and is saved with the session. The place in the text stays when you switch.
 
-- **Scrolling** goes both ways: the preview follows the editor, and the editor follows when you scroll the preview (the one that
-  was moved last leads).
-- **Markdown:** a double click on a block goes back to the editor, with the cursor in its line. **Esc** in the preview gives the focus
-  back to the editor.
-- **Links:** `#name` scrolls to a place in the page, a web address opens in the browser of the system, a link to a file beside it
-  (a `.md` file, say) opens it in a new tab.
+- **Markdown:** a double click on a block goes to the source, with the cursor in its line. **Links:** `#name` scrolls to a place in
+  the page, a web address opens in the browser of the system, a link to a file beside it (a `.md` file, say) opens it in a new tab.
+- **Front matter** (the fields at the top of a file for Hugo or Jekyll: `---` YAML `---`, `+++` TOML `+++` or a JSON object) is shown
+  as a folded box "Front Matter · title". A block that is not closed, or JSON that is not valid, is just text.
 - **HTML in Markdown:** a short list of safe tags and attributes stays (`<p align="center"><img …></p>`, `<details>`, tables, links,
   check boxes of task lists), the rest is removed: scripts, event attributes, styles, forms, frames (DOMPurify, `markdown.js`).
+- **SVG** is text (XML) and is edited as text. The view is an `<img>` with the file as a data address on a light check pattern, under a
+  strict content policy: nothing in the file runs or loads. `frontend/js/svgprofile.js` says what an SVG may contain (shapes, text,
+  gradients, filters, `<style>` that does not reach out, `<image>` with `data:image/…` only). When a file is opened or saved and contains
+  scripts, event attributes, embedded HTML or web addresses, a message names them (editor data such as Inkscape's and animations give
+  no message). **Edit > Clean SVG** replaces the text by the cleaned one as one step that undo takes back; it needs well-formed XML.
+- **HTML files** have no view: they are source (View > Open in Browser shows them with their scripts).
 
 Nothing in the page can run. The frame has no scripts (`sandbox`), the page gets a strict Content-Security-Policy (only what is
 in the page itself), and what would load or lead somewhere is removed (`frontend/js/page.js`). Style sheets, images and fonts beside the file
 are read by Go (`page.go`, only inside the opened folder or the folder of the file, only these file types, at most 5 MB each) and put
-into the page; pictures from the web are not loaded in the preview, their description is shown instead.
+into the page; pictures from the web are never loaded, their description is shown instead.
 Markdown is made by `marked` and cleaned by DOMPurify (`frontend/vendor/markdown/`, built by `npm run build-markdown`, see
-THIRD-PARTY-NOTICES.md); the pure parts are `previewlib.js` and `markdown.js` (tested with `npm test`), the pane is `preview.js`.
+THIRD-PARTY-NOTICES.md); the pure parts are `previewlib.js`, `markdown.js` and `svgprofile.js` (tested with `npm test`), the frame is `preview.js`.
 
 ## Browser and printing
 
@@ -208,11 +212,11 @@ in the file tree) show a file in the browser of the system:
   the top says which). Every sub-folder is a site of its own: `shop/` is at `http://shop.localhost:8080/`, so links such as
   `/css/style.css` work as they will at the hoster, scripts run, and `fetch()` works (it does not from a `file://` page). A folder gets its
   `index.html`, nothing is listed. Text files of any kind are shown as plain text. A **Markdown** file is shown as a page (with its
-  local images, safe HTML as in the preview, black on white when printed). `?raw` at the end of the address gives the text. The
+  local images, safe HTML as in the view, black on white when printed). `?raw` at the end of the address gives the text. The
   browser shows the file on the disk: unsaved changes are not in it, and a change shows after a reload. Without an opened folder, or for a file
   outside of it, an HTML file is opened as a file of the system instead (no server).
 - **View > Show as HTML** makes a page **for printing** and shows it in the browser, where you print it or save it as PDF. For a
-  Markdown or HTML file it is the page as the preview shows it, with unsaved changes and pictures from the web too. For any other
+  Markdown or SVG file it is the page as the view shows it, with unsaved changes. For any other
   file it is the text with the colors of the editor (the rules of Vim, if a color scheme of Vim is chosen) and line numbers; long
   lines wrap. On paper it is black on white; with a dark color scheme the syntax colors are left out too, a light scheme keeps them.
   The page is a copy: show it again after a change. The pages are in a temporary folder that is removed when MonacoFrame ends.
@@ -224,16 +228,16 @@ It is started by the first use and ends with MonacoFrame. The pages for printing
 
 ## Pictures
 
-A file with the ending .png, .jpg, .jpeg, .jpe, .gif, .bmp, .ico, .webp, .avif or .svg opens in a tab like any file (tree, Quick Open,
+A file with the ending .png, .jpg, .jpeg, .jpe, .gif, .bmp, .ico, .webp, or .avif opens in a tab like any file (tree, Quick Open,
 Open, command line, the session) but shows the picture instead of text: all of it in the window, never larger than it is;
 a click shows its real size (the window scrolls) and a second click goes back. A checkerboard shows the transparent
 parts. The status bar names the type, the size in pixels and the size of the file. A picture is not edited and cannot be
-saved. SVG is shown as a picture too (a vector picture: it fills the window, has no size in pixels and a click does nothing); its text is not edited, and a script in it does not run (an `<img>`). Go reads the bytes (`image.go`, at most 32 MB), `frontend/js/imageview.js`
+saved. (SVG is text: see above.) Go reads the bytes (`image.go`, at most 32 MB), `frontend/js/imageview.js`
 shows them; what the web view of the system cannot decode (a damaged file) gives a message and no tab.
 
 ## Manual
 
-**Help > Manual** shows the manual in your browser, in the language of the program (German or English): the page is made like the preview
+**Help > Manual** shows the manual in your browser, in the language of the program (German or English): the page is made like the view
 of a Markdown file (so it has the colors of the chosen color scheme and can be printed) and shown by the local web server, as
 **View > Show as HTML** does. The texts are `frontend/manual/manual.en.md` and `manual.de.md`; they are part of the program (`go:embed`),
 so the manual works without a network. `tools/test-logic.mjs` checks that every link in the contents list has its heading and that

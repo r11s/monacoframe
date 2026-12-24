@@ -1,4 +1,4 @@
-// page.go: what the preview of a Markdown or HTML file needs from Go (frontend/js/page.js). The page
+// page.go: what the rendered view of a Markdown file needs from Go (frontend/js/page.js). The page
 // is shown in a closed frame that cannot load anything itself, so the user interface asks here for
 // the style sheets, images and fonts that lie beside the file and puts them into the page. And a
 // link to the web is opened in the browser of the system.
@@ -135,7 +135,7 @@ func checkURL(address string) error {
 	return nil
 }
 
-// OpenURL shows a web address in the browser of the system (a link in the preview).
+// OpenURL shows a web address in the browser of the system (a link in the view).
 func (s *FileService) OpenURL(address string) Result {
 	if err := checkURL(address); err != nil {
 		return fail(err, "")

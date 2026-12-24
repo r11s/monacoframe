@@ -5,7 +5,7 @@
 - [The window](#the-window)
 - [Keys](#keys)
 - [Files and folders](#files-and-folders)
-- [Preview of Markdown and HTML](#preview-of-markdown-and-html)
+- [View and source of Markdown and SVG](#view-and-source-of-markdown-and-svg)
 - [Browser and printing](#browser-and-printing)
 - [Pictures and hex](#pictures-and-hex)
 - [Color schemes](#color-schemes)
@@ -19,7 +19,7 @@
 
 MonacoFrame is a simple editor in its own window. The editing is done by Monaco, the
 editor of VS Code, so typing, selecting, find and replace work as you know them. MonacoFrame
-adds the window around it: menu bar, file tree, tabs, a status bar, a preview, and
+adds the window around it: menu bar, file tree, tabs, a status bar, a view of Markdown and SVG, and
 settings. It has no extensions, no terminal and no Git view, on purpose.
 
 ## The first start
@@ -71,7 +71,7 @@ Copy, Paste, Copy Path, Copy Relative Path, Rename (F2) and Delete. A new name i
 itself. Delete asks first and moves the item to the trash of the system; where that is not
 possible it asks again before deleting for good. Open tabs follow a rename or a move. Cut and Copy
 work inside the tree, one item at a time. **The editor:** the usual clipboard actions, Word
-Wrap, and the entries of the preview and the browser below.
+Wrap, and the entries of the view and the browser below.
 
 ## Keys
 
@@ -91,7 +91,7 @@ those of the menus.
 | `Ctrl+B` | Show or hide the side bar |
 | `Ctrl+,` | Settings |
 | `Ctrl+K`, then `Ctrl+T` | Color themes of the look that is shown |
-| `Ctrl+Shift+V` | Preview of Markdown or HTML |
+| `Ctrl+Shift+V` | View or source of Markdown or SVG |
 | `Ctrl+F`, `Ctrl+H` | Find, Replace (on macOS `Alt+Cmd+F` for Replace) |
 | `Alt+Up`, `Alt+Down` | Move the line |
 | `Shift+Alt+Down` | Duplicate the line |
@@ -174,28 +174,32 @@ screen), each with the folder of the tree, the side bar, and the tabs with their
 that are gone are left out. Texts that were not saved are not remembered: closing asks about
 them. The setting **Windows at start** says which windows come back: all, only the one used last, or none (one empty window).
 
-## Preview of Markdown and HTML
+## View and source of Markdown and SVG
 
-For a file ending in `.md`, `.markdown`, `.html`,
-`.htm` and a few more, **View > Preview** (`Ctrl+Shift+V`) opens a
-preview right of the editor. It follows what you type and the colors of the theme. The bar between
-editor and preview can be dragged. The preview is also in the context menus of the editor, the tab and
-the preview itself.
+A file ending in `.md`, `.markdown` or `.svg` shows either its **source** (the editor) or its **rendered
+view**. **View > Show Source** / **Show Rendered View** (`Ctrl+Shift+V`), the button "View" / "Source" at the
+right of the status bar and the context menus of the editor, the tab and the view switch. A file that you
+open starts in the view; a new tab without a file starts in the source. Each tab remembers its choice,
+also after a restart, and the place in the text stays when you switch.
 
-- **Scrolling** goes both ways: the preview follows the editor, and the editor follows
-  when you scroll the preview.
-- **Markdown:** a double click on a block goes back to the editor, with the cursor in its
-  line. **Esc** in the preview gives the focus back to the editor.
+- **Markdown:** a double click on a block goes to the source, with the cursor in its line.
 - **Links:** `#name` scrolls to a place in the page, a web address opens in
   the browser of the system, a link to a file beside it (a `.md` file, say) opens it in a new
   tab.
+- **Front matter:** the fields at the top of a file (`---` ... `---`, `+++` ... `+++` or a JSON object, as Hugo
+  and Jekyll use them) are shown as a folded box with the title.
 - **HTML in Markdown:** a short list of safe tags stays (`<details>`,
   tables, aligned images, task list check boxes); scripts, event attributes, styles and forms are
   removed.
+- **SVG** is text and is edited as text. When a file that you open or save contains scripts, event
+  attributes, embedded HTML or web addresses, a message at the top names them; the view never runs or
+  loads any of it. **Edit > Clean SVG** removes them (and editor data such as Inkscape's) as one step that
+  you can undo.
+- **HTML files** have no view; **View > Open in Browser** shows them.
 
-Nothing in the preview can run. It has no scripts, a strict content policy, and what would load
+Nothing in the view can run. It has no scripts, a strict content policy, and what would load
 or lead somewhere is removed. Style sheets, images and fonts beside the file are read from the
-opened folder (or the folder of the file) and put into the page; pictures from the web are not
+opened folder (or the folder of the file) and put into the page; pictures from the web are never
 loaded, their description is shown instead.
 
 ## Browser and printing
@@ -222,18 +226,17 @@ sent, and no link leads out of the folder. It starts with the first use and ends
 ### Show as HTML (for printing)
 
 Makes a page **for printing** and shows it in the browser, where you print it or save it
-as PDF. For a Markdown or HTML file it is the page as the preview shows it. For any other file it is the
+as PDF. For a Markdown or SVG file it is the page as the view shows it. For any other file it is the
 text with the colors of the editor and line numbers; long lines wrap. On paper it is black on white;
 with a dark color scheme the syntax colors are left out too, a light scheme keeps them. The page is a
 copy: show it again after a change.
 
 ## Pictures and hex
 
-A file ending in .png, .jpg, .jpeg, .gif, .bmp, .ico, .webp, .avif or .svg opens in a tab as a picture,
+A file ending in .png, .jpg, .jpeg, .gif, .bmp, .ico, .webp, or .avif opens in a tab as a picture,
 all of it in the window and never larger than it is. A click shows its real size, a second click goes
 back. A checkerboard shows the transparent parts, and the status bar names the type and the size.
-A picture cannot be edited. SVG is shown as a picture too: it fills the window (a vector picture has no real size, so a click
-does nothing and the status bar shows no pixels), and nothing in it runs. Its code is not shown.
+A picture cannot be edited. (SVG is text: see above.)
 
 A file that is no text (programs, archives, documents) opens as **hex and ASCII**, read
 only:

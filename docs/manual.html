@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MonacoFrame manual</title>
-<meta name="description" content="The manual of MonacoFrame: the window, keys, files, preview, browser and printing, color schemes and settings.">
+<meta name="description" content="The manual of MonacoFrame: the window, keys, files, view, browser and printing, color schemes and settings.">
 <!-- seo -->
 <link rel="canonical" href="https://r11s.github.io/monacoframe/manual.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonacoFrame">
 <meta property="og:title" content="MonacoFrame manual">
-<meta property="og:description" content="The manual of MonacoFrame: the window, keys, files, preview, browser and printing, color schemes and settings.">
+<meta property="og:description" content="The manual of MonacoFrame: the window, keys, files, view, browser and printing, color schemes and settings.">
 <meta property="og:url" content="https://r11s.github.io/monacoframe/manual.html">
 <meta property="og:image" content="https://r11s.github.io/monacoframe/monacoframe.jpg">
 <meta property="og:locale" content="en_US">
@@ -35,14 +35,14 @@
   </nav>
 
   <h1 class="page">MonacoFrame manual</h1>
-  <p class="lead">The window, the keys, files, the preview, the browser and the settings.</p>
+  <p class="lead">The window, the keys, files, the view, the browser and the settings.</p>
 <p class="contents">
     <a href="#what-monacoframe-is">What MonacoFrame is</a>
     <a href="#the-first-start">The first start</a>
     <a href="#the-window">The window</a>
     <a href="#keys">Keys</a>
     <a href="#files-and-folders">Files and folders</a>
-    <a href="#preview-of-markdown-and-html">Preview of Markdown and HTML</a>
+    <a href="#view-and-source-of-markdown-and-svg">View and source of Markdown and SVG</a>
     <a href="#browser-and-printing">Browser and printing</a>
     <a href="#pictures-and-hex">Pictures and hex</a>
     <a href="#color-schemes">Color schemes</a>
@@ -57,7 +57,7 @@
 
 <p>MonacoFrame is a simple editor in its own window. The editing is done by Monaco, the
 editor of VS Code, so typing, selecting, find and replace work as you know them. MonacoFrame
-adds the window around it: menu bar, file tree, tabs, a status bar, a preview, and
+adds the window around it: menu bar, file tree, tabs, a status bar, a view of Markdown and SVG, and
 settings. It has no extensions, no terminal and no Git view, on purpose.</p>
 
 <h2 id="the-first-start">The first start</h2>
@@ -108,7 +108,7 @@ Copy, Paste, Copy Path, Copy Relative Path, Rename (F2) and Delete. A new name i
 itself. Delete asks first and moves the item to the trash of the system; where that is not
 possible it asks again before deleting for good. Open tabs follow a rename or a move. Cut and Copy
 work inside the tree, one item at a time. <strong>The editor:</strong> the usual clipboard actions, Word
-Wrap, and the entries of the preview and the browser below.</p>
+Wrap, and the entries of the view and the browser below.</p>
 
 <h2 id="keys">Keys</h2>
 
@@ -168,7 +168,7 @@ those of the menus.</p>
 </tr>
 <tr>
 <td><code>Ctrl+Shift+V</code></td>
-<td>Preview of Markdown or HTML</td>
+<td>View or source of Markdown or SVG</td>
 </tr>
 <tr>
 <td><code>Ctrl+F</code>, <code>Ctrl+H</code></td>
@@ -279,68 +279,50 @@ screen), each with the folder of the tree, the side bar, and the tabs with their
 that are gone are left out. Texts that were not saved are not remembered: closing asks about
 them. The setting <strong>Windows at start</strong> says which windows come back: all, only the one used last, or none (one empty window).</p>
 
-<h2 id="preview-of-markdown-and-html">Preview of Markdown and HTML</h2>
+<h2 id="view-and-source-of-markdown-and-svg">View and source of Markdown and SVG</h2>
 
-<p>For a file ending in <code>.md</code>, <code>.markdown</code>, <code>.html</code>,
-<code>.htm</code> and a few more, <strong>View &gt; Preview</strong> (<code>Ctrl+Shift+V</code>) opens a
-preview right of the editor. It follows what you type and the colors of the theme. The bar between
-editor and preview can be dragged. The preview is also in the context menus of the editor, the tab and
-the preview itself.</p>
+<p>A file ending in <code>.md</code>, <code>.markdown</code> or <code>.svg</code> shows either its <strong>source</strong> (the editor) or its <strong>rendered
+view</strong>. <strong>View &gt; Show Source</strong> / <strong>Show Rendered View</strong> (<code>Ctrl+Shift+V</code>), the button &quot;View&quot; / &quot;Source&quot; at the
+right of the status bar and the context menus of the editor, the tab and the view switch. A file that you
+open starts in the view; a new tab without a file starts in the source. Each tab remembers its choice,
+also after a restart, and the place in the text stays when you switch.</p>
 
 <ul>
-<li><strong>Scrolling</strong> goes both ways: the preview follows the editor, and the editor follows
-when you scroll the preview.</li>
-<li><strong>Markdown:</strong> a double click on a block goes back to the editor, with the cursor in its
-line. <strong>Esc</strong> in the preview gives the focus back to the editor.</li>
+<li><strong>Markdown:</strong> a double click on a block goes to the source, with the cursor in its line.</li>
 <li><strong>Links:</strong> <code>#name</code> scrolls to a place in the page, a web address opens in
 the browser of the system, a link to a file beside it (a <code>.md</code> file, say) opens it in a new
 tab.</li>
+<li><strong>Front matter:</strong> the fields at the top of a file (<code>---</code> ... <code>---</code>, <code>+++</code> ... <code>+++</code> or a JSON object, as Hugo
+and Jekyll use them) are shown as a folded box with the title.</li>
 <li><strong>HTML in Markdown:</strong> a short list of safe tags stays (<code>&lt;details&gt;</code>,
 tables, aligned images, task list check boxes); scripts, event attributes, styles and forms are
 removed.</li>
+<li><strong>SVG</strong> is text and is edited as text. When a file that you open or save contains scripts, event
+attributes, embedded HTML or web addresses, a message at the top names them; the view never runs or
+loads any of it. <strong>Edit &gt; Clean SVG</strong> removes them (and editor data such as Inkscape&#39;s) as one step that
+you can undo.</li>
+<li><strong>HTML files</strong> have no view; <strong>View &gt; Open in Browser</strong> shows them.</li>
 </ul>
 
-<p>Nothing in the preview can run. It has no scripts, a strict content policy, and what would load
+<p>Nothing in the view can run. It has no scripts, a strict content policy, and what would load
 or lead somewhere is removed. Style sheets, images and fonts beside the file are read from the
-opened folder (or the folder of the file) and put into the page; pictures from the web are not
+opened folder (or the folder of the file) and put into the page; pictures from the web are never
 loaded, their description is shown instead.</p>
-
-<h2 id="browser-and-printing">Browser and printing</h2>
-
-<p>Two entries of the View menu (also in the context menus of the editor and the tab, and
-<strong>Open in Browser</strong> in that of a file in the tree) show a file in your browser.</p>
-
-<h3 id="open-in-browser">Open in Browser</h3>
-
-<p>Shows the saved file at its address on a small <strong>web server</strong>, like the one at a
-hoster. The folder in the file tree is the site (<code>http://localhost:8080/</code>; if that port
-is taken the next free one up to 8099, and the message at the top says which). Every sub-folder is a
-site of its own: <code>shop/</code> is at <code>http://shop.localhost:8080/</code>, so links such as
-<code>/css/style.css</code> work as they will at the hoster, scripts run, and <code>fetch()</code> works.
-A folder shows its <code>index.html</code>, nothing is listed. A Markdown file is shown as a page, with
-its local images; <code>?raw</code> at the end of the address gives the text. The browser shows the file
-on the disk: unsaved changes are not in it, and a change shows after a reload.</p>
-
-<p>The server listens on <code>127.0.0.1</code> only, answers only to the names
-<code>localhost</code>, <code>127.0.0.1</code> and <code>*.localhost</code>, reads files and writes
-nothing. Files and folders whose name starts with a dot (<code>.git</code>, <code>.env</code>) are never
-sent, and no link leads out of the folder. It starts with the first use and ends with MonacoFrame.</p>
 
 <h3 id="show-as-html-for-printing">Show as HTML (for printing)</h3>
 
 <p>Makes a page <strong>for printing</strong> and shows it in the browser, where you print it or save it
-as PDF. For a Markdown or HTML file it is the page as the preview shows it. For any other file it is the
+as PDF. For a Markdown or SVG file it is the page as the view shows it. For any other file it is the
 text with the colors of the editor and line numbers; long lines wrap. On paper it is black on white;
 with a dark color scheme the syntax colors are left out too, a light scheme keeps them. The page is a
 copy: show it again after a change.</p>
 
 <h2 id="pictures-and-hex">Pictures and hex</h2>
 
-<p>A file ending in .png, .jpg, .jpeg, .gif, .bmp, .ico, .webp, .avif or .svg opens in a tab as a picture,
+<p>A file ending in .png, .jpg, .jpeg, .gif, .bmp, .ico, .webp, or .avif opens in a tab as a picture,
 all of it in the window and never larger than it is. A click shows its real size, a second click goes
 back. A checkerboard shows the transparent parts, and the status bar names the type and the size.
-A picture cannot be edited. SVG is shown as a picture too: it fills the window (a vector picture has no real size, so a click
-does nothing and the status bar shows no pixels), and nothing in it runs. Its code is not shown.</p>
+A picture cannot be edited. (SVG is text: see above.)</p>
 
 <p>A file that is no text (programs, archives, documents) opens as <strong>hex and ASCII</strong>, read
 only:</p>

@@ -317,6 +317,18 @@ export function formatDocument(buffer) {
   return { done: true };
 }
 
+// replaceAll puts a new text in place of the whole text of the file that is shown, as one step that undo takes back
+// (the cursor stays where it was, as far as the new text reaches).
+export function replaceAll(buffer, text) {
+  if (editor.getModel() !== buffer.model) return false;
+  const cursor = editor.getPosition();
+  editor.pushUndoStop();
+  editor.executeEdits("replace", [{ range: buffer.model.getFullModelRange(), text }]);
+  editor.pushUndoStop();
+  if (cursor) editor.setPosition(buffer.model.validatePosition(cursor));
+  return true;
+}
+
 // Shift+Alt+F in the editor calls run (Monaco would look for a formatter of its own, which is not there).
 export function formatKey(run) {
   const { KeyMod, KeyCode } = monaco;

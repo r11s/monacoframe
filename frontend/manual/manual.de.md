@@ -5,7 +5,7 @@
 - [Das Fenster](#das-fenster)
 - [Tasten](#tasten)
 - [Dateien und Ordner](#dateien-und-ordner)
-- [Vorschau von Markdown und HTML](#vorschau-von-markdown-und-html)
+- [Ansicht und Quellcode von Markdown und SVG](#ansicht-und-quellcode-von-markdown-und-svg)
 - [Browser und Drucken](#browser-und-drucken)
 - [Bilder und Hex](#bilder-und-hex)
 - [Farbschemas](#farbschemas)
@@ -19,7 +19,7 @@
 
 MonacoFrame ist ein einfacher Editor in einem eigenen Fenster. Das Bearbeiten übernimmt Monaco, der Editor von VS Code. Tippen,
 Auswählen, Suchen und Ersetzen funktionieren also so, wie du es kennst. MonacoFrame fügt das Fenster darum herum hinzu:
-Menüleiste, Dateibaum, Tabs, eine Statusleiste, eine Vorschau und Einstellungen. Erweiterungen, ein Terminal und eine Git-Ansicht
+Menüleiste, Dateibaum, Tabs, eine Statusleiste, eine Ansicht für Markdown und SVG und Einstellungen. Erweiterungen, ein Terminal und eine Git-Ansicht
 gibt es mit Absicht nicht.
 
 ## Der erste Start
@@ -69,7 +69,7 @@ anzeigen. **Der Baum:** Neue Datei, Neuer Ordner, Im Datei-Explorer anzeigen, Au
 Relativen Pfad kopieren, Umbenennen (F2) und Löschen. Ein neuer Name wird in der Zeile selbst getippt. Löschen fragt vorher und
 verschiebt den Eintrag in den Papierkorb des Systems; wo das nicht geht, fragt es noch einmal, bevor es endgültig löscht. Offene Tabs
 folgen einem Umbenennen oder Verschieben. Ausschneiden und Kopieren funktionieren im Baum, ein Eintrag nach dem anderen.
-**Der Editor:** die üblichen Aktionen der Zwischenablage, Zeilenumbruch und die Einträge für Vorschau und Browser weiter unten.
+**Der Editor:** die üblichen Aktionen der Zwischenablage, Zeilenumbruch und die Einträge für Ansicht und Browser weiter unten.
 
 ## Tasten
 
@@ -88,7 +88,7 @@ Strg unter Windows und Linux, Cmd unter macOS. MonacoFrame hat keine besonderen 
 | `Strg+B` | Seitenleiste zeigen oder verstecken |
 | `Strg+,` | Einstellungen |
 | `Strg+K`, dann `Strg+T` | Farbdesigns des gezeigten Aussehens |
-| `Strg+Umschalt+V` | Vorschau von Markdown oder HTML |
+| `Strg+Umschalt+V` | Ansicht oder Quellcode von Markdown oder SVG |
 | `Strg+F`, `Strg+H` | Suchen, Ersetzen (unter macOS `Alt+Cmd+F` für Ersetzen) |
 | `Alt+Hoch`, `Alt+Runter` | Zeile verschieben |
 | `Umschalt+Alt+Runter` | Zeile duplizieren |
@@ -170,23 +170,29 @@ des Baums, der Seitenleiste und den Tabs mit ihren Dateien und Cursorn. Dateien,
 gespeicherte Texte werden nicht gemerkt: Beim Schließen wird danach gefragt. Die Einstellung **Fenster beim Start** sagt, welche Fenster
 wiederkommen: alle, nur das zuletzt benutzte oder keines (ein leeres Fenster).
 
-## Vorschau von Markdown und HTML
+## Ansicht und Quellcode von Markdown und SVG
 
-Bei einer Datei mit der Endung `.md`, `.markdown`, `.html`, `.htm` und einigen weiteren öffnet **Ansicht > Vorschau**
-(`Strg+Umschalt+V`) eine Vorschau rechts vom Editor. Sie folgt dem, was du tippst, und den Farben des Themas. Den Balken zwischen
-Editor und Vorschau kannst du ziehen. Die Vorschau steht auch in den Kontextmenüs des Editors, des Tabs und der Vorschau selbst.
+Eine Datei mit der Endung `.md`, `.markdown` oder `.svg` zeigt entweder ihren **Quellcode** (den Editor) oder ihre **gerenderte
+Ansicht**. **Ansicht > Quellcode anzeigen** / **Gerenderte Ansicht anzeigen** (`Strg+Umschalt+V`), der Knopf „Ansicht“ / „Quellcode“
+rechts in der Statusleiste und die Kontextmenüs des Editors, des Tabs und der Ansicht schalten um. Eine Datei, die du öffnest,
+beginnt in der Ansicht; ein neuer Tab ohne Datei beginnt im Quellcode. Jeder Tab merkt sich seine Wahl, auch über einen Neustart, und
+die Stelle im Text bleibt beim Umschalten erhalten.
 
-- **Scrollen** geht in beide Richtungen: Die Vorschau folgt dem Editor, und der Editor folgt, wenn du die Vorschau scrollst.
-- **Markdown:** Ein Doppelklick auf einen Block führt zurück in den Editor, mit dem Cursor in seiner Zeile. **Esc** in der Vorschau
-  gibt dem Editor den Fokus zurück.
+- **Markdown:** Ein Doppelklick auf einen Block führt zum Quellcode, mit dem Cursor in seiner Zeile.
 - **Links:** `#name` scrollt zu einer Stelle in der Seite, eine Webadresse öffnet sich im Browser des Systems, ein Link auf eine
   Datei daneben (zum Beispiel eine `.md`-Datei) öffnet sie in einem neuen Tab.
+- **Front Matter:** Die Felder am Anfang einer Datei (`---` ... `---`, `+++` ... `+++` oder ein JSON-Objekt, wie Hugo und Jekyll sie
+  verwenden) erscheinen als eingeklappter Kasten mit dem Titel.
 - **HTML in Markdown:** Eine kurze Liste sicherer Tags bleibt (`<details>`, Tabellen, ausgerichtete Bilder, Kontrollkästchen von
   Aufgabenlisten); Skripte, Ereignis-Attribute, Stile und Formulare werden entfernt.
+- **SVG** ist Text und wird als Text bearbeitet. Enthält eine Datei, die du öffnest oder speicherst, Skripte, Ereignis-Attribute,
+  eingebettetes HTML oder Webadressen, nennt sie eine Meldung oben; die Ansicht führt nichts davon aus und lädt nichts. **Bearbeiten >
+  SVG bereinigen** entfernt es (und Editor-Daten, etwa von Inkscape) in einem Schritt, den du rückgängig machen kannst.
+- **HTML-Dateien** haben keine Ansicht; **Ansicht > Im Browser öffnen** zeigt sie.
 
-In der Vorschau kann nichts laufen. Sie hat keine Skripte und eine strenge Inhaltsrichtlinie, und was nachladen oder irgendwohin
+In der Ansicht kann nichts laufen. Sie hat keine Skripte und eine strenge Inhaltsrichtlinie, und was nachladen oder irgendwohin
 führen würde, wird entfernt. Stylesheets, Bilder und Schriften neben der Datei werden aus dem offenen Ordner (oder dem Ordner der
-Datei) gelesen und in die Seite gelegt; Bilder aus dem Web werden nicht geladen, stattdessen steht ihre Beschreibung da.
+Datei) gelesen und in die Seite gelegt; Bilder aus dem Web werden nie geladen, stattdessen steht ihre Beschreibung da.
 
 ## Browser und Drucken
 
@@ -210,17 +216,15 @@ aus dem Ordner hinaus. Er startet bei der ersten Benutzung und endet mit MonacoF
 ### Als HTML anzeigen (zum Drucken)
 
 Macht eine Seite **zum Drucken** und zeigt sie im Browser, wo du sie druckst oder als PDF speicherst. Bei einer Markdown- oder
-HTML-Datei ist es die Seite, wie die Vorschau sie zeigt. Bei jeder anderen Datei ist es der Text mit den Farben des Editors und mit
+SVG-Datei ist es die Seite, wie die Ansicht sie zeigt. Bei jeder anderen Datei ist es der Text mit den Farben des Editors und mit
 Zeilennummern; lange Zeilen werden umbrochen. Auf Papier ist es schwarz auf weiß; bei einem dunklen Farbschema entfallen auch die
 Syntaxfarben, ein helles Schema behält sie. Die Seite ist eine Kopie: Zeige sie nach einer Änderung noch einmal an.
 
 ## Bilder und Hex
 
-Eine Datei mit der Endung .png, .jpg, .jpeg, .gif, .bmp, .ico, .webp, .avif oder .svg öffnet sich in einem Tab als Bild, ganz im Fenster
+Eine Datei mit der Endung .png, .jpg, .jpeg, .gif, .bmp, .ico, .webp, oder .avif öffnet sich in einem Tab als Bild, ganz im Fenster
 und nie größer, als sie ist. Ein Klick zeigt die wirkliche Größe, ein zweiter geht zurück. Ein Schachbrett zeigt die durchsichtigen
-Stellen, und die Statusleiste nennt den Typ und die Größe. Ein Bild kann nicht bearbeitet werden. Auch SVG wird als Bild gezeigt: Es füllt das
-Fenster (ein Vektorbild hat keine feste Größe, darum tut ein Klick nichts und die Statusleiste zeigt keine Pixel), und nichts darin
-läuft. Der Code wird nicht angezeigt.
+Stellen, und die Statusleiste nennt den Typ und die Größe. Ein Bild kann nicht bearbeitet werden. (SVG ist Text: siehe oben.)
 
 Eine Datei, die kein Text ist (Programme, Archive, Dokumente), öffnet sich als **Hex und ASCII**, nur lesbar:
 

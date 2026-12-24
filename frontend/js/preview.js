@@ -1,10 +1,10 @@
-// preview.js: the preview of a Markdown or HTML file, in a pane right of the editor. app.js says what
-// to show (show, update) and where the editor is (follow); this file knows the frame, the sash and
-// what happens when a link is clicked.
+// preview.js: the rendered view of a Markdown or SVG file. It takes the place of the editor in the tab (the tab
+// switches between the two, app.js). app.js says what to show (show, update); this file knows the frame and what
+// happens when a link is clicked.
 //
 // The page is in an <iframe sandbox="allow-same-origin"> without scripts (index.html): nothing in the file
 // can run. "allow-same-origin" only lets us reach into the frame from here (links, scrolling, keys).
-// What is allowed into the page is in page.js.
+// What is allowed into the page is in page.js (Markdown); an SVG is shown by an <img> (previewlib.js: svgPage).
 
 import * as backend from "./backend.js";
 import * as popup from "./contextmenu.js";
@@ -12,30 +12,26 @@ import { t } from "./i18n.js";
 import { prepare } from "./page.js";
 import { render, makeSanitizer } from "./markdown.js";
 import { DOMPurify } from "../vendor/markdown/marked.js";
-import { linkTarget, markdownCss, printCss } from "./previewlib.js";
+import { linkTarget, markdownCss, printCss, svgCss, svgPage } from "./previewlib.js";
 
-const area = document.getElementById("edit-area");
 const pane = document.getElementById("preview");
 const frame = document.getElementById("preview-frame");
-const sash = document.getElementById("preview-sash");
 
 const sanitizer = makeSanitizer(DOMPurify);
 const DELAY = 200;       // ms after the last keystroke
-let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {}, scrolled: () => {}, edit: () => {}, back: () => {} };
+let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {}, edit: () => {} };
 let request = null;      // what is shown (the last show or update)
-let shown = "";          // "markdown" or "html": what the frame holds now (or is about to)
+let shown = "";          // "markdown" or "svg": what the frame holds now (or is about to)
 let loaded = false;      // the page of the frame is loaded (only then can its text be replaced in place)
 let shownCss = "";       // the style sheet of the Markdown page in the frame
 let generation = 0;      // an older page that took too long is dropped
 let timer = 0;
-let following = 0;
 
-// init({ openFile(path), openWeb(url), contextMenu(x, y) }): openFile is called for a link to a file, openWeb for
-// a web address, contextMenu for a
-// right click in the page (x, y in the window).
+// init({ openFile(path), openWeb(url), contextMenu(x, y), edit(line) }): openFile is called for a link to a file,
+// openWeb for a web address, contextMenu for a right click in the page (x, y in the window), edit for a double
+// click on a block of Markdown (the tab goes back to the source, at that line).
 export function init(options) {
   hooks = { ...hooks, ...options };
-  setupSash();
   // Every page that is loaded gets the listeners, however many pages were started before it: a page that was
   // replaced while it loaded must not be left without them.
   frame.addEventListener("load", () => {
@@ -49,10 +45,9 @@ export function init(options) {
 export const visible = () => !pane.hidden;
 
 // show(req): the pane is shown and gets the page of req = { kind, text, path, folder, colors, fontSize,
-// line, lineCount }: line is the first line that the editor shows.
+// line, lineCount, alt }: line is the first line that the editor showed.
 export function show(req) {
   pane.hidden = false;
-  sash.hidden = false;
   request = req;
   clearTimeout(timer);
   return build(req);
@@ -70,22 +65,22 @@ export function hide() {
   clearTimeout(timer);
   generation++;
   pane.hidden = true;
-  sash.hidden = true;
   shown = "";
   shownCss = "";
   loaded = false;
   frame.srcdoc = "";
 }
 
-// follow(line, lineCount): the editor shows `line` at its top: the pane shows the same place.
-export function follow(line, lineCount) {
-  if (pane.hidden || !request) return;
-  request = { ...request, line, lineCount };
-  if (following) return;
-  following = requestAnimationFrame(() => {
-    following = 0;
-    scrollTo(request);
-  });
+// The first line of the text that the page shows at its top (from 1), 0 where that is not known (SVG).
+export function topLine() {
+  const doc = frame.contentDocument;
+  if (pane.hidden || !request || shown !== "markdown" || !doc || !doc.body) return 0;
+  return lineAt(doc, doc.defaultView.scrollY, request);
+}
+
+// The frame gets the keys (arrows, Page Up/Down).
+export function focus() {
+  frame.focus();
 }
 
 // Scrolls the page to the place of the line (counted from 1) in the text.
@@ -109,17 +104,10 @@ function scrollTo(req) {
     const block = list[at];
     const length = Math.max(block.end - block.line, 1);
     move(view, block.top + (block.bottom - block.top) * Math.min((line - block.line) / length, 1));
-  } else {
-    const max = doc.documentElement.scrollHeight - view.innerHeight;
-    const share = req.lineCount > 1 ? Math.max(0, req.line - 1) / (req.lineCount - 1) : 0;
-    move(view, max * Math.min(share, 1));
   }
 }
 
-// The scrolling that we do ourselves must not come back as the scrolling of the user (see listen).
-let ours = 0;
 function move(view, top) {
-  ours = performance.now();
   view.scrollTo(0, top);
 }
 
@@ -139,38 +127,30 @@ function blocks(doc) {
 }
 
 // The line (counted from 1) of the text at a place of the page (y in the coordinates of the page), or 0.
-function lineAt(doc, y, req) {
-  const view = doc.defaultView;
-  if (shown === "markdown") {
-    const list = blocks(doc);
-    let block = null;
-    for (const b of list) {
-      if (b.top <= y) block = b;
-      else break;
-    }
-    if (!block) return 1;
-    const share = block.bottom > block.top ? Math.min((y - block.top) / (block.bottom - block.top), 1) : 0;
-    return block.line + Math.floor(share * Math.max(block.end - block.line - 1, 0)) + 1;
+function lineAt(doc, y) {
+  const list = blocks(doc);
+  let block = null;
+  for (const b of list) {
+    if (b.top <= y) block = b;
+    else break;
   }
-  const max = doc.documentElement.scrollHeight - view.innerHeight;
-  return max > 0 && req.lineCount > 1 ? Math.round(Math.min(y / max, 1) * (req.lineCount - 1)) + 1 : 1;
+  if (!block) return 1;
+  const share = block.bottom > block.top ? Math.min((y - block.top) / (block.bottom - block.top), 1) : 0;
+  return block.line + Math.floor(share * Math.max(block.end - block.line - 1, 0)) + 1;
 }
 
 const escapeText = text => String(text).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 
 // makePage(req, options) makes the page of a file as it is shown (or printed): { page, css }. req: see show.
-// options.print: with the rules for the printer; options.remote: pictures from the web may load;
-// options.title: for the title of the page.
+// options.print: with the rules for the printer; options.title: for the title of the page. Pictures from the web are
+// never loaded: they are shown by their description.
 export async function makePage(req, options = {}) {
+  if (req.kind === "svg") return { page: svgPage(req.text, req.alt || ""), css: svgCss };
   const resource = (doc, base, ref) => backend.pageResource(doc, base, ref, req.folder || "").then(r => (r.err ? null : r));
-  let html = req.text;
-  let css = "";
-  if (req.kind === "markdown") {
-    css = markdownCss(req.colors, req.fontSize) + (options.print ? printCss : "");
-    html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeText(options.title || "")}</title>` +
-      `<style>${css}</style></head><body>${render(req.text, sanitizer)}</body></html>`;
-  }
-  const page = await prepare(html, req.path, resource, description => t("previewImage", description), { remote: options.remote });
+  const css = markdownCss(req.colors, req.fontSize) + (options.print ? printCss : "");
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeText(options.title || "")}</title>` +
+    `<style>${css}</style></head><body>${render(req.text, sanitizer)}</body></html>`;
+  const page = await prepare(html, req.path, resource, description => t("previewImage", description));
   return { page, css };
 }
 
@@ -180,9 +160,8 @@ async function build(req) {
   const { page, css } = await makePage(req);
   if (mine !== generation) return;
   const doc = frame.contentDocument;
-  // A Markdown page with the same style: only the text is replaced, so nothing flickers and the place stays.
-  if (req.kind === "markdown" && shown === "markdown" && css === shownCss && loaded && doc && doc.body) {
-    ours = performance.now(); // the browser may move the page when the text above changes: not the user
+  // The same kind with the same style: only the content is replaced, so nothing flickers and the place stays.
+  if (req.kind === shown && css === shownCss && loaded && doc && doc.body) {
     doc.body.innerHTML = new DOMParser().parseFromString(page, "text/html").body.innerHTML;
     return;
   }
@@ -194,20 +173,11 @@ async function build(req) {
 
 // A click on a link and the keys of the program in the frame (it hears no scripts, but we can listen to it).
 function listen(doc) {
-  // The user scrolls the preview: the editor follows (app.js decides who leads).
-  doc.addEventListener("scroll", () => {
-    if (performance.now() - ours < 150 || !request) return;
-    hooks.scrolled(lineAt(doc, doc.defaultView.scrollY, request));
-  });
-  // A double click on a block of Markdown: back to the editor, at its line.
+  // A double click on a block of Markdown: back to the source, at its line.
   doc.addEventListener("dblclick", event => {
     if (shown !== "markdown" || !request || event.target.closest?.("a[data-link]")) return;
     const y = event.clientY + doc.defaultView.scrollY;
-    hooks.edit(lineAt(doc, y, request));
-  });
-  // Esc: back to the editor, unless a menu is open (it takes the key).
-  doc.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !popup.isOpen() && !event.ctrlKey && !event.metaKey && !event.altKey) hooks.back();
+    hooks.edit(lineAt(doc, y));
   });
   doc.addEventListener("click", event => {
     const link = event.target.closest?.("a[data-link]");
@@ -243,27 +213,4 @@ function follow_(href, doc) {
   } else if (target.type === "file") {
     hooks.openFile(target.path);
   }
-}
-
-// The sash between the editor and the pane: dragging it sets the width of the pane.
-function setupSash() {
-  sash.addEventListener("pointerdown", event => {
-    event.preventDefault();
-    sash.setPointerCapture(event.pointerId);
-    area.classList.add("sashing"); // the frame must not take the mouse
-    const move = e => {
-      const box = area.getBoundingClientRect();
-      const width = Math.min(Math.max(box.right - e.clientX, 160), box.width - 160);
-      area.style.setProperty("--preview-w", width + "px");
-    };
-    const stop = () => {
-      area.classList.remove("sashing");
-      sash.removeEventListener("pointermove", move);
-      sash.removeEventListener("pointerup", stop);
-      sash.removeEventListener("pointercancel", stop);
-    };
-    sash.addEventListener("pointermove", move);
-    sash.addEventListener("pointerup", stop);
-    sash.addEventListener("pointercancel", stop);
-  });
 }

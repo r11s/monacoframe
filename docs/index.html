@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MonacoFrame: a simple editor in its own window</title>
-<meta name="description" content="MonacoFrame: a simple editor in its own window. The editor of VS Code (Monaco) with the functions you need, without endless plugins. Menu bar, file tree, tabs, Markdown and HTML preview, color schemes of Vim. For Windows, Linux and macOS.">
+<meta name="description" content="MonacoFrame: a simple editor in its own window. The editor of VS Code (Monaco) with the functions you need, without endless plugins. Menu bar, file tree, tabs, Markdown and SVG view, color schemes of Vim. For Windows, Linux and macOS.">
 <!-- seo -->
 <link rel="canonical" href="https://r11s.github.io/monacoframe/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonacoFrame">
 <meta property="og:title" content="MonacoFrame: a simple editor in its own window">
-<meta property="og:description" content="MonacoFrame: a simple editor in its own window. The editor of VS Code (Monaco) with the functions you need, without endless plugins. Menu bar, file tree, tabs, Markdown and HTML preview, color schemes of Vim. For Windows, Linux and macOS.">
+<meta property="og:description" content="MonacoFrame: a simple editor in its own window. The editor of VS Code (Monaco) with the functions you need, without endless plugins. Menu bar, file tree, tabs, Markdown and SVG view, color schemes of Vim. For Windows, Linux and macOS.">
 <meta property="og:url" content="https://r11s.github.io/monacoframe/">
 <meta property="og:image" content="https://r11s.github.io/monacoframe/monacoframe.jpg">
 <meta property="og:locale" content="en_US">
@@ -74,9 +74,9 @@
     <li><strong>Never lose a change.</strong> If another program changed a file
       you have open, MonacoFrame asks before it saves: Overwrite, Save As or Cancel.
       Closing asks once and names the files with unsaved changes.</li>
-    <li><strong>Read Markdown and HTML as pages.</strong> A preview next to the
-      editor follows what you type and scrolls with you, in both directions.
-      Links work, and nothing in the page can run.</li>
+    <li><strong>Read Markdown and SVG as pages.</strong> Each tab switches between the
+      source and the rendered view, with one key. Links work, front matter is folded,
+      and nothing in the page can run.</li>
     <li><strong>See your pages as they will be online.</strong> One menu entry shows
       a file in your browser, served from a small web server of your own folder,
       like a hoster does.</li>
@@ -109,7 +109,7 @@
     Go reads and writes the files; the page shows them. The parts are kept apart
     (model, controller, view), so each of them is small and tested by itself.</p>
   <p>Monaco is part of the program, and MonacoFrame does not need the internet.
-    The preview loads nothing from the web, and the web server that shows your
+    The rendered view loads nothing from the web, and the web server that shows your
     files in the browser listens on your own computer only.</p>
 
   <h2>Features</h2>
@@ -127,7 +127,7 @@
     <li>Plugins: the Vim color schemes are a plugin; plugins of your own bring more schemes (data only, no code runs) and, if you trust them, code; install, switch off and remove them in Help > Plugins. The Vim syntax rules (6.6 MB) are a plugin too, kept out of the program so that it stays small.</li>
     <li>Session: windows, folders, side bars, tabs and cursors come back.</li>
     <li>Changed files are noticed before saving; closing asks once for all unsaved files.</li>
-    <li>Preview of Markdown and HTML, live, with links, in both scroll directions.</li>
+    <li>Markdown and SVG: one tab, source or rendered view; front matter; SVG checked for scripts and addresses, and cleaned on request.</li>
     <li>Open in Browser through a local web server; Show as HTML for printing and PDF.</li>
     <li>Pictures (PNG, JPEG, GIF, BMP, ICO, WebP, AVIF) and a hex view for any file.</li>
     <li>NetBeans Earth, the light scheme of Apache NetBeans, as a plugin next to the Vim schemes.</li>
@@ -148,7 +148,7 @@
     <li><a href="macos.html">macOS</a></li>
   </ul>
   <p>The <a href="manual.html">manual</a> explains the window, the keys, files,
-    the preview, the browser and printing, and the settings.</p>
+    the view, the browser and printing, and the settings.</p>
 
 </main>
 </body>
