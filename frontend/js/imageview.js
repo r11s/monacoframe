@@ -13,7 +13,8 @@ let shown = null;
 // `loaded` is told then.
 export function make(result, loaded) {
   const blob = toBlob(result.image, result.mime);
-  const picture = { url: URL.createObjectURL(blob), mime: result.mime, type: typeName(result.mime), size: blob.size, width: 0, height: 0, name: result.name };
+  // SVG is a vector picture: it fills the window, whatever size it declares, and it has no size in pixels.
+  const picture = { url: URL.createObjectURL(blob), mime: result.mime, type: typeName(result.mime), size: blob.size, width: 0, height: 0, name: result.name, vector: result.mime === "image/svg+xml" };
   const probe = new Image();
   probe.onload = () => {
     picture.width = probe.naturalWidth;
@@ -40,6 +41,7 @@ export function show(picture) {
     return;
   }
   img.alt = picture.name;
+  view.classList.toggle("vector", picture.vector === true);
   if (img.getAttribute("src") !== picture.url) {
     view.classList.remove("actual");
     view.scrollTo(0, 0);
@@ -50,8 +52,10 @@ export function show(picture) {
 // The status bar: "PNG", "800 × 600", "12.5 KB".
 export const info = picture => ({
   type: picture.type,
-  dimensions: picture.width ? `${picture.width} × ${picture.height}` : "",
+  dimensions: picture.width && !picture.vector ? `${picture.width} × ${picture.height}` : "",
   size: sizeText(picture.size),
 });
 
-img.addEventListener("click", () => view.classList.toggle("actual"));
+img.addEventListener("click", () => {
+  if (!shown || !shown.vector) view.classList.toggle("actual"); // a vector picture has no real size
+});

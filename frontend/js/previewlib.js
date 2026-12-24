@@ -2,30 +2,14 @@
 // tested with node: tools/test-logic.mjs): what kind of file it is, where a link leads, the style sheet
 // of a Markdown page.
 
-// "markdown", "html", "svg" or "" (no preview) for the name of a file.
+// "markdown", "html" or "" (no preview) for the name of a file.
 export function kindOf(name) {
   const m = /\.([^./\\]+)$/.exec(String(name || ""));
   const ending = m ? m[1].toLowerCase() : "";
   if (ending === "md" || ending === "markdown" || ending === "mdown" || ending === "mkd") return "markdown";
   if (ending === "html" || ending === "htm" || ending === "xhtml") return "html";
-  if (ending === "svg") return "svg";
   return "";
 }
-
-// The page of an SVG file: the picture fills the pane (a vector picture loses nothing), on a checkerboard
-// that shows what is transparent. The picture is an <img> with the text as an address (see makePage): no
-// script in it runs and it loads nothing from outside.
-export const svgCss = `
-html, body { height: 100%; margin: 0; }
-body { background-color: #ffffff;
-  background-image: conic-gradient(#e4e4e4 25%, #ffffff 0 50%, #e4e4e4 0 75%, #ffffff 0);
-  background-size: 16px 16px; }
-img { display: block; width: 100%; height: 100%; object-fit: contain; }
-@media print { body { background: none; } @page { margin: 12mm; } }
-`;
-
-// The address of an SVG text as a picture.
-export const svgAddress = text => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(String(text));
 
 // Where does a link in a page lead? `base` is the path of the file that has the page (with the
 // separators of the system), `href` the address as written.

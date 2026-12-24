@@ -199,9 +199,9 @@ function layout(page = settings.visible()) {
   setEditorConditions();
 }
 
-// --- Preview of Markdown, HTML and SVG ---
+// --- Preview of Markdown and HTML ---
 
-// "markdown", "html", "svg" or "" for the tab that is shown (by the ending of its name).
+// "markdown", "html" or "" for the tab that is shown (by the ending of its name).
 const previewKindOfTab = () => (active && kindOf(active) === "editor" ? previewKind(active.name) : "");
 const previewing = () => !!active && active.preview === true && previewKindOfTab() !== "";
 
@@ -241,7 +241,7 @@ function previewSoon() {
   if (previewing() && !settings.visible()) preview.update(previewRequest());
 }
 
-// View > Preview (Ctrl/Cmd+Shift+V): the preview of a Markdown, HTML or SVG file right of the editor, and back.
+// View > Preview (Ctrl/Cmd+Shift+V): the preview of a Markdown or HTML file right of the editor, and back.
 function togglePreview(tab = active) {
   if (!tab || kindOf(tab) !== "editor" || !previewKind(tab.name)) return;
   if (tab !== active) show(tab);
@@ -386,9 +386,7 @@ function pictureLoaded(picture, ok) {
 function addTab({ path, name, text, bom, stamp = "", image, mime, binary = false }) {
   const picture = image ? imageview.make({ image, mime, name }, pictureLoaded) : null;
   const shownAsText = !picture && !binary;
-  // An SVG file opens with its picture beside the text (View > Preview closes it).
-  const preview = shownAsText && previewKind(name) === "svg";
-  const tab = { path, name, bom, stamp, picture, binary, preview, hexMode: false, hexOffset: 0, buffer: view.createBuffer(shownAsText ? text : "", shownAsText ? path : undefined) };
+  const tab = { path, name, bom, stamp, picture, binary, hexMode: false, hexOffset: 0, buffer: view.createBuffer(shownAsText ? text : "", shownAsText ? path : undefined) };
   tabs.push(tab);
   show(tab);
   return tab;

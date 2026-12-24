@@ -14,8 +14,8 @@ import (
 // larger). A variable, so that the tests can make it small.
 var maxImage int64 = 32 << 20
 
-// The endings of the pictures that the web view of every system shows, with their types. SVG is not
-// here: it is text, and it is edited like text (its picture is the preview, frontend/js/preview.js).
+// The endings of the pictures that the web view of every system shows, with their types. SVG is text, but it
+// is shown as a picture like the others (as a vector picture, see imageview.js); its text is not edited.
 var imageTypes = map[string]string{
 	".png":  "image/png",
 	".jpg":  "image/jpeg",
@@ -26,6 +26,7 @@ var imageTypes = map[string]string{
 	".ico":  "image/x-icon",
 	".webp": "image/webp",
 	".avif": "image/avif",
+	".svg":  "image/svg+xml",
 }
 
 // imageMime is the type of a picture by the ending of its name ("" if it is not a picture).

@@ -3,7 +3,7 @@
 
 // The name of the type for the status bar: "image/png" -> "PNG", "image/x-icon" -> "ICO".
 export function typeName(mime) {
-  const kind = String(mime).replace(/^image\//, "").replace(/^x-/, "");
+  const kind = String(mime).replace(/^image\//, "").replace(/^x-/, "").replace(/\+.*$/, ""); // "svg+xml" -> "svg"
   return ({ icon: "ICO", jpeg: "JPEG" })[kind] || kind.toUpperCase();
 }
 

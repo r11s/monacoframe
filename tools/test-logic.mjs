@@ -432,6 +432,7 @@ eq(picture.typeName("image/jpeg"), "JPEG");
 eq(picture.typeName("image/x-icon"), "ICO");
 eq(picture.typeName("image/webp"), "WEBP");
 eq(picture.typeName("image/avif"), "AVIF");
+eq(picture.typeName("image/svg+xml"), "SVG");
 eq(picture.sizeText(0), "0 B");
 eq(picture.sizeText(900), "900 B");
 eq(picture.sizeText(1024), "1.0 KB");
@@ -521,12 +522,9 @@ for (const [name, c] of sets) {
 // ---------- Preview (previewlib.js, markdown.js) ----------
 
 const pv = await import(pathToFileURL(path.join(js, "previewlib.js")));
-for (const [name, kind] of [["a.md", "markdown"], ["A.MARKDOWN", "markdown"], ["x.mkd", "markdown"], ["p.html", "html"], ["p.HTM", "html"], ["p.xhtml", "html"], ["logo.svg", "svg"], ["LOGO.SVG", "svg"], ["a.svgz", ""], ["a.txt", ""], ["md", ""], ["a.md.bak", ""], ["", ""], [undefined, ""]]) {
+for (const [name, kind] of [["a.md", "markdown"], ["A.MARKDOWN", "markdown"], ["x.mkd", "markdown"], ["p.html", "html"], ["p.HTM", "html"], ["p.xhtml", "html"], ["logo.svg", ""], ["a.txt", ""], ["md", ""], ["a.md.bak", ""], ["", ""], [undefined, ""]]) {
   eq(pv.kindOf(name), kind, `kindOf(${name})`);
 }
-ok(pv.svgAddress("<svg a=\"1\">ü</svg>").startsWith("data:image/svg+xml;charset=utf-8,%3Csvg"), "svg address");
-ok(!decodeURIComponent(pv.svgAddress("<svg>x</svg>").split(",")[1]).includes("data:"), "svg address holds the text");
-ok(pv.svgCss.includes("object-fit: contain"), "svg page fits the picture");
 eq(pv.linkTarget("/p/doc.md", "#top"), { type: "anchor", id: "top" });
 eq(pv.linkTarget("/p/doc.md", "#%C3%9Cber-uns"), { type: "anchor", id: "Über-uns" });
 eq(pv.linkTarget("/p/doc.md", "https://example.com/x?a=1"), { type: "web", url: "https://example.com/x?a=1" });

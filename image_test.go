@@ -11,7 +11,7 @@ func TestImageMime(t *testing.T) {
 	for path, want := range map[string]string{
 		"a.png": "image/png", "dir/A.PNG": "image/png", "x.jpg": "image/jpeg", "x.JPEG": "image/jpeg", "x.jpe": "image/jpeg",
 		"x.gif": "image/gif", "x.bmp": "image/bmp", "x.ico": "image/x-icon", "x.webp": "image/webp", "x.avif": "image/avif",
-		"x.svg": "", "x.txt": "", "png": "", "x.png.txt": "", "": "",
+		"x.svg": "image/svg+xml", "X.SVG": "image/svg+xml", "x.svgz": "", "x.txt": "", "png": "", "x.png.txt": "", "": "",
 	} {
 		if got := imageMime(path); got != want {
 			t.Errorf("imageMime(%q) = %q, want %q", path, got, want)

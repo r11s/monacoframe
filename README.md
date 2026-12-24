@@ -133,9 +133,9 @@ stand out; both colors are checked for contrast like the others (`contrast.js`).
 also a text or a picture, and takes it back; a text with changes that are not saved shows the saved file, with a note. The bytes
 cannot be edited here. The lines are made by `frontend/js/hexdump.js` (tested with `npm test`), the window is `hexview.js`.
 
-## Preview of Markdown, HTML and SVG
+## Preview of Markdown and HTML
 
-For a file with the ending .md, .markdown, .mdown, .mkd, .html, .htm, .xhtml or .svg, **View > Preview** (Ctrl/Cmd+Shift+V) opens a preview
+For a file with the ending .md, .markdown, .mdown, .mkd, .html, .htm or .xhtml, **View > Preview** (Ctrl/Cmd+Shift+V) opens a preview
 right of the editor. It follows what you type (after a pause of 0.2 s) and the theme colors; the bar between editor and preview can be
 dragged. The setting belongs to the tab. The preview is also in the context menus (right click in the editor, on the tab, and in the
 preview itself).
@@ -144,10 +144,6 @@ preview itself).
   was moved last leads).
 - **Markdown:** a double click on a block goes back to the editor, with the cursor in its line. **Esc** in the preview gives the focus
   back to the editor.
-- **SVG:** the file opens with its preview already shown (View > Preview closes it for that tab). The picture fills the pane on a
-  checkerboard that shows what is transparent. It is an `<img>` with the text as its address (`previewlib.js`: `svgAddress`,
-  `svgCss`): a script in the SVG does not run and nothing is loaded from outside (no linked pictures or fonts). If the text is not
-  valid SVG (while it is typed) the picture shows a short hint. The text stays editable; View > Show as HTML makes a page of the picture for the printer.
 - **Links:** `#name` scrolls to a place in the page, a web address opens in the browser of the system, a link to a file beside it
   (a `.md` file, say) opens it in a new tab.
 - **HTML in Markdown:** a short list of safe tags and attributes stays (`<p align="center"><img …></p>`, `<details>`, tables, links,
@@ -186,11 +182,11 @@ It is started by the first use and ends with MonacoFrame. The pages for printing
 
 ## Pictures
 
-A file with the ending .png, .jpg, .jpeg, .jpe, .gif, .bmp, .ico, .webp or .avif opens in a tab like any file (tree, Quick Open,
+A file with the ending .png, .jpg, .jpeg, .jpe, .gif, .bmp, .ico, .webp, .avif or .svg opens in a tab like any file (tree, Quick Open,
 Open, command line, the session) but shows the picture instead of text: all of it in the window, never larger than it is;
 a click shows its real size (the window scrolls) and a second click goes back. A checkerboard shows the transparent
 parts. The status bar names the type, the size in pixels and the size of the file. A picture is not edited and cannot be
-saved. SVG is text and opens in the editor, with its picture beside it (the preview, see below). Go reads the bytes (`image.go`, at most 32 MB), `frontend/js/imageview.js`
+saved. SVG is shown as a picture too (a vector picture: it fills the window, has no size in pixels and a click does nothing); its text is not edited, and a script in it does not run (an `<img>`). Go reads the bytes (`image.go`, at most 32 MB), `frontend/js/imageview.js`
 shows them; what the web view of the system cannot decode (a damaged file) gives a message and no tab.
 
 ## Manual

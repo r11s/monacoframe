@@ -12,7 +12,7 @@ import { t } from "./i18n.js";
 import { prepare } from "./page.js";
 import { render, makeSanitizer } from "./markdown.js";
 import { DOMPurify } from "../vendor/markdown/marked.js";
-import { linkTarget, markdownCss, printCss, svgCss, svgAddress } from "./previewlib.js";
+import { linkTarget, markdownCss, printCss } from "./previewlib.js";
 
 const area = document.getElementById("edit-area");
 const pane = document.getElementById("preview");
@@ -23,7 +23,7 @@ const sanitizer = makeSanitizer(DOMPurify);
 const DELAY = 200;       // ms after the last keystroke
 let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {}, scrolled: () => {}, edit: () => {}, back: () => {} };
 let request = null;      // what is shown (the last show or update)
-let shown = "";          // "markdown", "html" or "svg": what the frame holds now (or is about to)
+let shown = "";          // "markdown" or "html": what the frame holds now (or is about to)
 let loaded = false;      // the page of the frame is loaded (only then can its text be replaced in place)
 let shownCss = "";       // the style sheet of the Markdown page in the frame
 let generation = 0;      // an older page that took too long is dropped
@@ -169,12 +169,6 @@ export async function makePage(req, options = {}) {
     css = markdownCss(req.colors, req.fontSize) + (options.print ? printCss : "");
     html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeText(options.title || "")}</title>` +
       `<style>${css}</style></head><body>${render(req.text, sanitizer)}</body></html>`;
-  }
-  if (req.kind === "svg") {
-    // The picture of the text. If the text is not valid SVG (it is being typed), the image shows its alt text.
-    css = svgCss;
-    html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeText(options.title || "")}</title>` +
-      `<style>${css}</style></head><body><img src="${svgAddress(req.text)}" alt="${escapeText(t("previewSvgBroken"))}"></body></html>`;
   }
   const page = await prepare(html, req.path, resource, description => t("previewImage", description), { remote: options.remote });
   return { page, css };
