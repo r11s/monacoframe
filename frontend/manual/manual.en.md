@@ -192,8 +192,8 @@ also after a restart, and the place in the text stays when you switch.
   tables, aligned images, task list check boxes); scripts, event attributes, styles and forms are
   removed.
 - **SVG** is text and is edited as text. When a file that you open or save contains scripts, event
-  attributes, embedded HTML or web addresses, a message at the top names them; the view never runs or
-  loads any of it. **Edit > Clean SVG** removes them (and editor data such as Inkscape's) as one step that
+  attributes, embedded HTML or web addresses, a message at the top names them and a **\*** follows its name in the tab and in the
+  file tree; the view never runs or loads any of it. **Edit > Clean SVG** removes them (and editor data such as Inkscape's) as one step that
   you can undo.
 - **HTML files** have no view; **View > Open in Browser** shows them.
 

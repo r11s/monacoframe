@@ -23,7 +23,7 @@ const sep = isWindows ? "\\" : "/";
 let element = null;
 // open(path): a file is chosen. error(code, detail, name): show an error. renamed(old, new): an item
 // has another path (renamed or moved), so the tabs follow. deleted(path): an item is gone.
-let listeners = { open() {}, error() {}, renamed() {}, deleted() {} };
+let listeners = { open() {}, error() {}, renamed() {}, deleted() {}, inspect() {} };
 let root = null;            // { path, name } or null
 const expanded = new Set(); // paths of folders that are open
 const lists = new Map();    // path -> entries, as last read
@@ -35,6 +35,13 @@ let clip = null;            // { path, cut } what Cut or Copy took
 // value, error }. The row is made by render().
 let edit = null;
 let rendering = false;      // the rows are being made again (a name field going away is no reason to stop)
+// Files that are marked (a * after the name): path -> true (marked), false (checked, fine). render() hands the
+// files that were not asked about yet to listeners.inspect, which answers with mark().
+const marks = new Map();
+const asked = new Set();    // the files that were handed to inspect since the folders were read
+const MAX_INSPECT = 200;    // at most so many files per drawing
+const markKey = path => (isWindows ? path.toLowerCase() : path);
+const inspectable = entry => !entry.dir && /\.svg$/i.test(entry.name);
 
 // init: listeners = { open(path), error(code, detail, name), renamed(old, new), deleted(path) }.
 export function init(el, handlers) {
@@ -91,6 +98,14 @@ export function setActive(path) {
   }
 }
 
+// mark(path, marked): the answer of listeners.inspect (or a change of a file that is open): the row gets or loses its *.
+export function mark(path, marked) {
+  const key = markKey(path);
+  if (marks.get(key) === marked) return;
+  marks.set(key, marked);
+  const row = [...element.querySelectorAll(".row")].find(r => r.dataset.path && same(r.dataset.path, path));
+  if (row) row.classList.toggle("unsafe", marked);
+}
 // reload reads the open folders again (files may have changed outside). Not while a name is typed.
 export async function reload() {
   if (!root || edit) return;
@@ -112,6 +127,10 @@ export async function reload() {
   // Nothing changed (the usual case when the window gets the focus): leave the rows alone. A new
   // drawing between the press and the release of the mouse button would swallow the click.
   if (changed) render();
+  else {
+    asked.clear(); // the files may have another content now: they are checked again (the * stays until the answer is there)
+    inspectSoon();
+  }
 }
 
 // reveal opens the folders above a path and selects it (a file or folder below the root).
@@ -235,6 +254,7 @@ function render(scroll = false) {
     name.className = "row-name";
     name.textContent = entry.name;
     row.append(name);
+    if (inspectable(entry) && marks.get(markKey(entry.path)) === true) row.classList.add("unsafe");
     row.addEventListener("click", () => {
       focusPath = entry.path;
       activate(entry);
@@ -250,6 +270,20 @@ function render(scroll = false) {
   } else if (scroll) {
     element.querySelector(".focus")?.scrollIntoView({ block: "nearest" });
   }
+  inspectSoon();
+}
+
+// The files that are shown and not checked yet are handed to app.js (inspect(path) answers with mark()).
+let inspectTimer = 0;
+function inspectSoon() {
+  clearTimeout(inspectTimer);
+  inspectTimer = setTimeout(() => {
+    const todo = rows.map(r => r.entry).filter(e => inspectable(e) && !asked.has(markKey(e.path))).slice(0, MAX_INSPECT);
+    for (const entry of todo) {
+      asked.add(markKey(entry.path));
+      listeners.inspect(entry.path);
+    }
+  }, 150);
 }
 
 // --- Actions ---

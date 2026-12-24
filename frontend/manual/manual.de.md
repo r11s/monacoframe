@@ -186,7 +186,7 @@ die Stelle im Text bleibt beim Umschalten erhalten.
 - **HTML in Markdown:** Eine kurze Liste sicherer Tags bleibt (`<details>`, Tabellen, ausgerichtete Bilder, Kontrollkästchen von
   Aufgabenlisten); Skripte, Ereignis-Attribute, Stile und Formulare werden entfernt.
 - **SVG** ist Text und wird als Text bearbeitet. Enthält eine Datei, die du öffnest oder speicherst, Skripte, Ereignis-Attribute,
-  eingebettetes HTML oder Webadressen, nennt sie eine Meldung oben; die Ansicht führt nichts davon aus und lädt nichts. **Bearbeiten >
+  eingebettetes HTML oder Webadressen, nennt sie eine Meldung oben, und ein **\*** steht hinter ihrem Namen im Tab und im Dateibaum; die Ansicht führt nichts davon aus und lädt nichts. **Bearbeiten >
   SVG bereinigen** entfernt es (und Editor-Daten, etwa von Inkscape) in einem Schritt, den du rückgängig machen kannst.
 - **HTML-Dateien** haben keine Ansicht; **Ansicht > Im Browser öffnen** zeigt sie.
 

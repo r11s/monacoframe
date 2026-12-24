@@ -192,7 +192,8 @@ source. The setting belongs to the tab and is saved with the session. The place 
   strict content policy: nothing in the file runs or loads. `frontend/js/svgprofile.js` says what an SVG may contain (shapes, text,
   gradients, filters, `<style>` that does not reach out, `<image>` with `data:image/…` only). When a file is opened or saved and contains
   scripts, event attributes, embedded HTML or web addresses, a message names them (editor data such as Inkscape's and animations give
-  no message). **Edit > Clean SVG** replaces the text by the cleaned one as one step that undo takes back; it needs well-formed XML.
+  no message). Such a file gets a **\*** after its name in the tab (live, while you type) and in the file tree (checked in the
+  background when a folder is shown: files up to 2 MB, at most 200 per drawing). **Edit > Clean SVG** replaces the text by the cleaned one as one step that undo takes back; it needs well-formed XML.
 - **HTML files** have no view: they are source (View > Open in Browser shows them with their scripts).
 
 Nothing in the page can run. The frame has no scripts (`sandbox`), the page gets a strict Content-Security-Policy (only what is

@@ -139,6 +139,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .tab-hint { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab.active .tab-hint, .tab:hover .tab-hint { opacity: max(0.75, var(--dim, 0)); }
 .tab.dirty .tab-name { font-style: italic; }
+/* An SVG with scripts, event attributes, HTML or web addresses (svgprofile.js): a * after the name. */
+.tab.unsafe .tab-name::after, .row.unsafe .row-name::after { content: " *"; font-weight: bold; color: var(--error-text, var(--error-fg, currentColor)); }
 .tab-close {
   width: 18px;
   height: 18px;

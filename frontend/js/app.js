@@ -51,8 +51,8 @@ function renderTabs() {
   const where = hints(tabs.map(tab => tab.path || "")); // the folder, for files of the same name
   for (const [index, tab] of tabs.entries()) {
     const item = document.createElement("div");
-    item.className = "tab" + (tab === active && !page ? " active" : "") + (view.isDirty(tab.buffer) ? " dirty" : "");
-    item.title = tab.path || label(tab);
+    item.className = "tab" + (tab === active && !page ? " active" : "") + (view.isDirty(tab.buffer) ? " dirty" : "") + (tab.unsafe ? " unsafe" : "");
+    item.title = (tab.path || label(tab)) + (tab.unsafe ? "\n" + t("svgUnsafeTitle", tab.unsafe) : "");
     item.setAttribute("role", "tab");
 
     const name = document.createElement("span");
@@ -314,6 +314,36 @@ function svgNotice(tab) {
   if (result.ok && result.dangerous) showInfo(t("svgFound", svgWords(result.found)));
 }
 
+// The * after the name of an SVG (tab and file tree) when its text contains what svgNotice names. tab.unsafe is the
+// text of the kinds (or "" for none); it is made again a moment after the last change.
+let unsafeTimer = 0;
+function markUnsafe(tab) {
+  const result = viewKindOf(tab) === "svg" ? cleanSvg(view.text(tab.buffer)) : null;
+  const words = result && result.ok && result.dangerous ? svgWords(result.found) : "";
+  if (words !== (tab.unsafe || "")) {
+    tab.unsafe = words;
+    renderTabs();
+  }
+  if (tab.path && result) tree.mark(tab.path, words !== "");
+}
+function markUnsafeSoon() {
+  if (!active || viewKindOf(active) !== "svg") return;
+  clearTimeout(unsafeTimer);
+  const tab = active;
+  unsafeTimer = setTimeout(() => { if (tabs.includes(tab)) markUnsafe(tab); }, 300);
+}
+
+// The file tree asks about an SVG that it shows: a file that is open is known; any other is read (not when it is big).
+const SVG_LOOKED_AT = 2 * 1024 * 1024;
+async function inspectSvg(path) {
+  const open = tabs.find(tab => tab.path && samePath(tab.path, path));
+  if (open) { markUnsafe(open); return; }
+  const result = await backend.readFile(path);
+  if (result.err || typeof result.text !== "string" || result.text.length > SVG_LOOKED_AT) return;
+  const found = cleanSvg(result.text);
+  tree.mark(path, found.ok && found.dangerous);
+}
+
 // Edit > Clean SVG: the text is replaced by the cleaned one (one step for undo); the message says what was removed.
 function cleanSvgTab() {
   if (viewKindOf(active) !== "svg") return;
@@ -328,6 +358,7 @@ function cleanSvgTab() {
   }
   view.replaceAll(active.buffer, result.text);
   previewSoon();
+  markUnsafe(active);
   const words = svgWords(result.found);
   showInfo(words ? t("svgCleaned", words) : t("svgCleanedPlain"));
 }
@@ -501,6 +532,7 @@ function openResult(result) {
   const added = addTab(result);
   if (replace) discard(lone);
   svgNotice(added);
+  markUnsafe(added);
   return true;
 }
 
@@ -1446,7 +1478,7 @@ async function main() {
   menu.init($("menubar"), buildMenus, () => focusContent());
   shownLanguage = settings.get().language;
 
-  view.start($("editor"), { change: () => { refresh(); previewSoon(); }, cursor: showPosition }, settings.get(), wantsDark(settings.get()));
+  view.start($("editor"), { change: () => { refresh(); previewSoon(); markUnsafeSoon(); }, cursor: showPosition }, settings.get(), wantsDark(settings.get()));
   preview.init({ openFile: async path => openResult(await backend.readFile(path)), openWeb: async url => {
       const result = await backend.openURL(url);
       if (result.err) showError(result.err, result.detail, result.name);
@@ -1469,6 +1501,7 @@ async function main() {
     renamed: pathChanged,
     deleted: pathGone,
     browse: path => browse(path),
+    inspect: inspectSvg,
   });
   // The web view's own menu never opens over the tabs, and a right click leaves the focus where it is.
   $("tabs").addEventListener("contextmenu", event => event.preventDefault());
