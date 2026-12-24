@@ -310,6 +310,35 @@ eq(mac.shortcut("Mod+K Mod+T"), "⌘K ⌘T");
   ok(lang.extensions.includes(".json") && lang.extensions.every(e => e.startsWith(".")), "extensions");
 }
 
+// ---------- The plugins that come with the program ----------
+{
+  const { contrast } = await import(pathToFileURL(path.join(js, "schemebuild.js")));
+  const all = loader.bundled();
+  eq(all.problems, { "vim-colors": [], "netbeans-earth": [] }, "no problem in any bundled plugin");
+  const folders = readdirSync(loader.pluginsFolder, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
+  eq(folders, ["netbeans-earth", "vim-colors"], "the bundled plugins (a new one needs a place in this test)");
+  for (const id of folders) {
+    const manifest = JSON.parse(readFileSync(path.join(loader.pluginsFolder, id, "plugin.json"), "utf8"));
+    eq([manifest.api, manifest.id], [1, id], `${id}: plugin.json`);
+    ok(manifest.name && manifest.version && manifest.license, `${id}: manifest is complete`);
+    eq(typeof manifest.contributes.schemes, "string");
+  }
+  const earth = colors.find("netbeans-earth");
+  ok(earth && earth.plugin === "netbeans-earth", "NetBeans Earth is a scheme");
+  eq([earth.name, earth.type, earth.vimScheme], ["NetBeans Earth", "light", "default"]);
+  eq([earth.ui.bg, earth.ui.fg], ["#ffffff", "#000000"]);
+  ok(contrast(earth.ui.fg, earth.ui.bg) >= 4.5 && earth.ui.bar !== earth.ui.bg, "text and bar can be told apart");
+  const token = name => earth.editor.rules.find(rule => rule.token === name);
+  eq([token("keyword").foreground, token("string").foreground, token("comment").foreground], ["0a0a7c", "cc7800", "748ab0"], "the palette of the Earth profile");
+  eq(token("string.escape").fontStyle, "bold");
+  for (const name of ["", "comment", "string", "keyword", "number", "type"]) ok(token(name)?.foreground, `a color for "${name}"`);
+  ok(Object.keys(earth.editor.semantic).includes("Normal") && Object.keys(earth.editor.semantic).includes("Statement"), "groups of Vim");
+  eq(earth.editor.colors["editor.selectionBackground"], "#b5cce3", "colors of the theme are taken over");
+  ok(colors.ids("light").includes("netbeans-earth") && !colors.ids("dark").includes("netbeans-earth"), "listed with the light schemes");
+  ok(colors.schemes.length === 35, "34 schemes of Vim and this one");
+  loader.vimColors(); // the other tests use only the schemes of Vim
+}
+
 // ---------- Color theme list ----------
 
 const themepick = await import(pathToFileURL(path.join(js, "themepick.js")));

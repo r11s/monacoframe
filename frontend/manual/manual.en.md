@@ -336,8 +336,9 @@ Monaco's own rules, not with the ones of Vim.
 
 ## Plugins
 
-A plugin brings something extra to MonacoFrame. The 34 color schemes of Vim are the plugin **Vim color schemes**; it
-comes with the program. **Help > Plugins …** lists the plugins that are loaded, where the plugins of your own are, and what
+A plugin brings something extra to MonacoFrame. The 34 color schemes of Vim are the plugin **Vim color schemes**, the light scheme
+**NetBeans Earth** (white background, dark blue keywords, orange strings) is a plugin too; both
+come with the program. **Help > Plugins …** lists the plugins that are loaded, where the plugins of your own are, and what
 is wrong with a plugin, if something is.
 
 In that window each plugin has a button **Switch off** (or **Switch on**); the plugins that come with the program

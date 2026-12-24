@@ -17,20 +17,11 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { opaque, contrast, rulesOf, bracketColors, windowColors } from "../frontend/js/schemebuild.js";
+import { opaque, contrast, rulesOf, bracketColors, windowColors, colorPrefixes } from "../frontend/js/schemebuild.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const from = process.argv[2] || path.join(here, "themes");
 const out = path.join(here, "..", "frontend", "plugins", "vim-colors");
-
-// Which of the colors of the themes Monaco uses. Anything else is for VS Code.
-const colorPrefixes = [
-  "editor.", "editorCursor.", "editorLineNumber.", "editorWhitespace.", "editorIndentGuide.", "editorRuler.",
-  "editorBracketMatch.", "editorGutter.", "editorWidget.", "editorHoverWidget.", "editorSuggestWidget.",
-  "editorOverviewRuler.", "editorError.", "editorWarning.", "editorInfo.", "editorLink.", "scrollbar.",
-  "scrollbarSlider.", "minimap.", "minimapSlider.", "input.", "inputOption.", "list.", "focusBorder", "foreground",
-  "widget.", "dropdown.", "badge.",
-];
 
 const files = (await readdir(from)).filter(name => name.endsWith("-color-theme.json")).sort();
 const themes = [];

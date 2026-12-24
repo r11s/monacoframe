@@ -41,6 +41,18 @@ Codicons: © Microsoft Corporation, licensed under the Creative Commons Attribut
 International License, <https://creativecommons.org/licenses/by/4.0/>. Source:
 <https://github.com/microsoft/vscode-codicons>. The font is used unchanged.
 
+## NetBeans Earth (the plugin `frontend/plugins/netbeans-earth/`)
+
+The color scheme "NetBeans Earth" is a port of the "Earth" fonts and colors profile of [Apache NetBeans](https://netbeans.apache.org/)
+(developed at The Apache Software Foundation, donated by Oracle). The port is the author's own
+[VS Code theme](https://github.com/r11s/netbeans-earth-theme) (a copy is in `tools/plugin-sources/netbeans-earth/`);
+`tools/build-netbeans-earth.mjs` turns it into the plugin. The syntax colors are those of the profile, the colors of the window
+were measured from a NetBeans 32 screenshot, the rest is derived. It is **not** affiliated with or endorsed by the Apache Software
+Foundation; Apache, Apache NetBeans and NetBeans are trademarks of the Apache Software Foundation.
+
+License: **Apache License 2.0** (`licenses/NetBeans-Earth-Apache-2.0.txt`; the plugin folder has `LICENSE` and `NOTICE`). The rest of
+MonacoFrame is MIT.
+
 ## Color schemes (the plugin `frontend/plugins/vim-colors/`)
 
 The color schemes in the settings (blue, desert, elflord, habamax, morning and so on, 34 in all) are the color

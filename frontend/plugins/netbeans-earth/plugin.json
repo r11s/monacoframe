@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "id": "netbeans-earth",
+  "name": "NetBeans Earth",
+  "version": "0.1.0",
+  "description": "A light color scheme ported from the \"Earth\" profile of Apache NetBeans: white background, dark blue keywords, orange strings, olive fields.",
+  "license": "Apache-2.0",
+  "contributes": {
+    "schemes": "schemes.json"
+  }
+}

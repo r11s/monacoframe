@@ -315,7 +315,10 @@ them while the program runs; `schemes.js` has the list `own` and asks it in `fin
 ## Plugins
 
 A plugin is a folder with a `plugin.json` that says what the plugin brings. The first one is **vim-colors**: the 34 color
-schemes of Vim are no longer part of the program's code but a plugin that comes with it (`frontend/plugins/vim-colors/`).
+schemes of Vim are no longer part of the program's code but a plugin that comes with it (`frontend/plugins/vim-colors/`). The second one is
+**netbeans-earth** (`frontend/plugins/netbeans-earth/`): the "Earth" scheme of Apache NetBeans (light, white background, dark blue keywords, orange strings), made by
+`node tools/build-netbeans-earth.mjs` from the VS Code theme in `tools/plugin-sources/netbeans-earth/` (Apache-2.0, see `THIRD-PARTY-NOTICES.md`).
+A plugin can bring one scheme or many; a scheme may also say `"vimScheme": "default"`, the scheme of Vim whose links "Syntax colors like Vim" uses.
 A plugin gives **data only**, no code of a plugin runs, so there is nothing to sandbox; MonacoFrame checks what it reads.
 Later kinds of contributions (menus, commands) come with the plugins that need them.
 
@@ -416,6 +419,6 @@ rsrc_windows_amd64.syso` (or `windres`, see `icon/monacoframe.rc`).
 Only UTF-8 files up to 20 MB. A file with mixed line endings gets one kind (Monaco's choice)
 when saved.
 
-MonacoFrame is MIT licensed (`LICENSE`), except the color schemes (`frontend/plugins/vim-colors/`, `tools/themes/`) and the Vim coloring
+MonacoFrame is MIT licensed (`LICENSE`), except the color schemes of Vim (`frontend/plugins/vim-colors/`, `tools/themes/`), NetBeans Earth (`frontend/plugins/netbeans-earth/`, Apache-2.0) and the Vim coloring
 (`frontend/vendor/vim/`, `tools/vim/`): they come from Vim and are under the Vim license (`licenses/Vim-license.txt`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
 All third-party components and their licenses are listed in `THIRD-PARTY-NOTICES.md` (texts in `licenses/`).

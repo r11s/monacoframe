@@ -8,7 +8,8 @@
 //       "ui":     { "bg", "fg", "bar", "line", "accent", "errorBg", "errorFg": "#rrggbb" },
 //       "editor": { "colors": { "editor.background": "#rrggbb" ... },        what monaco.editor.defineTheme takes
 //                   "rules":  [ { "token": "comment", "foreground": "rrggbb", "fontStyle": "italic" } ],
-//                   "semantic": { "Comment": "rrggbb i", ... } } } ] }       the groups of Vim (b, i, u after the color)
+//                   "semantic": { "Comment": "rrggbb i", ... } },            the groups of Vim (b, i, u after the color)
+//       "vimScheme": "default" } ] }   optional: the scheme of Vim whose links "Syntax colors like Vim" uses (without it: name)
 //
 // A scheme with a mistake is left out, with the reason; the others of the plugin are used.
 
@@ -76,7 +77,12 @@ export function parseScheme(data, standard) {
       editorSemantic[group] = value.toLowerCase();
     }
   }
-  return { scheme: { id: data.id, name: clean(data.name, 60), type: data.type, ui, editor: { colors: editorColors, rules: editorRules, semantic: editorSemantic } } };
+  const scheme = { id: data.id, name: clean(data.name, 60), type: data.type, ui, editor: { colors: editorColors, rules: editorRules, semantic: editorSemantic } };
+  if (data.vimScheme !== undefined) {
+    if (typeof data.vimScheme !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(data.vimScheme)) return { error: `${where}: vimScheme is the name of a color scheme of Vim` };
+    scheme.vimScheme = data.vimScheme;
+  }
+  return { scheme };
 }
 
 // The text of a schemes file: { schemes, problems } (problems: texts, one for each scheme left out).

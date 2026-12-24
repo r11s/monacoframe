@@ -132,10 +132,15 @@ func TestListPluginsLimit(t *testing.T) {
 }
 
 func TestBundledPluginIsGood(t *testing.T) {
-	// The plugin that comes with the program must be one the loader accepts.
-	info := readPlugin(os.DirFS("frontend/plugins"), "vim-colors", "bundled", "")
-	if info.Err != "" || info.Schemes == "" {
-		t.Fatalf("got err %q %q", info.Err, info.Detail)
+	// The plugins that come with the program must be ones the loader accepts.
+	list, cut := readPlugins(os.DirFS("frontend/plugins"), "bundled", "")
+	if len(list) < 2 || cut {
+		t.Fatalf("got %d plugins", len(list))
+	}
+	for _, info := range list {
+		if info.Err != "" || info.Schemes == "" || info.License == "" || info.Version == "" {
+			t.Errorf("%s: err %q %q, %+v", info.ID, info.Err, info.Detail, info)
+		}
 	}
 }
 

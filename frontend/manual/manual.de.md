@@ -313,8 +313,9 @@ wie oben. Ein solches Schema färbt mit den eigenen Regeln von Monaco, nicht mit
 
 ## Plugins
 
-Ein Plugin bringt etwas Zusätzliches in MonacoFrame. Die 34 Farbschemas von Vim sind das Plugin **Vim color schemes**; es
-wird mit dem Programm geliefert. **Hilfe > Plugins …** zeigt die geladenen Plugins, wo deine eigenen Plugins liegen und
+Ein Plugin bringt etwas Zusätzliches in MonacoFrame. Die 34 Farbschemas von Vim sind das Plugin **Vim color schemes**, das helle Schema
+**NetBeans Earth** (weißer Grund, dunkelblaue Schlüsselwörter, orange Strings) ist auch ein Plugin; beide
+werden mit dem Programm geliefert. **Hilfe > Plugins …** zeigt die geladenen Plugins, wo deine eigenen Plugins liegen und
 was an einem Plugin nicht stimmt, falls etwas nicht stimmt.
 
 In diesem Fenster hat jedes Plugin einen Knopf **Ausschalten** (oder **Einschalten**); die mitgelieferten Plugins

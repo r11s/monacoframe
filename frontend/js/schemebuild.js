@@ -22,6 +22,15 @@ export const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+// Which of the colors of a VS Code theme Monaco uses (the keys that start like this). Anything else is for VS Code.
+export const colorPrefixes = [
+  "editor.", "editorCursor.", "editorLineNumber.", "editorWhitespace.", "editorIndentGuide.", "editorRuler.",
+  "editorBracketMatch.", "editorGutter.", "editorWidget.", "editorHoverWidget.", "editorSuggestWidget.",
+  "editorOverviewRuler.", "editorError.", "editorWarning.", "editorInfo.", "editorLink.", "scrollbar.",
+  "scrollbarSlider.", "minimap.", "minimapSlider.", "input.", "inputOption.", "list.", "focusBorder", "foreground",
+  "widget.", "dropdown.", "badge.",
+];
+
 // --- What Monaco calls its tokens -> the group of Vim whose color it gets ---
 // Monaco matches a token by its name up to the dots: "string.escape.js" is first
 // looked up as "string.escape.js", then "string.escape", then "string".

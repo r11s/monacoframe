@@ -11,9 +11,28 @@ const colors = await import(pathToFileURL(path.join(js, "schemes.js")));
 const { parseSchemes } = await import(pathToFileURL(path.join(js, "pluginparse.js")));
 
 export const pluginFolder = path.join(root, "frontend", "plugins", "vim-colors");
+export const pluginsFolder = path.join(root, "frontend", "plugins");
+
+// The schemes of the plugins that come with the program, in this order. ids: which plugins (all by default).
+export const bundled = (ids = ["vim-colors", "netbeans-earth"]) => {
+  const all = [];
+  const problems = {};
+  const taken = new Set();
+  for (const id of ids) {
+    const text = readFileSync(path.join(pluginsFolder, id, "schemes.json"), "utf8");
+    const read = parseSchemes(text, colors.standard, taken);
+    problems[id] = read.problems;
+    for (const scheme of read.schemes) {
+      taken.add(scheme.id);
+      all.push({ ...scheme, plugin: id });
+    }
+  }
+  colors.setPlugin(all);
+  return { schemes: all, problems };
+};
+
+// Only the color schemes of Vim (the tests of the Vim coloring and of the 34 schemes use these).
 export const vimColors = () => {
-  const text = readFileSync(path.join(pluginFolder, "schemes.json"), "utf8");
-  const read = parseSchemes(text, colors.standard);
-  colors.setPlugin(read.schemes.map(scheme => ({ ...scheme, plugin: "vim-colors" })));
-  return read;
+  const read = bundled(["vim-colors"]);
+  return { schemes: read.schemes, problems: read.problems["vim-colors"] };
 };
