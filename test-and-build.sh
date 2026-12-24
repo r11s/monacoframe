@@ -1,0 +1,46 @@
+#!/bin/sh
+# test-and-build.sh: runs the tests, and builds only if all of them pass (Linux and macOS).
+#
+#   ./test-and-build.sh              tests, then build (build-unix.sh, on macOS build-macos.sh)
+#   ./test-and-build.sh tests        tests only
+#   ./test-and-build.sh build        build only
+set -e                # stop at the first error
+cd "$(dirname "$0")"  # go to the script's folder
+mode=${1:-all}
+case "$mode" in all | tests | build) ;; *) echo "Usage: $0 [tests|build]" >&2; exit 2 ;; esac
+
+if [ "$mode" != build ]; then
+  if command -v node > /dev/null 2>&1; then
+    echo "== Tests of the interface (npm test)"
+    npm test
+  else
+    echo "Node.js not found: the tests of the interface are skipped."
+  fi
+
+  # The Go tests need what the build needs (cgo, GTK on Linux): the same settings as the build scripts.
+  gobin=go
+  tags=production
+  if [ "$(uname)" = Darwin ]; then
+    . ./macos-env.sh
+    export CGO_CFLAGS="$CGO_CFLAGS -Wno-deprecated-declarations"
+  else
+    if ! go version 2> /dev/null | grep -Eq 'go1\.(2[6-9]|[3-9][0-9])' && [ -x /usr/lib/go-1.26/bin/go ]; then
+      gobin=/usr/lib/go-1.26/bin/go
+    fi
+    if ! pkg-config --exists gtk4 webkitgtk-6.0 2> /dev/null && pkg-config --exists gtk+-3.0 webkit2gtk-4.1 2> /dev/null; then
+      tags=production,gtk3
+    fi
+    export CGO_ENABLED=1
+    export CGO_CFLAGS="-O2 -g -Wno-deprecated-declarations"
+  fi
+  echo "== go vet"
+  "$gobin" vet -tags "$tags" ./...
+  echo "== go test"
+  "$gobin" test -count=1 -tags "$tags" ./...
+  echo "All tests passed."
+fi
+
+if [ "$mode" != tests ]; then
+  echo "== Build"
+  if [ "$(uname)" = Darwin ]; then ./build-macos.sh; else ./build-unix.sh; fi
+fi

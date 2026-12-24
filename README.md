@@ -22,6 +22,9 @@ Wails talks to the system's window library through C.
     npm test           # tests of the search, texts, settings and shortcuts (needs only Node)
     ./build-unix.sh    # Linux  (macOS: ./build-macos.sh, Windows: .\build-windows.ps1)
 
+`.\test-and-build.ps1` (Windows) or `./test-and-build.sh` (Linux, macOS) runs `npm test`, `go vet` and `go test`, and builds only if all of
+them pass (`-TestsOnly` / `tests` and `-SkipTests` / `build` do one part).
+
 The editor (Monaco) is already in `frontend/vendor/monaco/`, so the build needs no npm.
 To update Monaco or change what is in it: `npm install` and `npm run build-monaco`.
 
