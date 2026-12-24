@@ -476,6 +476,12 @@ Monaco&#39;s own rules, not with the ones of Vim.</p>
 comes with the program. <strong>Help &gt; Plugins …</strong> lists the plugins that are loaded, where the plugins of your own are, and what
 is wrong with a plugin, if something is.</p>
 
+<p>In that window each plugin has a button <strong>Switch off</strong> (or <strong>Switch on</strong>); the plugins that come with the program
+cannot be deleted, but they can be switched off. Your own plugins also have <strong>Remove</strong> (it asks first and deletes the folder). <strong>Install from folder …</strong>
+and <strong>Install from ZIP …</strong> at the bottom take a plugin from a folder or a <code>.zip</code> file and put it into your plugin folder; a plugin with the
+same id is replaced, so this is also how you update one. A change works at once, in all windows. If a color scheme that you use
+is gone because its plugin is off or removed, the standard colors come back.</p>
+
 <p>A plugin is a folder with a file <code>plugin.json</code>. Your own plugins go into <code>~/.monacoframe/plugins</code>
 (on Windows <code>C:\Users\&lt;name&gt;\.monacoframe\plugins</code>), one folder for each:</p>
 
@@ -484,7 +490,7 @@ is wrong with a plugin, if something is.</p>
 </code></pre>
 
 <p><code>id</code> is the name of the folder (lower case letters, digits and <code>-</code>). A plugin with the id of one that comes with the program
-replaces it. Plugins are read when MonacoFrame starts. A plugin only brings data (today color schemes), it cannot run
+replaces it. A plugin only brings data (today color schemes), it cannot run
 code. If a plugin or one of its schemes has a mistake, the message bar says so at the start and <strong>Help &gt; Plugins …</strong> shows
 the place; the rest still works.</p>
 

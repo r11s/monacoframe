@@ -66,6 +66,11 @@ export const createTheme = (kind, file, text) => Call.ByName(files + "CreateThem
 // The plugins (plugins.go): { dir, plugins: [{ id, name, version, description, license, source, dir, schemes (the text),
 // err, detail }], cut }.
 export const pluginFiles = () => Call.ByName(files + "PluginFiles");
+// Install a plugin: the user chooses a folder (kind "folder") or a .zip file (kind "zip"); the answer has the id in
+// name, or cancelled, or an error. RemovePlugin deletes a plugin of the user; SetPluginEnabled switches one on or off.
+export const installPlugin = kind => Call.ByName(files + "InstallPlugin", kind);
+export const removePlugin = id => Call.ByName(files + "RemovePlugin", id);
+export const setPluginEnabled = (id, enabled) => Call.ByName(files + "SetPluginEnabled", id, enabled);
 // The version number.
 export const version = () => Call.ByName(files + "Version");
 
@@ -84,6 +89,8 @@ export const onClosing = fn => Events.On("app:closing", mine(fn));
 export const onAbout = fn => Events.On("app:about", mine(fn));
 // Another window saved the settings: { } they are to be read again (loadSettings).
 export const onSettingsChanged = fn => Events.On("settings:changed", () => fn());
+// Plugins were installed, removed, switched on or off (in any window, this one too): read them again.
+export const onPluginsChanged = fn => Events.On("plugins:changed", () => fn());
 // How this window is closed: { windows, quitting, later } (see controller.go, windows.go).
 export const closeInfo = () => Call.ByName(files + "CloseInfo");
 // The window ends, after the user interface has settled unsaved changes. The last window ends the

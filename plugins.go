@@ -86,10 +86,11 @@ type PluginInfo struct {
 	Version     string `json:"version"`
 	Description string `json:"description"`
 	License     string `json:"license"`
-	Source      string `json:"source"`  // "bundled" or "user"
-	Dir         string `json:"dir"`     // where it is ("" for a bundled one)
-	Schemes     string `json:"schemes"` // the text of the schemes file, "" if the plugin has none
-	Err         string `json:"err"`     // a code if the plugin cannot be used
+	Source      string `json:"source"`   // "bundled" or "user"
+	Disabled    bool   `json:"disabled"` // switched off: its schemes are not given
+	Dir         string `json:"dir"`      // where it is ("" for a bundled one)
+	Schemes     string `json:"schemes"`  // the text of the schemes file, "" if the plugin has none
+	Err         string `json:"err"`      // a code if the plugin cannot be used
 	Detail      string `json:"detail"`
 }
 
@@ -206,7 +207,7 @@ func readPlugins(fsys fs.FS, source, dir string) (list []PluginInfo, cut bool) {
 // listPlugins reads the bundled plugins (bundled may be nil) and those in userDir ("" for none). A plugin of
 // the user replaces a bundled one with the same id, if it works; if it does not, both are listed, so that a
 // mistake in a copy does not take away the plugin that works.
-func listPlugins(bundled fs.FS, userDir string) PluginsResult {
+func listPlugins(bundled fs.FS, userDir string, disabled map[string]bool) PluginsResult {
 	result := PluginsResult{Dir: userDir, Plugins: []PluginInfo{}}
 	if bundled != nil {
 		list, cut := readPlugins(bundled, "bundled", "")
@@ -230,10 +231,16 @@ func listPlugins(bundled fs.FS, userDir string) PluginsResult {
 			}
 		}
 	}
+	for i := range result.Plugins {
+		if disabled[result.Plugins[i].ID] {
+			result.Plugins[i].Disabled = true
+			result.Plugins[i].Schemes = ""
+		}
+	}
 	return result
 }
 
 // PluginFiles gives the plugins: the bundled ones and those of ~/.monacoframe/plugins.
 func (s *FileService) PluginFiles() PluginsResult {
-	return listPlugins(s.bundled, s.pluginsDir)
+	return listPlugins(s.bundled, s.pluginsDir, readDisabled(s.pluginsFile))
 }

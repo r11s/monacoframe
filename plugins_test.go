@@ -82,7 +82,7 @@ func TestListPluginsUserReplacesBundled(t *testing.T) {
 	write("vim-colors/plugin.json", `{"api":1,"id":"vim-colors","name":"Mine"}`)
 	write("mine/plugin.json", `{"api":1,"id":"mine","name":"Mine too"}`)
 	write("broken/plugin.json", `{`)
-	result := listPlugins(bundled, dir)
+	result := listPlugins(bundled, dir, nil)
 	var names []string
 	for _, p := range result.Plugins {
 		names = append(names, p.ID+":"+p.Source+":"+p.Name+":"+p.Err)
@@ -97,7 +97,7 @@ func TestListPluginsUserReplacesBundled(t *testing.T) {
 
 	// A copy with a mistake does not take away the plugin that works.
 	write("vim-colors/plugin.json", `{`)
-	result = listPlugins(bundled, dir)
+	result = listPlugins(bundled, dir, nil)
 	count := 0
 	for _, p := range result.Plugins {
 		if p.ID == "vim-colors" {
@@ -110,11 +110,11 @@ func TestListPluginsUserReplacesBundled(t *testing.T) {
 }
 
 func TestListPluginsNothingThere(t *testing.T) {
-	result := listPlugins(nil, filepath.Join(t.TempDir(), "none"))
+	result := listPlugins(nil, filepath.Join(t.TempDir(), "none"), nil)
 	if result.Plugins == nil || len(result.Plugins) != 0 {
 		t.Fatalf("got %+v", result)
 	}
-	if result := listPlugins(nil, ""); result.Plugins == nil || result.Dir != "" {
+	if result := listPlugins(nil, "", nil); result.Plugins == nil || result.Dir != "" {
 		t.Fatalf("got %+v", result)
 	}
 }

@@ -10,7 +10,7 @@ import { parseSchemes } from "./pluginparse.js";
 let list = [];  // what is shown in Help > Plugins
 let dir = "";   // the folder of the plugins of the user (it may not exist)
 
-// The plugins, for the list: { id, name, version, description, license, source, dir, schemes (the number),
+// The plugins, for the list: { id, name, version, description, license, source, dir, disabled, schemes (the number),
 // err, detail, problems (texts) }.
 export const all = () => list;
 export const folder = () => dir;
@@ -19,13 +19,15 @@ export const folder = () => dir;
 export function summary() {
   const lines = [];
   for (const plugin of list) {
+    if (plugin.disabled) continue;
     if (plugin.err) lines.push(`${plugin.id}: ${plugin.detail || plugin.err}`);
     for (const problem of plugin.problems) lines.push(`${plugin.id}: ${problem}`);
   }
   return lines.length ? lines[0] + (lines.length > 1 ? ` (+${lines.length - 1})` : "") : "";
 }
 
-// load asks for the plugins and uses them. A plugin with a problem is listed with it and gives what it can.
+// load asks for the plugins and uses them (it can be called again: what a plugin gave before is replaced).
+// A plugin with a problem is listed with it and gives what it can; one that is switched off gives nothing.
 export async function load() {
   let result = null;
   try {
@@ -39,7 +41,7 @@ export async function load() {
   const taken = new Set([standard]);
   list = (result.plugins || []).map(plugin => {
     const item = { id: plugin.id, name: plugin.name, version: plugin.version, description: plugin.description,
-      license: plugin.license, source: plugin.source, dir: plugin.dir, schemes: 0, err: plugin.err || "",
+      license: plugin.license, source: plugin.source, dir: plugin.dir, disabled: !!plugin.disabled, schemes: 0, err: plugin.err || "",
       detail: plugin.detail || "", problems: [] };
     if (plugin.schemes) {
       const read = parseSchemes(plugin.schemes, standard, taken);

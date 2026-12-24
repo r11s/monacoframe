@@ -56,6 +56,7 @@ type FileService struct {
 	recentFile   string // where the folders and files opened last are kept (recent.go), "" for nowhere
 	themesDir    string // the color schemes of the user (themes.go), "" for nowhere
 	pluginsDir   string // the plugins of the user (plugins.go), "" for nowhere
+	pluginsFile  string // which plugins are switched off (plugininstall.go), "" for nowhere
 	bundled      fs.FS  // the plugins that come with the program (frontend/plugins), nil for none
 
 	// all protected by mu

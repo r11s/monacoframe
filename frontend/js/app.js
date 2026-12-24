@@ -861,6 +861,37 @@ async function reloadSchemes() {
   if (problems.length) showSchemeProblems(problems);
 }
 
+// --- Plugins (Help > Plugins …) ---
+
+// Plugins were installed, removed, switched on or off, here or in another window: read them again, use what they
+// give (a scheme that is gone is replaced by the standard colors) and show the new list if the window is open.
+async function pluginsChanged() {
+  await plugins.load();
+  await reloadSchemes();
+  help.updatePlugins(plugins.all(), plugins.folder());
+}
+
+const pluginError = result => t("err_" + result.err, result.detail || result.name);
+
+// What the buttons of the window do. Each answers with the line for the top of the window.
+const pluginActions = {
+  toggle: async plugin => {
+    const result = await backend.setPluginEnabled(plugin.id, plugin.disabled);
+    return result.err ? pluginError(result) : "";
+  },
+  remove: async plugin => {
+    const answer = await ask(t("pluginRemoveAsk", plugin.name), [{ id: "yes", label: t("pluginRemoveYes") }, { id: "no", label: t("cancel") }]);
+    if (answer !== "yes") return "";
+    const result = await backend.removePlugin(plugin.id);
+    return result.err ? pluginError(result) : t("pluginRemoved", plugin.name);
+  },
+  install: async kind => {
+    const result = await backend.installPlugin(kind);
+    if (result.cancelled) return "";
+    return result.err ? pluginError(result) : t("pluginInstalled", result.name);
+  },
+};
+
 // A file of the color schemes of the user was saved: the scheme is read again and shows at once.
 const schemeFileSaved = path => {
   if (ownschemes.isThemeFile(path, isWindows)) reloadSchemes();
@@ -1176,7 +1207,7 @@ function buildMenus() {
     ] },
     { id: "help", label: t("menuHelp"), items: [
       { id: "manual", label: t("mManual"), run: showManual },
-      { id: "plugins", label: t("mPlugins"), run: () => help.showPlugins(plugins.all(), plugins.folder()) },
+      { id: "plugins", label: t("mPlugins"), run: () => help.showPlugins(plugins.all(), plugins.folder(), pluginActions) },
       { id: "keys", label: t("mKeys"), run: () => help.showKeys(buildMenus()) },
       { id: "about", label: t("mAbout"), run: async () => help.showAbout(await backend.version()) },
     ] },
@@ -1337,6 +1368,7 @@ async function main() {
   backend.onClosing(closeWindow);
   backend.onAbout(async () => help.showAbout(await backend.version()));
   backend.onSettingsChanged(settingsKeptElsewhere);
+  backend.onPluginsChanged(pluginsChanged);
 
   // The last session first, then what the command line says on top of it.
   await restore(await backend.loadSession());

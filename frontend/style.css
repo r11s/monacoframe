@@ -349,6 +349,9 @@ body:not(.alt) .menu-title u { text-decoration: none; }
 #help-body td.help-keys { text-align: right; padding-left: 24px; opacity: max(0.8, var(--dim, 0)); white-space: nowrap; }
 #help-body p { margin: 8px 0; }
 #help-body .help-name { font-size: 16px; font-weight: bold; }
+#help-body .help-status { font-weight: bold; }
+#help-body .help-actions { display: flex; gap: 8px; margin: 8px 0 4px; }
+#help-body .help-install { margin-top: 16px; }
 #help-body .help-warn { color: var(--error-fg); }
 #help-body .help-note { font-size: 12px; opacity: max(0.7, var(--dim, 0)); }
 #help-buttons { display: flex; justify-content: flex-end; margin-top: 14px; }

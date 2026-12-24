@@ -324,13 +324,24 @@ files of the plugin that are used: `schemes` is a JSON file `{ "schemes": [ { "i
 (the form is described in `frontend/js/pluginparse.js`; the ones of vim-colors are examples). A scheme with a mistake is left out
 with the reason, the others of the plugin are used. At most 30 plugins of each place, 200 schemes of a plugin, 2 MB for a file
 (plugin.json 16 KB); only the files that `plugin.json` names are read, and a name is a plain `.json` file name, never a path.
-The plugins are read once, when the program starts. **Help > Plugins …** lists them and what is wrong with them; a problem
-also shows in the message bar at the start.
+The plugins are read when the program starts and again after every change below. **Help > Plugins …** lists them and
+what is wrong with them (a problem also shows in the message bar at the start) and manages them:
+
+- **Switch off / Switch on**, for every plugin. Plugins that come with the program cannot be deleted, so this is how they go.
+  Which are off is kept in `plugins.json` next to the settings (`{ "disabled": ["vim-colors"] }`). A switched-off plugin is listed, but gives nothing.
+- **Remove**, for plugins of the user: after a question their folder in `~/.monacoframe/plugins` is deleted (a bundled plugin that it replaced is back).
+- **Install from folder …** and **Install from ZIP …**: a dialog chooses a folder or a `.zip` with a `plugin.json` (in the top, or in the one
+  folder that is the top of the zip). Only `plugin.json` and the files it names are copied, each within the limits above; the copy
+  is read once more like at the start, and only then put in place, so a mistake leaves everything as it was. A plugin with the id of an installed
+  one is replaced (an update). At most 30 plugins of the user.
+
+A change works at once and in all windows (`plugins:changed`). A scheme that is gone (its plugin switched off or removed) is replaced by the
+standard colors in the settings.
 
 Without the plugin vim-colors only the standard colors "MonacoFrame" (and the own schemes of the user) are left; a setting
 that names a scheme that is gone is reset to the standard colors.
 
-Behind it: `plugins.go` (finds and reads the folders, `plugins_test.go`), `frontend/js/pluginparse.js` (checks the data, pure
+Behind it: `plugins.go` (finds and reads the folders, `plugins_test.go`), `plugininstall.go` (install, remove, switch off and on, `plugininstall_test.go`), `frontend/js/pluginparse.js` (checks the data, pure
 functions, tested in `tools/test-logic.mjs`), `plugins.js` (asks Go and hands the schemes to `schemes.js`). `node tools/build-schemes.mjs`
 makes `frontend/plugins/vim-colors/` from the themes in `tools/themes/`.
 

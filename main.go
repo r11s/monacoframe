@@ -30,7 +30,7 @@ import (
 var assets embed.FS
 
 func main() {
-	files := &FileService{sessionFile: sessionPath(), settingsFile: settingsPath(), recentFile: recentPath(), themesDir: themesPath(), pluginsDir: pluginsPath()}
+	files := &FileService{sessionFile: sessionPath(), settingsFile: settingsPath(), recentFile: recentPath(), themesDir: themesPath(), pluginsDir: pluginsPath(), pluginsFile: pluginsStatePath()}
 	if bundled, err := fs.Sub(assets, "frontend/plugins"); err == nil {
 		files.bundled = bundled
 	}
