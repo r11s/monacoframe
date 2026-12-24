@@ -13,6 +13,7 @@ import { ask, prompt } from "./dialog.js";
 import * as settings from "./settings.js";
 import * as colors from "./schemes.js";
 import * as ownschemes from "./ownschemes.js";
+import * as plugins from "./plugins.js";
 import { copyOf, fileNameOf, stem as schemeStem } from "./schemeimport.js";
 import * as quick from "./quickopen.js";
 import * as picker from "./picker.js";
@@ -1175,6 +1176,7 @@ function buildMenus() {
     ] },
     { id: "help", label: t("menuHelp"), items: [
       { id: "manual", label: t("mManual"), run: showManual },
+      { id: "plugins", label: t("mPlugins"), run: () => help.showPlugins(plugins.all(), plugins.folder()) },
       { id: "keys", label: t("mKeys"), run: () => help.showKeys(buildMenus()) },
       { id: "about", label: t("mAbout"), run: async () => help.showAbout(await backend.version()) },
     ] },
@@ -1274,6 +1276,7 @@ function settingsShown(shown) {
 // --- Start ---
 async function main() {
   await backend.windowKey(); // before the events: they name the window they are for
+  await plugins.load(); // before the settings: they may name a scheme of a plugin
   const schemeProblems = (await ownschemes.reload()).problems; // before the settings: they may name one of them
   settings.load(await backend.loadSettings());
   setLanguage(settings.get().language);
@@ -1354,7 +1357,9 @@ async function main() {
   if (folder.path) noteRecent("folder", folder.path);
   for (const result of started) if (!result.err) noteRecent("file", result.path);
   remember();
-  if (schemeProblems.length) showSchemeProblems(schemeProblems); // after the tabs: showing a tab clears the message
+  // after the tabs: showing a tab clears the message
+  if (plugins.summary()) showError("badPlugin", plugins.summary());
+  else if (schemeProblems.length) showSchemeProblems(schemeProblems);
   await backend.ready();
 }
 

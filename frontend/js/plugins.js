@@ -1,0 +1,56 @@
+// plugins.js: the plugins at run time. Asks Go for the plugins (plugins.go: the ones that come with the program
+// and those of ~/.monacoframe/plugins), checks what they give (pluginparse.js) and hands it on: today the
+// color schemes go to schemes.js, so that the list of themes, the settings and the editor see them. Read once,
+// when the program starts, before the settings (they may name a scheme of a plugin).
+
+import * as backend from "./backend.js";
+import { standard, setPlugin } from "./schemes.js";
+import { parseSchemes } from "./pluginparse.js";
+
+let list = [];  // what is shown in Help > Plugins
+let dir = "";   // the folder of the plugins of the user (it may not exist)
+
+// The plugins, for the list: { id, name, version, description, license, source, dir, schemes (the number),
+// err, detail, problems (texts) }.
+export const all = () => list;
+export const folder = () => dir;
+
+// The first problem of all plugins ("name: what is wrong") and the number of the others, or "".
+export function summary() {
+  const lines = [];
+  for (const plugin of list) {
+    if (plugin.err) lines.push(`${plugin.id}: ${plugin.detail || plugin.err}`);
+    for (const problem of plugin.problems) lines.push(`${plugin.id}: ${problem}`);
+  }
+  return lines.length ? lines[0] + (lines.length > 1 ? ` (+${lines.length - 1})` : "") : "";
+}
+
+// load asks for the plugins and uses them. A plugin with a problem is listed with it and gives what it can.
+export async function load() {
+  let result = null;
+  try {
+    result = await backend.pluginFiles();
+  } catch {
+    result = null;
+  }
+  if (!result || result.err) return;
+  dir = result.dir || "";
+  const schemes = [];
+  const taken = new Set([standard]);
+  list = (result.plugins || []).map(plugin => {
+    const item = { id: plugin.id, name: plugin.name, version: plugin.version, description: plugin.description,
+      license: plugin.license, source: plugin.source, dir: plugin.dir, schemes: 0, err: plugin.err || "",
+      detail: plugin.detail || "", problems: [] };
+    if (plugin.schemes) {
+      const read = parseSchemes(plugin.schemes, standard, taken);
+      for (const scheme of read.schemes) {
+        taken.add(scheme.id);
+        schemes.push({ ...scheme, plugin: plugin.id });
+      }
+      item.schemes = read.schemes.length;
+      item.problems = read.problems;
+    }
+    return item;
+  });
+  setPlugin(schemes);
+}

@@ -9,7 +9,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const vendor = path.join(root, "frontend", "vendor", "vim");
 const vim = await import(pathToFileURL(path.join(vendor, "vim.js")));
+const { vimColors } = await import(pathToFileURL(path.join(root, "tools", "load-plugin-schemes.mjs")));
 const { schemes } = await import(pathToFileURL(path.join(root, "frontend", "js", "schemes.js")));
+vimColors(); // the schemes are a plugin: loaded like the program does it
 let checks = 0;
 const ok = (value, message) => { assert.ok(value, message); checks++; };
 const eq = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks++; };

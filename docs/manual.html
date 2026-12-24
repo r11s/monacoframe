@@ -47,6 +47,7 @@
     <a href="#pictures-and-hex">Pictures and hex</a>
     <a href="#color-schemes">Color schemes</a>
     <a href="#own-color-schemes">Own color schemes</a>
+    <a href="#plugins">Plugins</a>
     <a href="#settings">Settings</a>
     <a href="#what-is-saved">What is saved</a>
     <a href="#limits">Limits</a>
@@ -468,6 +469,27 @@ whether the scheme is light or dark. <code>rules</code> color Monaco&#39;s token
 are the colors of the editor (<code>editor.selectionBackground</code>, <code>editorLineNumber.foreground</code> and
 so on, the names of VS Code and Monaco). <code>window</code> works as above. Such a scheme colors with
 Monaco&#39;s own rules, not with the ones of Vim.</p>
+
+<h2 id="plugins">Plugins</h2>
+
+<p>A plugin brings something extra to MonacoFrame. The 34 color schemes of Vim are the plugin <strong>Vim color schemes</strong>; it
+comes with the program. <strong>Help &gt; Plugins …</strong> lists the plugins that are loaded, where the plugins of your own are, and what
+is wrong with a plugin, if something is.</p>
+
+<p>A plugin is a folder with a file <code>plugin.json</code>. Your own plugins go into <code>~/.monacoframe/plugins</code>
+(on Windows <code>C:\Users\&lt;name&gt;\.monacoframe\plugins</code>), one folder for each:</p>
+
+<pre><code class="language-json">{ &quot;api&quot;: 1, &quot;id&quot;: &quot;mine&quot;, &quot;name&quot;: &quot;My colors&quot;, &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;contributes&quot;: { &quot;schemes&quot;: &quot;schemes.json&quot; } }
+</code></pre>
+
+<p><code>id</code> is the name of the folder (lower case letters, digits and <code>-</code>). A plugin with the id of one that comes with the program
+replaces it. Plugins are read when MonacoFrame starts. A plugin only brings data (today color schemes), it cannot run
+code. If a plugin or one of its schemes has a mistake, the message bar says so at the start and <strong>Help &gt; Plugins …</strong> shows
+the place; the rest still works.</p>
+
+<p>If the plugin <strong>Vim color schemes</strong> is missing, only the standard colors are there, and a setting that names a
+scheme of the plugin goes back to the standard colors.</p>
 
 <h2 id="settings">Settings</h2>
 

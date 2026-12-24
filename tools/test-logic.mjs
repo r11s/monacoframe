@@ -146,9 +146,14 @@ for (const item of settings.schema) {
   if (item.kind === "select") ok(item.options.includes(item.value), `default of ${item.key} is not an option`);
 }
 
-// ---------- Color schemes (schemes.js, made by tools/build-schemes.mjs) ----------
+// ---------- Color schemes (the plugin vim-colors, made by tools/build-schemes.mjs; schemes.js) ----------
 
 const colors = await import(pathToFileURL(path.join(js, "schemes.js")));
+const loader = await import(pathToFileURL(path.join(root, "tools", "load-plugin-schemes.mjs")));
+eq(colors.schemes.length, 0, "without plugins there are no schemes but the standard one");
+eq(colors.ids("dark"), [colors.standard], "the standard colors are always there");
+const vimRead = loader.vimColors();
+eq(vimRead.problems, [], "the plugin vim-colors has no problem");
 const hexColor = /^#[0-9a-f]{6}$/;
 ok(colors.schemes.length >= 30, "the color schemes are there");
 const seen = new Set();
@@ -210,6 +215,72 @@ eq(mac.shortcut("Alt+Mod+F"), "⌥⌘F");
 eq(mac.shortcut("Ctrl+Tab"), "⌃Tab");
 eq(mac.shortcut("Mod+Plus"), "⌘+");
 eq(mac.shortcut("Mod+K Mod+T"), "⌘K ⌘T");
+
+// ---------- Plugins (pluginparse.js) ----------
+{
+  const pp = await import(pathToFileURL(path.join(js, "pluginparse.js")));
+  const good = () => { const x = JSON.parse(JSON.stringify(colors.schemes[0])); delete x.plugin; return x; };
+  const file = list => JSON.stringify({ schemes: list });
+  const one = mutate => { const x = good(); x.id = "mine"; mutate(x); return pp.parseScheme(x, colors.standard); };
+
+  // A scheme of the plugin as it is: nothing changes.
+  const first = pp.parseScheme(good(), colors.standard);
+  eq(first.scheme, good(), "a good scheme stays as it is");
+  const parsed = pp.parseSchemes(file([good(), { ...good(), id: "second" }]), colors.standard);
+  eq(parsed.schemes.map(x => x.id), [good().id, "second"]);
+  eq(parsed.problems, []);
+
+  // What is not right is left out, with the reason; the others stay.
+  ok(one(x => { x.id = "Bad Id"; }).error.startsWith("id:"), "id");
+  ok(one(x => { x.id = colors.standard; }).error.includes("standard"), "standard id");
+  ok(one(x => { x.name = "  "; }).error.includes("name"), "name");
+  ok(one(x => { x.type = "grey"; }).error.includes("type"), "type");
+  ok(one(x => { delete x.ui; }).error.includes("ui"), "ui");
+  ok(one(x => { x.ui.bg = "red"; }).error.includes("ui.bg"), "ui color");
+  ok(one(x => { x.ui.fg = "url(x)"; }).error.includes("ui.fg"), "ui color 2");
+  ok(one(x => { delete x.editor; }).error.includes("editor"), "editor");
+  ok(one(x => { x.editor.colors["editor.selectionBackground"] = "expression(1)"; }).error.includes("editor.selectionBackground"), "editor color");
+  ok(one(x => { x.editor.colors["a b"] = "#ffffff"; }).error.includes("editor.colors"), "editor color key");
+  ok(one(x => { delete x.editor.colors["editor.background"]; }).error.includes("editor.background"), "needs a background");
+  ok(one(x => { x.editor.rules = "x"; }).error.includes("rules"), "rules");
+  ok(one(x => { x.editor.rules.push({ token: "a", foreground: "#fff" }); }).error.includes("rrggbb"), "rule color");
+  ok(one(x => { x.editor.rules.push({ token: "a", fontStyle: "blink" }); }).error.includes("fontStyle"), "font style");
+  ok(one(x => { x.editor.semantic.Comment = "ff0000 x"; }).error.includes("Comment"), "semantic");
+  eq(one(x => { x.editor.rules.push({ token: "a", fontStyle: "bold italic" }); }).error, undefined, "font style is fine");
+  eq(one(x => { x.editor.rules.push({ token: "a", fontStyle: "" }); }).error, undefined, "no style is fine");
+  eq(one(x => { x.editor.semantic = undefined; }).scheme.editor.semantic, {}, "semantic is optional");
+  // Nothing else gets through: the scheme is built again, and a name is made harmless.
+  const sneaky = one(x => { x.extra = "<img onerror=x>"; x.editor.extra = 1; x.name = "A\u0000B\n" + "x".repeat(100); });
+  ok(!("extra" in sneaky.scheme) && !("extra" in sneaky.scheme.editor), "unknown keys are dropped");
+  ok(!/[\u0000-\u001f]/.test(sneaky.scheme.name) && sneaky.scheme.name.length <= 60, "name is cleaned and cut");
+
+  const mixed = pp.parseSchemes(file([good(), { ...good(), type: "x" }, good(), "text", null]), colors.standard);
+  eq(mixed.schemes.length, 1);
+  eq(mixed.problems.length, 4);
+  ok(mixed.problems.some(text => text.includes("used twice")), "same id twice");
+  eq(pp.parseSchemes(file([good()]), colors.standard, new Set([good().id])).schemes, [], "the id of another plugin is taken");
+  ok(pp.parseSchemes("{", colors.standard).problems[0].startsWith("no valid JSON"), "no JSON");
+  ok(pp.parseSchemes("[]", colors.standard).problems[0].includes("list"), "no list");
+  ok(pp.parseSchemes('{"schemes":{}}', colors.standard).problems[0].includes("list"), "no list 2");
+  const many = Array.from({ length: pp.MAX_SCHEMES + 5 }, (_, i) => ({ ...good(), id: "s" + i }));
+  const cut = pp.parseSchemes(file(many), colors.standard);
+  eq(cut.schemes.length, pp.MAX_SCHEMES, "at most MAX_SCHEMES");
+  ok(cut.problems.some(text => text.includes("rest is left out")), "the cut is told");
+
+  // The plugin shipped with the program: its manifest and the file it names.
+  const folder = loader.pluginFolder;
+  const manifest = JSON.parse(readFileSync(path.join(folder, "plugin.json"), "utf8"));
+  eq([manifest.api, manifest.id, manifest.contributes.schemes], [1, "vim-colors", "schemes.json"], "plugin.json of vim-colors");
+  ok(/^[a-z0-9][a-z0-9-]{0,39}$/.test(manifest.id) && manifest.name && manifest.version && manifest.license, "manifest is complete");
+  eq(colors.schemes.every(x => x.plugin === "vim-colors"), true, "the schemes know their plugin");
+  // Without the plugin only the standard colors are left (a removed plugin).
+  colors.setPlugin([]);
+  eq(colors.ids("light"), [colors.standard]);
+  eq(colors.find("blue"), undefined);
+  eq(colors.nameOf("blue"), "blue", "an unknown id shows as it is");
+  loader.vimColors();
+  ok(colors.find("blue"), "loaded again");
+}
 
 // ---------- Color theme list ----------
 

@@ -63,6 +63,9 @@ export const clearRecent = () => Call.ByName(files + "ClearRecent");
 // CreateTheme makes a new file (kind "vim" or "monaco", file ends in .json); it never replaces one.
 export const themeFiles = () => Call.ByName(files + "ThemeFiles");
 export const createTheme = (kind, file, text) => Call.ByName(files + "CreateTheme", kind, file, text);
+// The plugins (plugins.go): { dir, plugins: [{ id, name, version, description, license, source, dir, schemes (the text),
+// err, detail }], cut }.
+export const pluginFiles = () => Call.ByName(files + "PluginFiles");
 // The version number.
 export const version = () => Call.ByName(files + "Version");
 

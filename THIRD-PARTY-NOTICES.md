@@ -41,17 +41,17 @@ Codicons: © Microsoft Corporation, licensed under the Creative Commons Attribut
 International License, <https://creativecommons.org/licenses/by/4.0/>. Source:
 <https://github.com/microsoft/vscode-codicons>. The font is used unchanged.
 
-## Color schemes (`frontend/js/schemes.js`)
+## Color schemes (the plugin `frontend/plugins/vim-colors/`)
 
 The color schemes in the settings (blue, desert, elflord, habamax, morning and so on, 34 in all) are the color
 schemes of [Vim](https://github.com/vim/vim) 9.2 (`colors/*.vim`, repository [vim/colorschemes](https://github.com/vim/colorschemes)).
 They came here through the themes of [vim-semantic](https://github.com/r11s/vim-semantic) (the author's own project),
-which turned them into VS Code themes (a copy is in `tools/themes/`). `tools/build-schemes.mjs` turns those into `frontend/js/schemes.js`.
+which turned them into VS Code themes (a copy is in `tools/themes/`). `tools/build-schemes.mjs` turns those into the plugin `frontend/plugins/vim-colors/` (`schemes.json`).
 So the colors were **changed**: the colors of Vim's highlight groups (Comment, Constant, Statement ...) are given to
 the tokens of Monaco, and the colors of the tabs, the side bar and the dialogs are derived from them. The result looks
 like Vim, but it is not identical to Vim's own coloring.
 
-`frontend/js/schemes.js` is under the Vim license (`licenses/Vim-license.txt`, unmodified); the rest of MonacoFrame
+`frontend/plugins/vim-colors/schemes.json` is under the Vim license (`licenses/Vim-license.txt`, unmodified); the rest of MonacoFrame
 is MIT. Contact (section II 2a of the Vim license): <https://github.com/r11s/monacoframe/issues>
 
 Author and license of each scheme, as the header of its Vim file says:

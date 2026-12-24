@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "id": "vim-colors",
+  "name": "Vim color schemes",
+  "version": "1.0.0",
+  "description": "34 color schemes of Vim, for the editor and the window around it, and for \"Syntax colors like Vim\".",
+  "license": "Vim",
+  "contributes": {
+    "schemes": "schemes.json"
+  }
+}

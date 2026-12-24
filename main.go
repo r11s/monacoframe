@@ -16,6 +16,7 @@ package main
 
 import (
 	"embed"
+	"io/fs"
 	"os"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -29,7 +30,10 @@ import (
 var assets embed.FS
 
 func main() {
-	files := &FileService{sessionFile: sessionPath(), settingsFile: settingsPath(), recentFile: recentPath(), themesDir: themesPath()}
+	files := &FileService{sessionFile: sessionPath(), settingsFile: settingsPath(), recentFile: recentPath(), themesDir: themesPath(), pluginsDir: pluginsPath()}
+	if bundled, err := fs.Sub(assets, "frontend/plugins"); err == nil {
+		files.bundled = bundled
+	}
 	files.session = loadSession(files.sessionFile)
 
 	webService := newWebService()

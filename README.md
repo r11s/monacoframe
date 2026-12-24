@@ -48,7 +48,7 @@ script waits until you have closed it (it never closes it itself).
 
 | Part | Files |
 | --- | --- |
-| Model: reads and writes text files | `model.go`, `model_test.go`, `settings.go`, `session.go`, `recent.go`, `themes.go` |
+| Model: reads and writes text files | `model.go`, `model_test.go`, `settings.go`, `session.go`, `recent.go`, `themes.go`, `plugins.go` |
 | Controller: dialogs and calls from the window | `controller.go`, `windows.go`, `window.go`, `frontend/js/app.js` |
 | View: the page with Monaco | `frontend/index.html`, `style.css`, `js/view.js` |
 
@@ -305,6 +305,35 @@ Behind it: `themes.go` (reads the folder, makes a file; `go test`), `frontend/js
 tested in `tools/test-logic.mjs`), `schemebuild.js` (colors and rules that this and `tools/build-schemes.mjs` share), `ownschemes.js` (loads
 them while the program runs; `schemes.js` has the list `own` and asks it in `find`, `ids`, `nameOf`).
 
+## Plugins
+
+A plugin is a folder with a `plugin.json` that says what the plugin brings. The first one is **vim-colors**: the 34 color
+schemes of Vim are no longer part of the program's code but a plugin that comes with it (`frontend/plugins/vim-colors/`).
+A plugin gives **data only**, no code of a plugin runs, so there is nothing to sandbox; MonacoFrame checks what it reads.
+Later kinds of contributions (menus, commands) come with the plugins that need them.
+
+    frontend/plugins/<id>/            comes with the program (go:embed)
+    ~/.monacoframe/plugins/<id>/      the plugins of the user; the same id replaces the bundled one (if it works)
+
+    { "api": 1, "id": "vim-colors", "name": "Vim color schemes", "version": "1.0.0",
+      "description": "...", "license": "Vim",
+      "contributes": { "schemes": "schemes.json" } }
+
+`api` is the version of this form (1), `id` is the name of the folder (lower case letters, digits, `-`), `contributes` lists the
+files of the plugin that are used: `schemes` is a JSON file `{ "schemes": [ { "id", "name", "type", "ui", "editor" } ] }`
+(the form is described in `frontend/js/pluginparse.js`; the ones of vim-colors are examples). A scheme with a mistake is left out
+with the reason, the others of the plugin are used. At most 30 plugins of each place, 200 schemes of a plugin, 2 MB for a file
+(plugin.json 16 KB); only the files that `plugin.json` names are read, and a name is a plain `.json` file name, never a path.
+The plugins are read once, when the program starts. **Help > Plugins …** lists them and what is wrong with them; a problem
+also shows in the message bar at the start.
+
+Without the plugin vim-colors only the standard colors "MonacoFrame" (and the own schemes of the user) are left; a setting
+that names a scheme that is gone is reset to the standard colors.
+
+Behind it: `plugins.go` (finds and reads the folders, `plugins_test.go`), `frontend/js/pluginparse.js` (checks the data, pure
+functions, tested in `tools/test-logic.mjs`), `plugins.js` (asks Go and hands the schemes to `schemes.js`). `node tools/build-schemes.mjs`
+makes `frontend/plugins/vim-colors/` from the themes in `tools/themes/`.
+
 ## Contrast
 
 The colors of the schemes come from Vim, which does not care for our window (a chosen line in white letters on a white
@@ -369,6 +398,6 @@ rsrc_windows_amd64.syso` (or `windres`, see `icon/monacoframe.rc`).
 Only UTF-8 files up to 20 MB. A file with mixed line endings gets one kind (Monaco's choice)
 when saved.
 
-MonacoFrame is MIT licensed (`LICENSE`), except the color schemes (`frontend/js/schemes.js`, `tools/themes/`) and the Vim coloring
+MonacoFrame is MIT licensed (`LICENSE`), except the color schemes (`frontend/plugins/vim-colors/`, `tools/themes/`) and the Vim coloring
 (`frontend/vendor/vim/`, `tools/vim/`): they come from Vim and are under the Vim license (`licenses/Vim-license.txt`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
 All third-party components and their licenses are listed in `THIRD-PARTY-NOTICES.md` (texts in `licenses/`).

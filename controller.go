@@ -12,6 +12,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -54,6 +55,8 @@ type FileService struct {
 	settingsFile string // where the settings are kept, "" for nowhere
 	recentFile   string // where the folders and files opened last are kept (recent.go), "" for nowhere
 	themesDir    string // the color schemes of the user (themes.go), "" for nowhere
+	pluginsDir   string // the plugins of the user (plugins.go), "" for nowhere
+	bundled      fs.FS  // the plugins that come with the program (frontend/plugins), nil for none
 
 	// all protected by mu
 	session   Session         // the last one, from the file

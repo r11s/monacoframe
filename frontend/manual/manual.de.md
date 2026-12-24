@@ -10,6 +10,7 @@
 - [Bilder und Hex](#bilder-und-hex)
 - [Farbschemas](#farbschemas)
 - [Eigene Farbschemas](#eigene-farbschemas)
+- [Plugins](#plugins)
 - [Einstellungen](#einstellungen)
 - [Was gespeichert wird](#was-gespeichert-wird)
 - [Grenzen](#grenzen)
@@ -308,6 +309,28 @@ den Sprachen, die nur Monaco kennt.
 von Monaco (`token`, `foreground` als `rrggbb`, `background`, `fontStyle`), `colors` sind die Farben des Editors
 (`editor.selectionBackground`, `editorLineNumber.foreground` und so weiter, die Namen von VS Code und Monaco). `window` funktioniert
 wie oben. Ein solches Schema färbt mit den eigenen Regeln von Monaco, nicht mit denen von Vim.
+
+## Plugins
+
+Ein Plugin bringt etwas Zusätzliches in MonacoFrame. Die 34 Farbschemas von Vim sind das Plugin **Vim color schemes**; es
+wird mit dem Programm geliefert. **Hilfe > Plugins …** zeigt die geladenen Plugins, wo deine eigenen Plugins liegen und
+was an einem Plugin nicht stimmt, falls etwas nicht stimmt.
+
+Ein Plugin ist ein Ordner mit einer Datei `plugin.json`. Eigene Plugins kommen nach `~/.monacoframe/plugins`
+(unter Windows `C:\Users\<Name>\.monacoframe\plugins`), je Plugin ein Ordner:
+
+```json
+{ "api": 1, "id": "mine", "name": "Meine Farben", "version": "1.0.0",
+  "contributes": { "schemes": "schemes.json" } }
+```
+
+`id` ist der Name des Ordners (Kleinbuchstaben, Ziffern und `-`). Ein Plugin mit der id eines mitgelieferten ersetzt dieses.
+Plugins werden beim Start von MonacoFrame gelesen. Ein Plugin bringt nur Daten (heute Farbschemas), es kann keinen Code
+ausführen. Hat ein Plugin oder eines seiner Schemas einen Fehler, sagt die Meldungsleiste das beim Start, und
+**Hilfe > Plugins …** zeigt die Stelle; der Rest funktioniert weiter.
+
+Fehlt das Plugin **Vim color schemes**, gibt es nur die Standardfarben, und eine Einstellung, die ein Schema des Plugins
+nennt, geht auf die Standardfarben zurück.
 
 ## Einstellungen
 
