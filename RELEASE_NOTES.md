@@ -39,7 +39,7 @@ Download the package for your system, unpack it and run the install script in it
 
 **Windows:** unblock the ZIP *before* you unpack it (right-click the ZIP > Properties > tick "Unblock"), because Windows marks every file
 from the internet and a file unpacked from a marked ZIP is marked too. Then SmartScreen stops the program and PowerShell refuses the install
-script. In PowerShell: `Unblock-File .\MonacoFrame-0.2.0-windows-amd64.zip`. Unpack it and run `.\install-windows.ps1`.
+script. In PowerShell: `Unblock-File .\MonacoFrame-0.2.0-windows-amd64.zip`. Unpack it and double-click `install-windows.cmd` (or run `.\install-windows.ps1` in PowerShell).
 If SmartScreen still warns: "More info" > "Run anyway". If you unpacked first, run in the unpacked folder (one command per line):
 
     Get-ChildItem -Recurse | Unblock-File

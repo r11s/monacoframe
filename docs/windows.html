@@ -51,9 +51,9 @@
       program and PowerShell refuses the install script. Right-click the ZIP, Properties, tick
       <em>Unblock</em> at the bottom, OK. Or in PowerShell:
       <pre><code>Unblock-File .\MonacoFrame-*-windows-amd64.zip</code></pre></li>
-    <li><strong>Unpack it</strong> and, in PowerShell, in the unpacked folder:
-      <pre><code>.\install-windows.ps1</code></pre>
-      Or just double-click <code>monacoframe.exe</code>, without installing.</li>
+    <li><strong>Unpack it</strong> and double-click <code>install-windows.cmd</code> in the unpacked folder. It
+      starts the install script and asks what it needs to know. (In PowerShell you can run
+      <code>.\install-windows.ps1</code> instead.) Or just double-click <code>monacoframe.exe</code>, without installing.</li>
   </ol>
   <p>The program is not signed with a certificate, because that costs money every year. If Windows shows
     &ldquo;Windows protected your PC&rdquo; anyway, choose <em>More info</em> and then <em>Run anyway</em>.

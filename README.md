@@ -46,7 +46,7 @@ Or in PowerShell:
     Get-FileHash .\MonacoFrame-*-windows-amd64.zip -Algorithm SHA256   # compare with SHA256SUMS.txt
     Unblock-File .\MonacoFrame-*-windows-amd64.zip
 
-Unpack it, then `.\install-windows.ps1` in the unpacked folder (or run `monacoframe.exe`). If Windows still shows "Windows protected your PC": *More info*, *Run anyway*.
+Unpack it, then double-click `install-windows.cmd` (it starts `install-windows.ps1`; or run `.\install-windows.ps1` in PowerShell, or just `monacoframe.exe`). If Windows still shows "Windows protected your PC": *More info*, *Run anyway*.
 If you unpacked before unblocking, once in the unpacked folder (one command per line):
 
     Get-ChildItem -Recurse | Unblock-File
