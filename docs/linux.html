@@ -36,7 +36,20 @@
 
   <h1 class="page">MonacoFrame on Linux</h1>
   <p class="lead">Described for Ubuntu 24.04 or newer</p>
-<h2>Requirements</h2>
+<h2 id="download">Download</h2>
+  <p>The package <code>MonacoFrame-&lt;version&gt;-linux-amd64.tar.gz</code> is on the
+    <a href="https://github.com/r11s/monacoframe/releases/latest">Releases page</a>
+    (next to <code>SHA256SUMS.txt</code>). It was built on Ubuntu 24.04 and needs GTK 4 and WebKitGTK 6.0:</p>
+  <pre><code>sudo apt install libgtk-4-1 libwebkitgtk-6.0-4</code></pre>
+  <p>Then, in the folder with the download:</p>
+  <pre><code>sha256sum -c --ignore-missing SHA256SUMS.txt
+tar xzf MonacoFrame-*-linux-amd64.tar.gz
+cd MonacoFrame-*-linux-amd64
+sh install-linux.sh</code></pre>
+  <p>The first line compares the checksum (put <code>SHA256SUMS.txt</code> in the same folder). To build it yourself
+    instead, go on here.</p>
+
+  <h2>Requirements</h2>
   <ul>
     <li><a href="https://go.dev/dl/">Go</a> 1.26 or newer, stable release (on Ubuntu the
       package <code>golang-1.26-go</code>; the build script finds

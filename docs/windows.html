@@ -36,7 +36,34 @@
 
   <h1 class="page">MonacoFrame on Windows</h1>
   <p class="lead">Windows 10 or 11</p>
-<h2>Requirements</h2>
+<h2 id="download">Download</h2>
+  <p>The package <code>MonacoFrame-&lt;version&gt;-windows-amd64.zip</code> is on the
+    <a href="https://github.com/r11s/monacoframe/releases/latest">Releases page</a>
+    (next to <code>SHA256SUMS.txt</code>). It has <code>monacoframe.exe</code>, the install script, the
+    licenses and the plugins. Nothing else is needed (Windows 10 or 11).</p>
+  <ol>
+    <li><strong>Check the file</strong> (optional, but it takes a second). In PowerShell, in the folder
+      with the download:
+      <pre><code>Get-FileHash .\MonacoFrame-*-windows-amd64.zip -Algorithm SHA256</code></pre>
+      The value must be the one in <code>SHA256SUMS.txt</code>.</li>
+    <li><strong>Unblock the ZIP before you unpack it.</strong> Windows marks every file that comes from the
+      internet, and a file unpacked from a marked ZIP is marked too. Then SmartScreen stops the
+      program and PowerShell refuses the install script. Right-click the ZIP, Properties, tick
+      <em>Unblock</em> at the bottom, OK. Or in PowerShell:
+      <pre><code>Unblock-File .\MonacoFrame-*-windows-amd64.zip</code></pre></li>
+    <li><strong>Unpack it</strong> and, in PowerShell, in the unpacked folder:
+      <pre><code>.\install-windows.ps1</code></pre>
+      Or just double-click <code>monacoframe.exe</code>, without installing.</li>
+  </ol>
+  <p>The program is not signed with a certificate, because that costs money every year. If Windows shows
+    &ldquo;Windows protected your PC&rdquo; anyway, choose <em>More info</em> and then <em>Run anyway</em>.
+    If you unpacked the ZIP before unblocking it, run this once in the unpacked folder (each command on its own line):</p>
+  <pre><code>Get-ChildItem -Recurse | Unblock-File
+powershell -ExecutionPolicy Bypass -File .\install-windows.ps1</code></pre>
+  <p>If your antivirus program removes the file, do not allow it before you have compared the checksum.</p>
+  <p>To build it yourself instead, go on here.</p>
+
+  <h2>Requirements</h2>
   <ul>
     <li><a href="https://go.dev/dl/">Go</a> 1.26 or newer, stable release</li>
     <li><a href="https://git-scm.com/downloads">Git</a>, or download the

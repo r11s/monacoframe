@@ -1,11 +1,12 @@
 # MonacoFrame
 
 A simple editor in its own window: the editor of VS Code (Monaco) in a
-[Wails](https://wails.io) program. No plugins, no surprises. Windows, Linux, macOS.
+[Wails](https://wails.io) program. The functions you need, without endless plugins and without keys that behave strangely.
+Windows, Linux, macOS.
 
 Website: <https://r11s.github.io/monacoframe/> (the folder `docs/`, shown by GitHub Pages: Settings > Pages > Branch `main`, folder `/docs`).
 
-Status: step 8. Menu bar. Open, edit and save text files, several at a time in tabs, with a file tree. Remembers the last session. Settings. Notices when a file was changed by another program.
+Status: version 0.2.0. Menu bar. Open, edit and save text files, several at a time in tabs, with a file tree, in several windows. Remembers the session. Settings and color schemes. Plugins (Help > Plugins). Markdown and SVG can be shown rendered. Notices when a file was changed by another program.
 
 ## Build
 
@@ -31,6 +32,31 @@ To update Monaco or change what is in it: `npm install` and `npm run build-monac
 Tests, and what to try by hand in the real window: `TESTING.md`.
 
 ## Install
+
+### From a package
+
+Ready-made packages are on the [Releases page](https://github.com/r11s/monacoframe/releases/latest), with `SHA256SUMS.txt`:
+`MonacoFrame-<version>-windows-amd64.zip`, `…-linux-amd64.tar.gz` and `…-macos-arm64.zip`. The program is not signed, so the
+system may warn about it once.
+
+**Windows.** Unblock the ZIP *before* you unpack it: Windows marks every file from the internet, and a file unpacked from a marked ZIP is
+marked too (then SmartScreen stops the program and PowerShell refuses the install script). Right-click the ZIP, Properties, tick *Unblock*.
+Or in PowerShell:
+
+    Get-FileHash .\MonacoFrame-*-windows-amd64.zip -Algorithm SHA256   # compare with SHA256SUMS.txt
+    Unblock-File .\MonacoFrame-*-windows-amd64.zip
+
+Unpack it, then `.\install-windows.ps1` in the unpacked folder (or run `monacoframe.exe`). If Windows still shows "Windows protected your PC": *More info*, *Run anyway*.
+If you unpacked before unblocking, once in the unpacked folder (one command per line):
+
+    Get-ChildItem -Recurse | Unblock-File
+    powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
+
+**Linux** (Ubuntu 24.04 or newer; needs `libgtk-4-1` and `libwebkitgtk-6.0-4`): `tar xzf MonacoFrame-*-linux-amd64.tar.gz`, then `sh install-linux.sh` in the folder.
+
+**macOS** (13 or newer, Apple silicon): unpack the ZIP, remove the block once with `xattr -dr com.apple.quarantine monacoframe.app`, then `sh install-macos.sh`.
+
+### From the source
 
 Build first (see above), then run the script of your system in the same folder. It asks what it needs to
 know (there are no options), installs for the current user only (no administrator rights, no root), and offers to

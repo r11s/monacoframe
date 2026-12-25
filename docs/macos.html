@@ -36,7 +36,18 @@
 
   <h1 class="page">MonacoFrame on macOS</h1>
   <p class="lead">macOS with the Xcode command line tools</p>
-<h2>Requirements</h2>
+<h2 id="download">Download</h2>
+  <p>The package <code>MonacoFrame-&lt;version&gt;-macos-arm64.zip</code> (macOS 13 or newer, Apple silicon) is on the
+    <a href="https://github.com/r11s/monacoframe/releases/latest">Releases page</a>
+    (next to <code>SHA256SUMS.txt</code>). The program is not signed. After the download macOS may say that it is
+    damaged or from an unknown developer. Remove that block once, in the folder where you unpacked the ZIP:</p>
+  <pre><code>xattr -dr com.apple.quarantine monacoframe.app</code></pre>
+  <p>Then install it:</p>
+  <pre><code>sh install-macos.sh</code></pre>
+  <p>To check the file first: <code>shasum -a 256 MonacoFrame-*-macos-arm64.zip</code> must show the value in
+    <code>SHA256SUMS.txt</code>. To build it yourself instead, go on here.</p>
+
+  <h2>Requirements</h2>
   <ul>
     <li><a href="https://go.dev/dl/">Go</a> 1.26 or newer, stable release</li>
     <li>The Xcode command line tools (a C compiler and the system headers):

@@ -35,13 +35,21 @@ Download the package for your system, unpack it and run the install script in it
 | Linux | `MonacoFrame-0.2.0-linux-amd64.tar.gz` | `sh install-linux.sh` (Ubuntu 24.04 or newer: needs GTK 4 and WebKitGTK 6.0) |
 | macOS 13 or newer, Apple silicon | `MonacoFrame-0.2.0-macos-arm64.zip` | `sh install-macos.sh` |
 
-`SHA256SUMS.txt` has the checksums of the packages.
+`SHA256SUMS.txt` has the checksums of the packages. The program is not signed, so the system may warn about it once.
 
-**macOS:** the program is not signed. After the download macOS may say that it is damaged or from an unknown developer. Remove the block once:
+**Windows:** unblock the ZIP *before* you unpack it (right-click the ZIP > Properties > tick "Unblock"), because Windows marks every file
+from the internet and a file unpacked from a marked ZIP is marked too. Then SmartScreen stops the program and PowerShell refuses the install
+script. In PowerShell: `Unblock-File .\MonacoFrame-0.2.0-windows-amd64.zip`. Unpack it and run `.\install-windows.ps1`.
+If SmartScreen still warns: "More info" > "Run anyway". If you unpacked first, run in the unpacked folder (one command per line):
+
+    Get-ChildItem -Recurse | Unblock-File
+    powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
+
+**macOS:** after the download macOS may say that the program is damaged or from an unknown developer. Remove the block once:
 
     xattr -dr com.apple.quarantine monacoframe.app
 
-then install as above. **Windows:** SmartScreen may warn about an unknown publisher; "More info" > "Run anyway".
+then install as above.
 
 ### Licenses
 
