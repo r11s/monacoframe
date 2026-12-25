@@ -68,7 +68,10 @@ jobs:
 
       - name: Test and build (Linux, macOS)
         if: runner.os != 'Windows'
-        run: ./test-and-build.sh
+        run: |
+          # Files committed from Windows have no execute bit
+          chmod +x ./*.sh
+          ./test-and-build.sh
 
       - name: Package
         shell: bash
@@ -80,8 +83,9 @@ jobs:
           cp -R LICENSE THIRD-PARTY-NOTICES.md README.md licenses plugins "dist/$name/"
           case "${{ matrix.target }}" in
             windows-*)
-              cp monacoframe.exe install-windows.ps1 "dist/$name/"
-              (cd dist && 7z a -tzip "$name.zip" "$name" > /dev/null)
+              cp monacoframe.exe install-windows.ps1 install-windows.cmd "dist/$name/"
+              # No top folder in the ZIP: "Extract All" of Windows makes the folder from the name of the ZIP itself
+              (cd "dist/$name" && 7z a -tzip "../$name.zip" * > /dev/null)
               ;;
             linux-*)
               cp monacoframe install-linux.sh "dist/$name/"
