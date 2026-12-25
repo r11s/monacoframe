@@ -1,0 +1,136 @@
+# release.yml: builds MonacoFrame for Windows, Linux and macOS and puts the packages in a GitHub release.
+#
+# How to make a release:
+#   1. Set the number in version.go (const version = "0.2.0"), commit, push.
+#   2. git tag v0.2.0
+#      git push origin v0.2.0
+#   The tag must be "v" and the number of version.go, otherwise the workflow stops at once.
+#   3. GitHub tests and builds on three machines (a few minutes), then the release appears under "Releases".
+#
+# Try it without a release: Actions > Release > "Run workflow". The packages are then only attached to the run
+# (artifacts, kept for 7 days), no release is made.
+#
+# Every machine runs the same test-and-build script that you run yourself; the build fails if a test fails.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, target: windows-amd64 }
+          - { name: Linux, os: ubuntu-24.04, target: linux-amd64 }
+          - { name: macOS (Apple silicon), os: macos-latest, target: macos-arm64 }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          version=$(sed -n 's/^const version = "\(.*\)"/\1/p' version.go)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "MonacoFrame $version"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match version.go ($version)." >&2
+            exit 1
+          fi
+
+      - name: Linux libraries (GTK 4, WebKitGTK 6.0)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+
+      - name: Test and build (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./test-and-build.ps1
+
+      - name: Test and build (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: ./test-and-build.sh
+
+      - name: Package
+        shell: bash
+        run: |
+          version=${{ steps.version.outputs.version }}
+          name="MonacoFrame-$version-${{ matrix.target }}"
+          mkdir -p "dist/$name"
+          # What every package has: the license texts, the README and the plugins (Help > Plugins > install from a folder).
+          cp -R LICENSE THIRD-PARTY-NOTICES.md README.md licenses plugins "dist/$name/"
+          case "${{ matrix.target }}" in
+            windows-*)
+              cp monacoframe.exe install-windows.ps1 "dist/$name/"
+              (cd dist && 7z a -tzip "$name.zip" "$name" > /dev/null)
+              ;;
+            linux-*)
+              cp monacoframe install-linux.sh "dist/$name/"
+              chmod +x "dist/$name/monacoframe" "dist/$name/install-linux.sh"
+              tar -C dist -czf "dist/$name.tar.gz" "$name"
+              ;;
+            macos-*)
+              cp -R monacoframe.app "dist/$name/"
+              cp install-macos.sh "dist/$name/"
+              chmod +x "dist/$name/install-macos.sh"
+              ditto -c -k --keepParent "dist/$name" "dist/$name.zip"
+              ;;
+          esac
+          rm -rf "dist/$name"
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.target }}
+          path: dist/*
+          retention-days: 7
+
+  release:
+    name: Release
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: package-*
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=()
+          # A file RELEASE_NOTES.md in the repository is used as the text; without it GitHub writes one from the commits.
+          if [ -f RELEASE_NOTES.md ]; then notes=(--notes-file RELEASE_NOTES.md); else notes=(--generate-notes); fi
+          gh release create "$GITHUB_REF_NAME" dist/* --title "MonacoFrame ${GITHUB_REF_NAME#v}" "${notes[@]}"
