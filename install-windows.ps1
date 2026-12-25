@@ -3,7 +3,7 @@
 #
 #   .\install-windows.ps1
 #
-# It asks what it needs to know, there are no options. It copies monacoframe.exe to a
+# It asks what it needs to know, there are no options (q cancels at the first question). It copies monacoframe.exe to a
 # folder of the current user (no administrator rights), makes the entry in the
 # Start menu, and on request a shortcut on the desktop. If MonacoFrame is installed
 # already, it offers to update or remove it. Settings (%AppData%\MonacoFrame) are
@@ -156,7 +156,11 @@ try {
             Write-Host 'Nothing was changed.'
         }
     } else {
-        $answer = (Read-Host "Install to [$defaultFolder]").Trim()
+        $answer = (Read-Host "Install to [$defaultFolder] (Enter = this folder, q = cancel)").Trim()
+        if ($answer.ToLower() -eq 'q') {
+            Write-Host 'Cancelled. Nothing was changed.'
+            return
+        }
         $folder = if ($answer -eq '') { $defaultFolder } else { [Environment]::ExpandEnvironmentVariables($answer) }
         if (-not [IO.Path]::IsPathRooted($folder)) {
             throw 'Please give the folder with its full path.'
