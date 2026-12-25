@@ -68,10 +68,7 @@ jobs:
 
       - name: Test and build (Linux, macOS)
         if: runner.os != 'Windows'
-        run: |
-          # Files committed from Windows have no execute bit
-          chmod +x ./*.sh
-          ./test-and-build.sh
+        run: ./test-and-build.sh
 
       - name: Package
         shell: bash
