@@ -116,8 +116,8 @@ function renderTabs() {
 function refresh() {
   renderTabs();
   if (!active) {
-    // No file: the name of the program only, and nothing in the status line.
-    document.title = folderPath ? folderName(folderPath) + " - MonacoFrame" : "MonacoFrame";
+    // No file: the folder, or the name of the program if there is none, and nothing in the status line.
+    document.title = folderPath ? folderName(folderPath) : "MonacoFrame";
     if (document.title !== shownTitle) {
       shownTitle = document.title;
       backend.setTitle(shownTitle);
@@ -127,7 +127,7 @@ function refresh() {
     return;
   }
   const text = (view.isDirty(active.buffer) ? "● " : "") + label(active);
-  document.title = text + (folderPath ? " - " + folderName(folderPath) : "") + " - MonacoFrame";
+  document.title = text + (folderPath ? " - " + folderName(folderPath) : "");
   if (document.title !== shownTitle) {
     shownTitle = document.title;
     backend.setTitle(shownTitle);

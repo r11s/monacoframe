@@ -320,8 +320,14 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 #pick::backdrop { background: transparent; }
 
 /* Menu bar */
-#bar { padding: 0 4px; }
+#bar { padding: 0 4px; position: relative; }
 #menubar { display: flex; }
+/* The name of the program in the middle of the bar. The title of the window is drawn by the system, on the left; the name is not in it. */
+#brand {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  opacity: 0.6; pointer-events: none; user-select: none; white-space: nowrap;
+}
+@media (max-width: 640px) { #brand { display: none; } }
 .menu-title {
   font: inherit; color: inherit; background: transparent; border: 0; border-radius: 3px;
   padding: 4px 10px; cursor: default;
