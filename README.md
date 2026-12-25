@@ -6,7 +6,7 @@ Windows, Linux, macOS.
 
 Website: <https://r11s.github.io/monacoframe/> (the folder `docs/`, shown by GitHub Pages: Settings > Pages > Branch `main`, folder `/docs`).
 
-Status: version 0.2.0. Menu bar. Open, edit and save text files, several at a time in tabs, with a file tree, in several windows. Remembers the session. Settings and color schemes. Plugins (Help > Plugins). Markdown and SVG can be shown rendered. Notices when a file was changed by another program.
+Status: version 0.2.1. Menu bar. Open, edit and save text files, several at a time in tabs, with a file tree, in several windows. Remembers the session. Settings and color schemes. Plugins (Help > Plugins). Markdown and SVG can be shown rendered. Notices when a file was changed by another program.
 
 ## Build
 

@@ -1,7 +1,10 @@
-## MonacoFrame 0.2.0
+## MonacoFrame 0.2.1
 
 A simple desktop editor: the editor of VS Code (Monaco) in its own window, built with Go and Wails.
 Windows, Linux and macOS.
+
+0.2.1 has the same program as 0.2.0. What changed is the Windows install (see "Install" below): double-click `install-windows.cmd`,
+`q` cancels the installer's first question, and there are instructions for the packages (unblock the ZIP before unpacking, checksums).
 
 ### New
 
@@ -31,15 +34,15 @@ Download the package for your system, unpack it and run the install script in it
 
 | System | Package | Install |
 | --- | --- | --- |
-| Windows | `MonacoFrame-0.2.0-windows-amd64.zip` | `.\install-windows.ps1` (or just run `monacoframe.exe`) |
-| Linux | `MonacoFrame-0.2.0-linux-amd64.tar.gz` | `sh install-linux.sh` (Ubuntu 24.04 or newer: needs GTK 4 and WebKitGTK 6.0) |
-| macOS 13 or newer, Apple silicon | `MonacoFrame-0.2.0-macos-arm64.zip` | `sh install-macos.sh` |
+| Windows | `MonacoFrame-0.2.1-windows-amd64.zip` | double-click `install-windows.cmd` (or `.\install-windows.ps1` in PowerShell, or just run `monacoframe.exe`) |
+| Linux | `MonacoFrame-0.2.1-linux-amd64.tar.gz` | `sh install-linux.sh` (Ubuntu 24.04 or newer: needs GTK 4 and WebKitGTK 6.0) |
+| macOS 13 or newer, Apple silicon | `MonacoFrame-0.2.1-macos-arm64.zip` | `sh install-macos.sh` |
 
 `SHA256SUMS.txt` has the checksums of the packages. The program is not signed, so the system may warn about it once.
 
 **Windows:** unblock the ZIP *before* you unpack it (right-click the ZIP > Properties > tick "Unblock"), because Windows marks every file
 from the internet and a file unpacked from a marked ZIP is marked too. Then SmartScreen stops the program and PowerShell refuses the install
-script. In PowerShell: `Unblock-File .\MonacoFrame-0.2.0-windows-amd64.zip`. Unpack it and double-click `install-windows.cmd` (or run `.\install-windows.ps1` in PowerShell).
+script. In PowerShell: `Unblock-File .\MonacoFrame-0.2.1-windows-amd64.zip`. Unpack it and double-click `install-windows.cmd` (or run `.\install-windows.ps1` in PowerShell).
 If SmartScreen still warns: "More info" > "Run anyway". If you unpacked first, run in the unpacked folder (one command per line):
 
     Get-ChildItem -Recurse | Unblock-File

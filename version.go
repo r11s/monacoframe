@@ -5,7 +5,7 @@ package main
 import "strings"
 
 // version is the version number of MonacoFrame, it is only here.
-const version = "0.2.0"
+const version = "0.2.1"
 
 // built is the date and time of the build and commit the commit it was built
 // from. The build scripts set both (option -X of the linker); with a plain
