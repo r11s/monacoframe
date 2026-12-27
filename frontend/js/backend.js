@@ -22,6 +22,8 @@ export const listDir = path => Call.ByName(files + "ListDir", path);
 export const listFiles = path => Call.ByName(files + "ListFiles", path);
 // Reads the file with this path.
 export const readFile = path => Call.ByName(files + "ReadFile", path);
+// A file of the tables of a project (.monacoframe/<folder>/<name>.<kind>.json): the text, nothing else is remembered.
+export const readDaten = path => Call.ByName(files + "ReadDaten", path);
 // Writes the text into the file. stamp: the stamp that the last read or write
 // gave; if the file has another content now, the answer is the error "changed"
 // and nothing is written. "" skips the check.

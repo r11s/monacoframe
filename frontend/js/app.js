@@ -157,7 +157,7 @@ function refresh() {
   $("encoding").textContent = active.bom ? "UTF-8 BOM" : "UTF-8";
 }
 
-// The button in the status line: "View" or "Source" for a Markdown or SVG file (a click switches), else nothing.
+// The button in the status line: "View" or "Source" for a Markdown or SVG file or a table (a click switches), else nothing.
 function showViewMode() {
   const button = $("viewmode");
   const name = previewKindOfTab();
@@ -227,8 +227,8 @@ function layout(page = settings.visible()) {
 // A tab of a Markdown or SVG file shows either the source (the editor) or the rendered view (preview.js), never both.
 // A file that is opened starts in the view; a tab without a file starts in the source (tab.source === true).
 
-// "markdown", "svg" or "" for a tab (by the ending of its name).
-const viewKindOf = tab => (tab && kindOf(tab) === "editor" ? previewKind(tab.name) : "");
+// "markdown", "svg", "table" or "" for a tab (by the ending of its name; a table also by its place, previewlib.js).
+const viewKindOf = tab => (tab && kindOf(tab) === "editor" ? previewKind(tab.name, tab.path) : "");
 const previewKindOfTab = () => viewKindOf(active);
 const previewing = () => !!active && previewKindOfTab() !== "" && active.source !== true;
 let viewTab = null; // the tab whose view is in the frame now
@@ -396,7 +396,7 @@ async function showAsHtml(tab = active) {
   if (!tab || kindOf(tab) !== "editor") return;
   clearError();
   if (tab !== active) show(tab);
-  const kind = previewKind(tab.name);
+  const kind = previewKind(tab.name, tab.path);
   const name = tab.name || t("untitled");
   let page = "";
   if (kind) {
@@ -469,7 +469,7 @@ function toggleWrap() {
 }
 function setEditorConditions() {
   view.setCondition("mfAlways", true);
-  const name = active && kindOf(active) === "editor" ? previewKind(active.name) : "";
+  const name = active && kindOf(active) === "editor" ? previewKind(active.name, active.path) : "";
   view.setCondition("mfPreviewable", name !== "");
   view.setCondition("mfSvg", name === "svg");
   view.setCondition("mfBrowse", canBrowse(active));

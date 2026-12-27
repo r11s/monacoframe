@@ -4,9 +4,11 @@
 
     go test .                      # the model, the session, the settings, the file list
     node tools/test-fuzzy.mjs      # the search of Quick Open
-    node tools/test-logic.mjs      # texts, settings, shortcuts   (both: npm test)
+    node tools/test-logic.mjs      # texts, settings, shortcuts
+    node tools/test-daten.mjs      # tables: formats, errors, sorting (daten/FORMAT.md)   (all: npm test)
+    node tools/make-daten-demo.mjs <folder>   # writes the example projects kunden-demo and grenzfaelle-demo
 
-The Go tests need only Go. The two Node tests need only Node (no `npm install`).
+The Go tests need only Go. The Node tests need only Node (no `npm install`).
 `test-logic.mjs` also checks that German and English have the same texts, that every text the code asks for
 exists, and that every error code of `model.go` has a text.
 

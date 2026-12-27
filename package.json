@@ -6,7 +6,7 @@
   "scripts": {
     "build-monaco": "node tools/build-monaco.mjs",
     "build-markdown": "node tools/build-markdown.mjs",
-    "test": "node tools/test-fuzzy.mjs && node tools/test-logic.mjs && node tools/test-vim.mjs",
+    "test": "node tools/test-fuzzy.mjs && node tools/test-logic.mjs && node tools/test-daten.mjs && node tools/test-vim.mjs",
     "build-schemes": "node tools/build-schemes.mjs",
     "build-vim": "node tools/build-vim.mjs"
   },

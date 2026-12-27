@@ -1,10 +1,11 @@
-// preview.js: the rendered view of a Markdown or SVG file. It takes the place of the editor in the tab (the tab
+// preview.js: the rendered view of a Markdown or SVG file, or of a table (daten/). It takes the place of the editor in the tab (the tab
 // switches between the two, app.js). app.js says what to show (show, update); this file knows the frame and what
 // happens when a link is clicked.
 //
 // The page is in an <iframe sandbox="allow-same-origin"> without scripts (index.html): nothing in the file
 // can run. "allow-same-origin" only lets us reach into the frame from here (links, scrolling, keys).
-// What is allowed into the page is in page.js (Markdown); an SVG is shown by an <img> (previewlib.js: svgPage).
+// What is allowed into the page is in page.js (Markdown); an SVG is shown by an <img> (previewlib.js: svgPage);
+// a table is made from its data by daten/listview.js, which escapes everything.
 
 import * as backend from "./backend.js";
 import * as popup from "./contextmenu.js";
@@ -12,7 +13,9 @@ import { t } from "./i18n.js";
 import { prepare } from "./page.js";
 import { render, makeSanitizer } from "./markdown.js";
 import { DOMPurify } from "../vendor/markdown/marked.js";
-import { linkTarget, markdownCss, printCss, svgCss, svgPage } from "./previewlib.js";
+import { isDark, linkTarget, markdownCss, printCss, svgCss, svgPage } from "./previewlib.js";
+import { dataPlace, loadDataFile, loadTableFile, tablePathOf } from "./daten/model.js";
+import { errorPage, listPage, nextSort, tableCss } from "./daten/listview.js";
 
 const pane = document.getElementById("preview");
 const frame = document.getElementById("preview-frame");
@@ -21,7 +24,8 @@ const sanitizer = makeSanitizer(DOMPurify);
 const DELAY = 200;       // ms after the last keystroke
 let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {}, edit: () => {} };
 let request = null;      // what is shown (the last show or update)
-let shown = "";          // "markdown" or "svg": what the frame holds now (or is about to)
+let shown = "";          // "markdown", "svg" or "table": what the frame holds now (or is about to)
+const sorts = new Map(); // the sort of each table (by the path of its file): { key, dir }, as long as the program runs
 let loaded = false;      // the page of the frame is loaded (only then can its text be replaced in place)
 let shownCss = "";       // the style sheet of the Markdown page in the frame
 let generation = 0;      // an older page that took too long is dropped
@@ -145,12 +149,43 @@ const escapeText = text => String(text).replace(/[&<>"]/g, ch => ({ "&": "&amp;"
 // options.print: with the rules for the printer; options.title: for the title of the page. Pictures from the web are
 // never loaded: they are shown by their description.
 export async function makePage(req, options = {}) {
+  if (req.kind === "table") return tablePage(req);
   if (req.kind === "svg") return { page: svgPage(req.text, req.alt || ""), css: svgCss };
   const resource = (doc, base, ref) => backend.pageResource(doc, base, ref, req.folder || "").then(r => (r.err ? null : r));
   const css = markdownCss(req.colors, req.fontSize) + (options.print ? printCss : "");
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeText(options.title || "")}</title>` +
     `<style>${css}</style></head><body>${render(req.text, sanitizer)}</body></html>`;
   const page = await prepare(html, req.path, resource, description => t("previewImage", description));
+  return { page, css };
+}
+
+// The page of a data file (daten/FORMAT.md): the table of it is read again every time, so a change of the file
+// of the table shows when the view is made again (switching to the view, a click on a header).
+async function tablePage(req) {
+  const css = tableCss(req.colors, req.fontSize, isDark(req.colors.bg));
+  const place = dataPlace(req.path);
+  const name = place ? place.name : req.alt || "";
+  const problem = (errors, detail = "", readonly = false) => ({
+    page: errorPage({ title: name, errors, detail, readonly, css, text: t }), css,
+  });
+  // The table is the file of the same name in tabellen/ (no path: the name of the data file is not a name).
+  const tablePath = tablePathOf(req.path);
+  let table;
+  if (tablePath) {
+    const file = await backend.readDaten(tablePath);
+    if (!file.err) table = loadTableFile(name, file.text);
+    else if (file.err === "tooLarge") table = { ok: false, errors: ["zu-gross"], detail: "", readonly: false };
+  }
+  const data = loadDataFile(name, req.text, table);
+  if (!data.ok) {
+    const errors = data.errors.map(code => ({ code, arg: name }));
+    if (data.tableErrors) errors.push(...data.tableErrors.map(code => ({ code })));
+    return problem(errors, data.detail, data.readonly);
+  }
+  const page = listPage({
+    title: table.title || name, columns: table.columns, rows: data.rows, warnings: data.warnings,
+    sort: sorts.get(req.path) || null, css, text: t,
+  });
   return { page, css };
 }
 
@@ -180,6 +215,15 @@ function listen(doc) {
     hooks.edit(lineAt(doc, y));
   });
   doc.addEventListener("click", event => {
+    // A click on the header of a column of a table: sort by it.
+    const header = event.target.closest?.("th[data-key]");
+    if (header && shown === "table" && request) {
+      const next = nextSort(sorts.get(request.path), header.dataset.key);
+      if (next) sorts.set(request.path, next);
+      else sorts.delete(request.path);
+      build(request);
+      return;
+    }
     const link = event.target.closest?.("a[data-link]");
     if (!link) return;
     event.preventDefault();
