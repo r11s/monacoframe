@@ -10,7 +10,7 @@ import { sortRows } from "./model.js";
 export const LIST_LIMIT = 5000;
 
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-const esc = value => String(value).replace(/[&<>"]/g, ch => escapes[ch]);
+export const esc = value => String(value).replace(/[&<>"]/g, ch => escapes[ch]);
 
 // The style sheet of the page. colors: { bg, fg, bar, line, link } (hex texts), fontSize in px.
 export function tableCss(colors, fontSize, dark = false) {
@@ -24,6 +24,10 @@ body { margin: 0; padding: 16px 24px 48px; background: ${colors.bg}; color: ${co
 h1 { font-size: 1.5em; margin: 0 0 0.2em; font-weight: 600; }
 .meta { margin: 0 0 1em; opacity: 0.75; }
 .note { margin: 0 0 0.6em; color: ${warn}; }
+.dim { opacity: 0.6; font-style: italic; }
+.rule { margin: 0 0 0.3em; opacity: 0.75; }
+.rule.last { margin-bottom: 1em; }
+a { color: ${colors.link || colors.fg}; text-decoration: underline; cursor: pointer; }
 table { border-collapse: collapse; }
 th, td { border: 1px solid ${colors.line}; padding: 4px 10px; text-align: left; vertical-align: top; }
 th { background: ${colors.bar}; font-weight: 600; white-space: nowrap; position: sticky; top: 0; cursor: pointer; user-select: none; }
@@ -32,7 +36,7 @@ th .dir { opacity: 0.7; margin-left: 0.3em; }
 td.id { text-align: right; opacity: 0.6; }
 td.num { text-align: right; }
 td.nowrap { white-space: nowrap; }
-tbody tr { cursor: pointer; }
+tbody tr[data-id] { cursor: pointer; }
 tbody tr:hover td { background: color-mix(in srgb, ${colors.fg} 7%, transparent); }
 tbody tr.sel td { background: color-mix(in srgb, ${colors.link || colors.fg} 20%, transparent); }
 button.add { font: inherit; color: inherit; background: ${colors.bar}; border: 1px solid ${colors.line}; border-radius: 4px; padding: 3px 12px; cursor: pointer; margin: 0 0 1em; }
@@ -49,13 +53,13 @@ td.warn .mark { color: ${warn}; margin-right: 0.3em; }
 `;
 }
 
-const head = (css, title) =>
+export const head = (css, title) =>
   `<!DOCTYPE html><html><head><meta charset="utf-8">` +
   `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">` +
   `<title>${esc(title)}</title><style>${css}</style></head><body>`;
 
 // The sentence for an error or a warning (the code is in daten/FORMAT.md); an unknown code is shown as it is.
-function message(text, prefix, code, detail = "") {
+export function message(text, prefix, code, detail = "") {
   const key = prefix + code.replace(/-/g, "_"); // a code has hyphens, a name of a text has none
   const sentence = text(key, detail);
   return sentence === key ? code : sentence;
@@ -72,7 +76,7 @@ export function errorPage({ title, errors, detail, readonly, css, text }) {
 }
 
 // What a cell shows: { html, title } (the title shows the whole text of a long one).
-function cellContent(column, value) {
+export function cellContent(column, value) {
   if (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)) return { html: "" };
   switch (column.type) {
     case "longtext": {
@@ -92,6 +96,34 @@ function cellContent(column, value) {
   }
 }
 
+
+// The head and the body of the table: columns are the columns that are shown (columns of a table, or of the groups of a
+// query), marks the wrong values by "id|key", withId puts the number of the record first, rowIds gives each row its
+// data-id (the form of a record opens by a click). group: the text for a value of a bool in a group.
+export function tableHtml({ columns, rows, marks = new Map(), sort, text, withId, rowIds, groups = false }) {
+  const arrow = key => (sort && sort.key === key ? `<span class="dir">${sort.dir === "desc" ? "▼" : "▲"}</span>` : "");
+  const header = (withId ? [`<th data-key="id" title="${esc(text("tblSortHint"))}">${esc(text("tblId"))}${arrow("id")}</th>`] : [])
+    .concat(columns.map(column =>
+      `<th data-key="${esc(column.key)}" title="${esc(column.hint || text("tblSortHint"))}">${esc(column.label || (groups && column.key === "count" ? text("qryCount") : column.key))}${arrow(column.key)}</th>`))
+    .join("");
+  const body = rows.map(row => {
+    const cells = columns.map(column => {
+      let content;
+      if (groups && column.key === "group" && row.group === undefined) content = { html: `<span class="dim">${esc(text("qryNoGroup"))}</span>` };
+      else if (groups && column.type === "bool") content = { html: esc(row.group === true ? text("qryTrue") : text("qryFalse")) };
+      else content = cellContent(column, row[column.key]);
+      const code = marks.get(`${row.id}|${column.key}`);
+      const classes = [column.type === "number" ? "num" : "", column.type === "number" || column.type === "date" ? "nowrap" : "", code ? "warn" : ""].filter(Boolean).join(" ");
+      const tip = code ? "⚠ " + message(text, "tblWarn_", code) : content.title || "";
+      const mark = code ? `<span class="mark">⚠</span>` : "";
+      return `<td${classes ? ` class="${classes}"` : ""}${tip ? ` title="${esc(tip)}"` : ""}>${mark}${content.html}</td>`;
+    }).join("");
+    const id = withId ? `<td class="id">${esc(row.id)}</td>` : "";
+    return `<tr${rowIds ? ` data-id="${esc(row.id)}"` : ""}>${id}${cells}</tr>`;
+  }).join("");
+  return { header, body };
+}
+
 // The page of a table: { title, columns, rows, warnings, sort, css, text, limit, editable }. editable: with the button for a new record
 // (it is data-new: preview.js hears the click; a click on a row, which has data-id, is heard too).
 export function listPage({ title, columns, rows, warnings, sort, css, text, limit = LIST_LIMIT, editable = false }) {
@@ -106,22 +138,7 @@ export function listPage({ title, columns, rows, warnings, sort, css, text, limi
   const count = rows.length === 1 ? text("tblRow1") : text("tblRows", rows.length);
   const marked = marks.size;
   const meta = [count, ...(marked > 0 ? [marked === 1 ? text("tblWarning1") : text("tblWarnings", marked)] : [])].join(" · ");
-  const arrow = key => (sort && sort.key === key ? `<span class="dir">${sort.dir === "desc" ? "▼" : "▲"}</span>` : "");
-  const header = [`<th data-key="id" title="${esc(text("tblSortHint"))}">${esc(text("tblId"))}${arrow("id")}</th>`]
-    .concat(columns.map(column =>
-      `<th data-key="${esc(column.key)}" title="${esc(column.hint || text("tblSortHint"))}">${esc(column.label || column.key)}${arrow(column.key)}</th>`))
-    .join("");
-  const body = shown.map(row => {
-    const cells = columns.map(column => {
-      const content = cellContent(column, row[column.key]);
-      const code = marks.get(`${row.id}|${column.key}`);
-      const classes = [column.type === "number" ? "num" : "", column.type === "number" || column.type === "date" ? "nowrap" : "", code ? "warn" : ""].filter(Boolean).join(" ");
-      const tip = code ? "⚠ " + message(text, "tblWarn_", code) : content.title || "";
-      const mark = code ? `<span class="mark">⚠</span>` : "";
-      return `<td${classes ? ` class="${classes}"` : ""}${tip ? ` title="${esc(tip)}"` : ""}>${mark}${content.html}</td>`;
-    }).join("");
-    return `<tr data-id="${esc(row.id)}"><td class="id">${esc(row.id)}</td>${cells}</tr>`;
-  }).join("");
+  const { header, body } = tableHtml({ columns, rows: shown, marks, sort, text, withId: true, rowIds: true });
   const empty = rows.length === 0 ? `<p class="meta">${esc(text("tblEmpty"))}</p>` : "";
   const cut = sorted.length > shown.length ? `<p class="more">${esc(text("tblCut", shown.length, sorted.length))}</p>` : "";
   const add = editable ? `<p><button class="add" type="button" data-new>${esc(text("frmAdd"))}</button></p>` : "";

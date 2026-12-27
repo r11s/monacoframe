@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -18,6 +20,9 @@ var datenFolders = map[string]string{
 	"formulare": ".formular.json",
 	"vorlagen":  ".vorlage.json",
 }
+
+// errMissing: there is no such file (a table without data has no data file yet).
+const errMissing = "missing"
 
 var datenNameRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
@@ -67,10 +72,15 @@ func checkDatenPath(path string) error {
 // ReadDaten reads a file of the tables of a project: only a path that checkDatenPath allows. Unlike ReadFile it
 // remembers nothing (the next dialog starts where it started).
 func (s *FileService) ReadDaten(path string) Result {
-	if err := checkDatenPath(path); err != nil {
-		return fail(err, filepath.Base(path))
+	err := checkDatenPath(path)
+	var doc Document
+	if err == nil {
+		doc, err = readDocument(path)
 	}
-	doc, err := readDocument(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		// No such file (or folder): a table that has no data yet has no data file (daten/FORMAT.md); the page can tell it from a real error.
+		return Result{Err: errMissing, Name: filepath.Base(path)}
+	}
 	if err != nil {
 		return fail(err, filepath.Base(path))
 	}

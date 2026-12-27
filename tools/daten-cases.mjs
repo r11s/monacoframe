@@ -105,10 +105,10 @@ const roh = (proj, kind, dir, name, text, why_, e) => {
     api: 1, table: "kunden", title: "Kunde",
     groups: [{ title: "Allgemein", fields: ["name", "status", "vip"] }, { title: "Weiteres", fields: ["since", "rating", "notes", "tags"] }],
     readonly: ["since"],
-  }, "ENTWURF, wird in M2 festgelegt", {});
+  }, "ENTWURF, noch nicht umgesetzt", {});
   sonst(P, "vorlage", "vorlagen", "neue-aufgabe", {
     api: 1, table: "aufgaben", title: "Neue Aufgabe", values: { status: "offen", due: "{heute}" },
-  }, "ENTWURF, wird in M2 festgelegt", {});
+  }, "ENTWURF, noch nicht umgesetzt", {});
 
   put(P, "LIESMICH.txt",
 `kunden-demo: sauberes Beispielprojekt für Tabellen, Abfragen und Formulare.
@@ -286,7 +286,7 @@ Dieser Ordner ist zum Üben. Bitte hier keine echten Daten ablegen.
     "Jede Zeile: Datei, erwartetes Ergebnis, Zweck. `ok` heißt: gültig und schon im festen Schreibformat.",
     "`ok, Format neu` heißt: gültig, wird aber beim Speichern im festen Schreibformat neu geschrieben.",
     "Die Fehlercodes stehen in daten\\FORMAT.md im MonacoFrame-Projekt.",
-    "Die Abfragen (abfrage/…) werden ab M3 geprüft; bis dahin zeigt MonacoFrame sie nur als Text.", ""];
+    "Die Abfragen (abfragen/…) zeigt MonacoFrame ab M3 als Ergebnis; bei einem Fehler steht dort die Stelle (zum Beispiel „Bedingung 1“) und der Grund.", ""];
   md.push("| Datei | Ergebnis | Zweck |", "|---|---|---|");
   for (const [key, e] of Object.entries(expect[P])) {
     const [kind, name] = key.split("/");

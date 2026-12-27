@@ -29,6 +29,18 @@ export function dataPlace(path) {
   return { dir: `${m[1]}${m[2]}.monacoframe`, name: m[3], sep: m[2] };
 }
 
+// A query is <project>/.monacoframe/abfragen/<name>.abfrage.json: { dir, name, sep } or null.
+export function queryPlace(path) {
+  const m = /^(.*?)([\\/])\.monacoframe[\\/]abfragen[\\/]([^\\/]+)\.abfrage\.json$/.exec(String(path || ""));
+  if (!m) return null;
+  return { dir: `${m[1]}${m[2]}.monacoframe`, name: m[3], sep: m[2] };
+}
+
+// The path of the file of the table (tabellen/) or of its data (daten/) for the name of a table: "" if it is not a name.
+export function projectFile(place, folder, name, ending) {
+  return validName(name) ? `${place.dir}${place.sep}${folder}${place.sep}${name}.${ending}.json` : "";
+}
+
 // The path of the table that belongs to a data file ("" if the name is not a name for a table).
 export function tablePathOf(dataPath) {
   const place = dataPlace(dataPath);

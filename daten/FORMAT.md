@@ -1,6 +1,6 @@
 # Daten: Tabellen, Abfragen, Formulare
 
-Stand: Meilenstein M2 (Tabelle als Liste, Formular für einen Datensatz). Arbeitsname
+Stand: Meilenstein M3 (Tabelle als Liste, Formular für einen Datensatz, Abfragen). Arbeitsname
 des Bausteins: `daten`. Diese Seite legt die Dateiformate fest. Abschnitte, die
 noch nicht umgesetzt sind, sind als „Skizze“ gekennzeichnet.
 Ändert sich später etwas, ändert sich zuerst diese Seite.
@@ -202,15 +202,26 @@ Feld den Schlüssel entfernt.
 }
 ```
 
-- `table` (Pflicht). `columns`: Spaltenschlüssel, ohne Angabe alle. `limit` optional.
+- `table` (Pflicht, ein Text): der Name der Tabelle. Fehlt er oder ist er kein Text:
+  `wert-ungueltig`. Ist es kein erlaubter Tabellenname oder gibt es die Tabelle nicht:
+  `tabelle-fehlt`.
+- `columns`: Spaltenschlüssel, ohne Angabe alle. `id` steht immer vorn und darf hier
+  nicht genannt werden (`feld-unbekannt`). `limit` optional: eine ganze Zahl ab 1,
+  sie gilt nach dem Sortieren.
 - `filter`: **eine** Ebene, entweder `all` (alle müssen passen) oder `any` (eine
   genügt). Keine Verschachtelung. Ohne `filter` kommen alle Datensätze.
 - `field` ist ein Spaltenschlüssel oder `id`. Unbekannt: `feld-unbekannt`.
 - `sort`: Liste von `field` und `dir` (`asc` oder `desc`).
   Leere Werte stehen immer am Ende.
-- `groupBy` (optional): ein Spaltenschlüssel. Das Ergebnis ist dann eine Tabelle
-  mit dem Gruppenwert und der Anzahl (`count`); `columns` entfällt, `sort` darf
-  `count` oder das Gruppenfeld nennen.
+- `groupBy` (optional): ein Spaltenschlüssel (nicht `id`). Das Ergebnis ist dann eine
+  Tabelle mit dem Gruppenwert und der Anzahl (`count`); `columns` entfällt, `sort` darf
+  nur das Gruppenfeld oder `count` nennen. In einer Gruppenabfrage bedeutet `count`
+  immer die Anzahl (ohne `groupBy` gibt es kein Feld `count`: `feld-unbekannt`).
+  Bei einer `list`-Spalte zählt jeder Eintrag für sich (ein Datensatz mit zwei
+  Einträgen steht in zwei Gruppen). Datensätze ohne Wert bilden die Gruppe „leer“,
+  sie steht am Ende. Der Gruppenwert wird genau verglichen (Groß-/Kleinschreibung
+  zählt), anders als im Filter. Ohne `sort` sind die Gruppen nach dem Wert
+  aufsteigend geordnet.
 
 Operatoren:
 
@@ -226,11 +237,38 @@ Operatoren:
 Der Wert muss zum Typ passen: Zahl für `number` und `id`, `JJJJ-MM-TT` für `date`,
 `true`/`false` für `bool`, sonst Text.
 
+Ein `bool`-Feld ohne Wert ist nicht angekreuzt (wie `false`): `=` `false` und `empty`
+treffen beide; `notempty` und `= true` treffen nur angekreuzte. `!=` trifft auch Datensätze
+ohne Wert oder mit einem Wert falscher Art; `<`, `<=`, `>`, `>=` treffen nur Werte der
+richtigen Art (ein Datum muss ein gültiges Datum sein). `{"any": []}` trifft nichts,
+`{"all": []}` alles. Mehrere Sortierschlüssel gelten der Reihe nach.
+
 Textvergleiche ignorieren Groß- und Kleinschreibung. Textsortierung folgt der
 Sprachregel des Systems (ä sortiert bei a). Ein Operator, der zum Typ nicht passt
 (`operator-ungueltig`), ein Wert vom falschen Typ, ein verschachtelter Filter oder
 ein ungültiges `limit` (`wert-ungueltig`) ist ein Fehler der Abfrage, keine leere
 Antwort. Eine Abfrage mit Fehler wird nicht ausgeführt.
+
+### Ansicht (ab M3)
+
+Eine Abfrage-Datei (`.monacoframe/abfragen/…`) hat wie eine Tabelle eine Ansicht
+(Schalter „View“ in der Statuszeile, `Ctrl+Shift+V` zeigt den Quelltext). Sie zeigt den
+Titel, die Anzahl, die Regeln in Worten (Filter, Gruppierung, Sortierung, Limit), einen
+Link zur Tabelle und das Ergebnis als Liste oder, mit `groupBy`, als Gruppen mit Anzahl.
+
+- Gelesen werden die Tabelle und ihre Daten **von der Platte**, jedes Mal, wenn die Ansicht
+  entsteht. Eine ungespeicherte Änderung in einem offenen Tab der Daten sieht die Abfrage
+  nicht, und es gibt keine Live-Aktualisierung (wie bei der Tabelle: Ansicht wechseln).
+- Gibt es zur Tabelle noch keine Datendatei, ist das Ergebnis leer (keine Fehlermeldung).
+  Hat die Datendatei einen Fehler, zeigt die Seite diesen (Überschrift mit dem Namen der Tabelle).
+- Falsche Werte der Daten (Warnungen) sind in den gezeigten Zellen markiert, gezählt werden
+  nur die im Ergebnis.
+- Ein Klick auf eine Kopfzeile sortiert die **Anzeige** (Pfeil, dritter Klick: wieder die
+  Ordnung der Abfrage). Das ändert die Datei nicht und gilt, solange das Programm läuft.
+- Eine Zeile des Ergebnisses öffnet kein Formular (das Ergebnis kann Gruppen sein, und die
+  Abfrage ist kein Ort zum Ändern). Der Link zur Tabelle öffnet die Daten.
+- Bei einem Fehler nennt die Seite zu jedem Problem die Stelle („Bedingung 2“,
+  „Sortierung 1“) und den Grund.
 
 ## 8. Formular und Vorlage
 

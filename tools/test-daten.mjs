@@ -13,6 +13,7 @@ const model = await load("daten/model.js");
 const { canon } = await load("daten/write.js");
 const view = await load("daten/listview.js");
 const form = await load("daten/form.js");
+const query = await load("daten/query.js");
 const { kindOf } = await load("previewlib.js");
 const { texts, t, setLanguage } = await load("i18n.js");
 
@@ -51,8 +52,26 @@ for (const file of files) {
   }
   for (const w of want.warnings) seen.add(w[0]);
 }
-// Every code of the files is made by at least one example (zu-gross is made below, the codes of queries come in M3).
-const later = ["feld-unbekannt", "operator-ungueltig", "wert-ungueltig"];
+// The queries of the example projects: the file, the table of the query, then the query itself.
+for (const file of files) {
+  const m = /^\.monacoframe\/abfragen\/(.+)\.abfrage\.json$/.exec(file.rel);
+  if (!m) continue;
+  const key = `abfrage/${m[1]}`;
+  const want = { errors: [], warnings: [], readonly: false, canonical: true, ...expect[file.project][key] };
+  const where = `${file.project} ${key}`;
+  let got = query.parseQuery(m[1], file.text);
+  if (got.ok) {
+    const table = tables.get(`${file.project}/${got.query.table}`);
+    const checked = query.checkQuery(got.query, table);
+    got = checked.ok ? got : checked;
+    if (got.ok) eq(canon("abfrage", got.query) === file.text, want.canonical, `${where}: in the writing style`);
+  }
+  for (const code of got.errors || []) seen.add(code);
+  eq(got.ok ? [] : [...got.errors].sort(), [...want.errors].sort(), `${where}: errors`);
+  eq(!!got.readonly, want.readonly, `${where}: readonly`);
+}
+// Every code of the files is made by at least one example (zu-gross is made below).
+const later = [];
 const spec = readFileSync(path.join(root, "daten", "FORMAT.md"), "utf8");
 const codeList = spec.slice(spec.indexOf("## 12. Fehlercodes"), spec.indexOf("Die Beispielprojekte"));
 const codes = [...codeList.matchAll(/`([a-z]+(?:-[a-z]+)+)`/g)].map(m => m[1]);
@@ -317,6 +336,207 @@ eq(view.nextSort({ key: "a", dir: "desc" }, "b"), { key: "b", dir: "asc" }, "ano
   }
 }
 
+
+// ---------- Queries (query.js) ----------
+
+{
+  const cols = [
+    { key: "name", label: "Name", type: "text" },
+    { key: "status", type: "choice", choices: ["aktiv", "neu", "gone"] },
+    { key: "since", type: "date" },
+    { key: "n", type: "number" },
+    { key: "vip", type: "bool" },
+    { key: "tags", type: "list" },
+    { key: "note", type: "longtext" },
+  ];
+  const table = model.loadTableFile("t", JSON.stringify({ api: 1, columns: cols }));
+  ok(table.ok, "the table of the queries");
+  const rows = [
+    { id: 1, name: "Anna", status: "aktiv", since: "2025-01-01", n: 5, vip: true, tags: ["a", "b"], note: "Hallo Welt" },
+    { id: 2, name: "anna", status: "neu", since: "2024-12-31", n: 2 },
+    { id: 3, name: "Ärger", status: "aktiv", n: 10, tags: ["B"], vip: false },
+    { id: 4, name: "Zoë", since: "2025-06-15", n: 2, tags: [] },
+    { id: 5, name: "Bert", status: "gone", since: "2025-02-30", n: "x", vip: "ja" },
+  ];
+  const run = (q, rs = rows) => {
+    const parsed = query.parseQuery("q", JSON.stringify({ api: 1, table: "t", ...q }));
+    ok(parsed.ok, "parse " + JSON.stringify(q));
+    const checked = query.checkQuery(parsed.query, table);
+    ok(checked.ok, "check " + JSON.stringify(q) + JSON.stringify(checked.problems));
+    return query.runQuery(parsed.query, table.columns, rs);
+  };
+  const ids = (q, mode = "all") => run({ filter: { [mode]: Array.isArray(q) ? q : [q] }, sort: [{ field: "id", dir: "asc" }] }).rows.map(row => row.id);
+  const c = (field, op, value) => ({ field, op, ...(value === undefined ? {} : { value }) });
+
+  // the operators
+  eq(ids(c("status", "=", "AKTIV")), [1, 3], "= ignores case");
+  eq(ids(c("status", "!=", "aktiv")), [2, 4, 5], "!= takes the records without a value too");
+  eq(ids(c("status", "in", ["neu", "GONE"])), [2, 5], "in");
+  eq(ids(c("name", "contains", "NN")), [1, 2], "contains");
+  eq(ids(c("name", "starts", "an")), [1, 2], "starts");
+  eq(ids(c("name", "starts", "ä")), [3], "starts: a letter with an accent");
+  eq(ids(c("name", "=", "ÄRGER")), [3], "= ignores case of letters with accents");
+  eq(ids(c("n", ">=", 5)), [1, 3], ">= (a wrong value is no number: not in)");
+  eq(ids(c("n", "=", 2)), [2, 4], "number =");
+  eq(ids(c("n", "!=", 2)), [1, 3, 5], "number !=");
+  eq(ids(c("n", "<", 5)), [2, 4], "<");
+  eq(ids(c("n", "<=", 5)), [1, 2, 4], "<=");
+  eq(ids(c("n", ">", 5)), [3], ">");
+  eq(ids(c("since", ">=", "2025-01-01")), [1, 4], "date >= (a date that does not exist is no date)");
+  eq(ids(c("since", "<", "2025-01-01")), [2], "date <");
+  eq(ids(c("since", "=", "2025-01-01")), [1], "date =");
+  eq(ids(c("since", "empty")), [3], "date empty");
+  eq(ids(c("since", "notempty")), [1, 2, 4, 5], "date notempty");
+  eq(ids(c("vip", "=", true)), [1], "bool = true");
+  eq(ids(c("vip", "=", false)), [2, 3, 4, 5], "bool = false: no tick, false and a wrong value");
+  eq(ids(c("vip", "!=", true)), [2, 3, 4, 5], "bool != true");
+  eq(ids(c("vip", "empty")), [2, 3, 4, 5], "bool empty is no tick");
+  eq(ids(c("vip", "notempty")), [1], "bool notempty is a tick");
+  eq(ids(c("tags", "contains", "b")), [1, 3], "list contains: an entry is equal, ignoring case");
+  eq(ids(c("tags", "contains", "a")), [1], "list contains is not a part of an entry");
+  eq(ids(c("tags", "empty")), [2, 4, 5], "list empty: none, [] ");
+  eq(ids(c("tags", "notempty")), [1, 3], "list notempty");
+  eq(ids(c("note", "contains", "welt")), [1], "longtext contains");
+  eq(ids(c("note", "empty")), [2, 3, 4, 5], "longtext empty");
+  eq(ids(c("id", ">", 3)), [4, 5], "id >");
+  eq(ids(c("id", "=", 2)), [2], "id =");
+  eq(ids(c("id", "!=", 2)), [1, 3, 4, 5], "id !=");
+  eq(ids(c("id", "<=", 2)), [1, 2], "id <=");
+  eq(ids([c("status", "=", "aktiv"), c("n", ">", 5)]), [3], "all");
+  eq(ids([c("status", "=", "neu"), c("n", ">", 5)], "any"), [2, 3], "any");
+  eq(ids([], "all"), [1, 2, 3, 4, 5], "all of nothing: every record");
+  eq(ids([], "any"), [], "any of nothing: no record (there is nothing that fits)");
+  eq(run({}).rows.map(row => row.id), [1, 2, 3, 4, 5], "no filter: all, in the order of the file");
+  eq(run({}).total, 5, "total");
+
+  // sort, columns, limit
+  const order = q => run(q).rows.map(row => row.id);
+  eq(order({ sort: [{ field: "n", dir: "desc" }] }), [3, 1, 2, 4, 5], "sort desc: a wrong value after the numbers");
+  eq(order({ sort: [{ field: "n", dir: "asc" }] }), [2, 4, 1, 3, 5], "sort asc");
+  eq(order({ sort: [{ field: "status", dir: "asc" }, { field: "n", dir: "desc" }] }), [3, 1, 5, 2, 4], "two keys: the first is the main one, empty last");
+  eq(order({ sort: [{ field: "since", dir: "desc" }] }), [4, 1, 2, 5, 3], "sort by date desc");
+  eq(order({ sort: [{ field: "id", dir: "desc" }] }), [5, 4, 3, 2, 1], "sort by id");
+  {
+    const limited = run({ sort: [{ field: "n", dir: "desc" }], limit: 2 });
+    eq([limited.rows.map(row => row.id), limited.total, limited.cut], [[3, 1], 5, true], "limit: the list is cut, total is not");
+    const whole = run({ limit: 5 });
+    eq([whole.rows.length, whole.cut], [5, false], "limit as large as the list: not cut");
+    const part = run({ filter: { all: [c("status", "=", "aktiv")] }, limit: 1 });
+    eq([part.rows.map(row => row.id), part.total], [[1], 2], "limit after the filter");
+  }
+  eq(run({ columns: ["n", "name", "n"] }).columns.map(column => column.key), ["n", "name"], "columns: in the order of the query, once");
+  eq(run({}).columns.map(column => column.key), cols.map(column => column.key), "no columns: all");
+
+  // groups
+  {
+    const result = run({ groupBy: "status" });
+    eq([result.kind, result.total, result.groups], ["groups", 5, 4], "groups");
+    eq(result.rows.map(row => [row.group, row.count]), [["aktiv", 2], ["gone", 1], ["neu", 1], [undefined, 1]], "groups: by value, empty last");
+    eq(result.columns.map(column => column.key), ["group", "count"], "groups: columns");
+    const byCount = run({ groupBy: "status", sort: [{ field: "count", dir: "desc" }] });
+    eq(byCount.rows.map(row => row.count), [2, 1, 1, 1], "groups: sort by count");
+    eq(byCount.rows.map(row => row.group), ["aktiv", "gone", "neu", undefined], "groups: equal counts stay in the order of the group");
+    const byGroup = run({ groupBy: "status", sort: [{ field: "status", dir: "desc" }] });
+    eq(byGroup.rows.map(row => row.group), ["neu", "gone", "aktiv", undefined], "groups: sort by the group, empty last");
+    const filtered = run({ groupBy: "vip", filter: { all: [c("id", "<", 5)] } });
+    eq(filtered.rows.map(row => [row.group, row.count]), [[false, 3], [true, 1]], "groups of a bool: no tick is false");
+    const tags = run({ groupBy: "tags" });
+    const map = Object.fromEntries(tags.rows.map(row => [String(row.group), row.count]));
+    eq(map, { a: 1, b: 1, B: 1, undefined: 3 }, "groups of a list: each entry counts, none is one group");
+    eq(tags.columns[0].type, "text", "groups of a list show entries as text");
+    const limitedGroups = run({ groupBy: "status", sort: [{ field: "count", dir: "desc" }], limit: 2 });
+    eq([limitedGroups.rows.length, limitedGroups.groups, limitedGroups.cut], [2, 4, true], "groups: limit");
+    eq(run({ groupBy: "n", filter: { all: [c("n", "=", 2)] } }).rows.map(row => [row.group, row.count]), [[2, 2]], "groups of numbers");
+    eq(run({ groupBy: "status", columns: ["name"] }).columns.map(column => column.key), ["group", "count"], "groups: columns is ignored");
+  }
+  // nothing fits
+  eq(run({ filter: { all: [c("n", ">", 100)] } }).rows, [], "no record fits");
+  eq(run({ filter: { all: [c("n", ">", 100)] }, groupBy: "status" }).rows, [], "no group");
+  eq(run({}, []).rows, [], "an empty table");
+
+  // the file of a query and its problems
+  const problems = q => {
+    const parsed = query.parseQuery("q", JSON.stringify({ api: 1, table: "t", ...q }));
+    if (!parsed.ok) return parsed;
+    return query.checkQuery(parsed.query, table);
+  };
+  const bad = (q, code, part, index) => {
+    const result = problems(q);
+    ok(!result.ok, "refused: " + JSON.stringify(q));
+    eq(result.errors, [code], "code of " + JSON.stringify(q));
+    ok(result.problems.some(p => p.code === code && p.part === part && p.index === index), `place of ${JSON.stringify(q)}: ${JSON.stringify(result.problems)}`);
+  };
+  bad({ columns: ["name", "nope"] }, "feld-unbekannt", "columns", 2);
+  bad({ columns: ["id"] }, "feld-unbekannt", "columns", 1);
+  bad({ columns: "name" }, "wert-ungueltig", "columns", undefined);
+  bad({ columns: [3] }, "wert-ungueltig", "columns", 1);
+  bad({ groupBy: "nope" }, "feld-unbekannt", "groupBy", undefined);
+  bad({ groupBy: "id" }, "feld-unbekannt", "groupBy", undefined);
+  bad({ groupBy: 3 }, "wert-ungueltig", "groupBy", undefined);
+  for (const limit of [0, -1, 1.5, "10", null]) bad({ limit }, "wert-ungueltig", "limit", undefined);
+  bad({ filter: [c("n", "=", 1)] }, "wert-ungueltig", "filter", undefined);
+  bad({ filter: {} }, "wert-ungueltig", "filter", undefined);
+  bad({ filter: { all: [], any: [] } }, "wert-ungueltig", "filter", undefined);
+  bad({ filter: { some: [] } }, "wert-ungueltig", "filter", undefined);
+  bad({ filter: { all: "x" } }, "wert-ungueltig", "filter", undefined);
+  bad({ filter: { all: [{ any: [c("n", "=", 1)] }] } }, "wert-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("n", "=", 1), "x"] } }, "wert-ungueltig", "filter", 2);
+  bad({ filter: { all: [c("nope", "=", 1)] } }, "feld-unbekannt", "filter", 1);
+  bad({ filter: { all: [c("name", "<", "m")] } }, "operator-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("note", "=", "x")] } }, "operator-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("tags", "=", "x")] } }, "operator-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("vip", "<", true)] } }, "operator-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("id", "empty")] } }, "operator-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("n", "in", ["1"])] } }, "operator-ungueltig", "filter", 1);
+  bad({ filter: { all: [{ field: "n", op: ["="], value: 1 }] } }, "operator-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("n", ">=", "abc")] } }, "wert-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("n", ">=")] } }, "wert-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("since", ">=", "2025-02-30")] } }, "wert-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("vip", "=", "true")] } }, "wert-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("name", "=", 5)] } }, "wert-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("status", "in", "neu")] } }, "wert-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("status", "in", [])] } }, "wert-ungueltig", "filter", 1);
+  bad({ filter: { all: [c("status", "in", [1])] } }, "wert-ungueltig", "filter", 1);
+  bad({ filter: { all: [{ op: "=", value: 1 }] } }, "wert-ungueltig", "filter", 1);
+  bad({ sort: { field: "n", dir: "asc" } }, "wert-ungueltig", "sort", undefined);
+  bad({ sort: [{ field: "nope", dir: "asc" }] }, "feld-unbekannt", "sort", 1);
+  bad({ sort: [{ field: "n", dir: "up" }] }, "wert-ungueltig", "sort", 1);
+  bad({ sort: [{ field: "n" }] }, "wert-ungueltig", "sort", 1);
+  bad({ sort: [{ field: "count", dir: "asc" }] }, "feld-unbekannt", "sort", 1);
+  bad({ groupBy: "status", sort: [{ field: "n", dir: "asc" }] }, "feld-unbekannt", "sort", 1);
+  ok(problems({ groupBy: "status", sort: [{ field: "status", dir: "asc" }, { field: "count", dir: "desc" }] }).ok, "groups: sort by the group and by count");
+  {
+    const many = problems({ columns: ["x"], limit: 0, filter: { all: [c("n", "<", "a"), c("zz", "=", 1)] } });
+    eq([...many.errors].sort(), ["feld-unbekannt", "wert-ungueltig"], "all kinds of errors, once each");
+    eq(many.problems.length, 4, "every problem has its place");
+  }
+  // the file and the table
+  eq(query.parseQuery("Q", "{}").errors, ["name-ungueltig"], "name of the query");
+  eq(query.parseQuery("q", "{ nope").errors, ["json-ungueltig"], "no JSON");
+  eq(query.parseQuery("q", "[]").errors, ["json-ungueltig"], "a list is no query");
+  eq(query.parseQuery("q", '{"table": "t"}').errors, ["api-fehlt"], "no api");
+  eq(query.parseQuery("q", '{"api": 0, "table": "t"}').errors, ["api-fehlt"], "api 0");
+  eq([query.parseQuery("q", '{"api": 2, "table": "t"}').errors, query.parseQuery("q", '{"api": 2, "table": "t"}').readonly], [["api-neuer"], true], "a newer format");
+  eq(query.parseQuery("q", '{"api": 1}').errors, ["wert-ungueltig"], "no table");
+  eq(query.parseQuery("q", '{"api": 1, "table": 5}').errors, ["wert-ungueltig"], "table is no text");
+  ok(query.parseQuery("q", "\ufeff" + '{"api": 1, "table": "t"}').ok, "a BOM is tolerated");
+  eq(query.checkQuery({ table: "Nope" }, undefined).errors, ["tabelle-fehlt"], "no such table (also for a name that is no name)");
+  eq(query.checkQuery({ table: "x" }, model.loadTableFile("x", "{")).errors, ["tabelle-fehlerhaft"], "a table with an error");
+  eq(query.checkQuery({ table: "x" }, model.loadTableFile("x", "{")).tableErrors, ["json-ungueltig"], "and why");
+  eq(query.parseQuery("q", "{" + " ".repeat(21 * 1024 * 1024) + "}").errors, ["zu-gross"], "a query over 20 MB");
+
+  // does not change what it gets, and a big table is fast
+  const before = JSON.stringify(rows);
+  run({ sort: [{ field: "n", dir: "desc" }], filter: { any: [c("n", ">", 1)] } });
+  eq(JSON.stringify(rows), before, "the records of the table are not changed");
+  const big = Array.from({ length: 20000 }, (_, i) => ({ id: i + 1, name: "n" + (i % 977), status: ["aktiv", "neu", "gone"][i % 3], n: i % 101, since: `20${10 + (i % 15)}-0${1 + (i % 9)}-1${i % 9}`, tags: ["t" + (i % 7)] }));
+  const t0 = Date.now();
+  const bigResult = run({ filter: { all: [c("status", "in", ["aktiv", "neu"]), c("name", "contains", "9"), c("since", ">=", "2015-01-01")] }, sort: [{ field: "name", dir: "asc" }, { field: "n", dir: "desc" }], limit: 100 }, big);
+  const grouped = run({ groupBy: "tags", sort: [{ field: "count", dir: "desc" }] }, big);
+  ok(Date.now() - t0 < 3000, "20 000 records: a query takes " + (Date.now() - t0) + " ms");
+  eq([bigResult.rows.length, grouped.rows.length], [100, 7], "20 000 records: the result");
+}
+
 // ---------- Texts ----------
 
 const fileCodes = codes.filter(code => !later.includes(code) && !["api-neuer", "nextid-zu-klein"].includes(code) && !code.startsWith("wert-") && code !== "pflicht-fehlt");
@@ -336,5 +556,129 @@ for (const file of ["formctl.js", "formpanel.js"]) {
 }
 const previewSource = readFileSync(path.join(js, "preview.js"), "utf8");
 ok(!/dangerouslySetInnerHTML|eval\(/.test(listview + previewSource), "no eval");
+
+// ---------- Pages of queries (queryview.js) ----------
+
+const qview = await load("daten/queryview.js");
+const winQ = "C:\\Users\\a\\proj\\.monacoframe\\abfragen\\aktive-kunden.abfrage.json";
+const posixQ = "/home/a/proj/.monacoframe/abfragen/aktive-kunden.abfrage.json";
+eq(model.queryPlace(winQ), { dir: "C:\\Users\\a\\proj\\.monacoframe", name: "aktive-kunden", sep: "\\" }, "query place on Windows");
+eq(model.queryPlace(posixQ), { dir: "/home/a/proj/.monacoframe", name: "aktive-kunden", sep: "/" }, "query place on Linux and macOS");
+ok(model.queryPlace("/home/a/proj/.monacoframe/daten/x.daten.json") === null, "a data file is no query");
+ok(model.queryPlace("/home/a/proj/abfragen/x.abfrage.json") === null, "a query needs .monacoframe");
+ok(model.queryPlace("/home/a/proj/.monacoframe/abfragen/x.json") === null, "a query needs its ending");
+eq(kindOf("aktive-kunden.abfrage.json", posixQ), "query", "kind of a query");
+eq(kindOf("aktive-kunden.abfrage.json", winQ), "query", "kind of a query on Windows");
+eq(kindOf("aktive-kunden.abfrage.json"), "", "a query by its name only is a file like any other");
+eq(kindOf("x.abfrage.json", "/home/a/proj/abfragen/x.abfrage.json"), "", "not in .monacoframe");
+eq(kindOf("kunden.daten.json", posixQ.replace("abfragen", "daten").replace("aktive-kunden.abfrage", "kunden.daten").replace("kunden.daten.json", "kunden.daten.json")), "table", "a data file stays a table");
+const place = model.queryPlace(posixQ);
+eq(model.projectFile(place, "tabellen", "kunden", "tabelle"), "/home/a/proj/.monacoframe/tabellen/kunden.tabelle.json", "table file of a query");
+eq(model.projectFile(place, "daten", "../x", "daten"), "", "no path in the name of a table");
+eq(model.projectFile(place, "daten", "con", "daten"), "", "no device name");
+eq(model.projectFile(model.queryPlace(winQ), "daten", "kunden", "daten"), "C:\\Users\\a\\proj\\.monacoframe\\daten\\kunden.daten.json", "data file of a query on Windows");
+
+// The pages of the example queries, in both languages.
+const sample = { columns: [
+  { key: "name", type: "text", label: "Name" }, { key: "status", type: "choice", label: "Status", choices: ["neu", "aktiv"] },
+  { key: "vip", type: "bool", label: "VIP" }, { key: "tags", type: "list", label: "Tags" }, { key: "since", type: "date", label: "Seit" },
+  { key: "rating", type: "number", label: "Wert" }] };
+const sampleRows = [
+  { id: 1, name: "<b>Anna</b> & \"Co\"", status: "aktiv", vip: true, tags: ["a"], since: "2025-01-01", rating: 5 },
+  { id: 2, name: "Bruno", status: "neu", vip: false, tags: [], since: "2026-02-02", rating: 3 },
+  { id: 3, name: "Çiğdem", status: "aktiv", since: "2026-03-03" }];
+const runSample = obj => {
+  const q = { api: 1, table: "kunden", ...obj };
+  const checked = query.checkQuery(q, { ok: true, columns: sample.columns, title: "Kunden" });
+  ok(checked.ok, "sample query is fine: " + JSON.stringify(checked));
+  return { q, result: query.runQuery(q, sample.columns, sampleRows) };
+};
+const render = (language, q, result, extra = {}) => {
+  setLanguage(language);
+  const page = qview.queryPage({ title: "x", query: q, result, tableColumns: sample.columns, tableTitle: "Kunden <T>", tableHref: "../daten/kunden.daten.json", css: "", text: t, ...extra });
+  setLanguage("de");
+  return page;
+};
+{
+  const { q, result } = runSample({ filter: { all: [{ field: "status", op: "=", value: "aktiv" }] }, sort: [{ field: "since", dir: "desc" }] });
+  for (const language of ["de", "en"]) {
+    const page = render(language, q, result);
+    ok(!/<b>Anna|<script/i.test(page), `${language}: the page escapes the values`);
+    ok(page.includes("&lt;b&gt;Anna&lt;/b&gt; &amp; &quot;Co&quot;"), `${language}: the value is escaped`);
+    ok(page.includes('data-href="../daten/kunden.daten.json"') && page.includes("Kunden &lt;T&gt;"), `${language}: link to the table`);
+    ok(!page.includes("data-id") && !page.includes("data-new"), `${language}: no record form from a query`);
+    ok(page.includes('<th data-key="id"') && page.includes('<th data-key="name"'), `${language}: headers can be clicked`);
+    eq((page.match(/<tbody>[\s\S]*<\/tbody>/)[0].match(/<tr>/g) || []).length, 2, `${language}: 2 rows`);
+  }
+  ok(render("de", q, result).includes("Filter: Status ist „aktiv“"), "German rule line");
+  ok(render("en", q, result).includes("Filter: Status is “aktiv”"), "English rule line");
+  ok(render("de", q, result).includes("Sortierung: Seit ▼"), "German sort line");
+}
+{
+  const { q, result } = runSample({ filter: { any: [{ field: "vip", op: "=", value: true }, { field: "tags", op: "contains", value: "a" }, { field: "rating", op: ">=", value: 4 }, { field: "since", op: "empty" }] } });
+  const de = render("de", q, result);
+  ok(de.includes("Filter (eine Bedingung genügt): VIP ist ja oder Tags enthält „a“ oder Wert ≥ 4 oder Seit ist leer"), "all kinds of conditions in words: " + de.match(/Filter[^<]*/));
+  ok(de.includes("1 Datensatz"), "one record is said in the singular");
+}
+{
+  const { q, result } = runSample({ groupBy: "vip" });
+  const de = render("de", q, result);
+  ok(de.includes("Gruppen: 2 · 3 Datensätze"), "groups and records (no tick is a group of its own with false): " + de.match(/Gruppen[^<]*/));
+  ok(de.includes("Gruppiert nach: VIP") && de.includes(">ja<") && de.includes(">nein<"), "bool groups are said ja/nein");
+  ok(!de.includes("data-id"), "a group has no record");
+  const sortedPage = render("de", q, result, { sort: { key: "count", dir: "desc" } });
+  ok(sortedPage.includes('<span class="dir">▼</span>'), "the arrow of a click on a header");
+  const tagged = runSample({ groupBy: "tags" });
+  ok(render("de", tagged.q, tagged.result).includes("(leer)"), "the empty group is said");
+  ok(render("en", tagged.q, tagged.result).includes("(empty)"), "the empty group is said in English");
+}
+{
+  const { q, result } = runSample({ limit: 2 });
+  ok(render("de", q, result).includes("2 von 3 Datensätzen"), "cut by the limit: " + render("de", q, result).match(/\d von[^<]*/));
+  ok(render("en", q, result).includes("2 of 3 records"), "cut by the limit, English");
+  const none = runSample({ filter: { all: [{ field: "name", op: "=", value: "nobody" }] } });
+  ok(render("de", none.q, none.result).includes("Kein Datensatz erfüllt die Bedingungen."), "nothing found");
+  ok(!render("de", none.q, none.result).includes("<table>"), "no table without a record");
+  const warn = render("de", q, result, { warnings: [{ id: 1, field: "name", code: "wert-typ" }, { id: 1, field: "gibtsnicht", code: "wert-typ" }, { id: 9, field: "name", code: "wert-typ" }] });
+  ok(warn.includes("1 Warnung") && warn.includes('class="warn"'), "a warning of a shown field is marked once: " + warn.match(/Datens[^<]*/));
+}
+// The pages of errors: every example query that is wrong says where.
+for (const language of ["de", "en"]) {
+  setLanguage(language);
+  for (const file of files) {
+    const m = /^\.monacoframe\/abfragen\/(.+)\.abfrage\.json$/.exec(file.rel);
+    if (!m) continue;
+    const parsed = query.parseQuery(m[1], file.text);
+    let failure = parsed.ok ? null : parsed;
+    if (parsed.ok) {
+      const table = tables.get(`${file.project}/${parsed.query.table}`);
+      const checked = query.checkQuery(parsed.query, table);
+      if (!checked.ok) failure = checked;
+    }
+    if (!failure) continue;
+    const page = qview.queryErrorPage({ title: m[1], errors: failure.errors, problems: failure.problems || [], detail: failure.detail, readonly: failure.readonly, tableErrors: failure.tableErrors || [], css: "", text: t });
+    const items = [...page.matchAll(/<li>([^<]*)<\/li>/g)].map(x => x[1]);
+    ok(items.length >= 1, `${language}: ${m[1]} has a sentence`);
+    ok(items.every(item => !/^(tblErr_|qry\w+_)/.test(item) && !/^[a-z]+(-[a-z]+)*$/.test(item)), `${language}: ${m[1]} no raw code: ${items}`);
+    ok(!/\{\d\}/.test(page), `${language}: ${m[1]} has no open place`);
+  }
+  setLanguage("de");
+}
+{
+  const failure = query.checkQuery({ api: 1, table: "kunden", filter: { all: [{ field: "zzz", op: "=", value: 1 }] }, sort: [{ field: "name", dir: "up" }] }, { ok: true, columns: sample.columns });
+  const page = qview.queryErrorPage({ title: "x", errors: failure.errors, problems: failure.problems, css: "", text: t });
+  ok(page.includes("Bedingung 1: Das Feld „zzz“ gibt es in der Tabelle nicht."), "place and field: " + page.match(/<li>[^<]*/g));
+  ok(page.includes("Sortierung 1: „dir“ muss „asc“ oder „desc“ sein, nicht „up“."), "place and direction");
+  const other = qview.queryErrorPage({ title: "x", errors: ["lesen-fehlgeschlagen"], detail: "<x>", headline: t("qryDataErrTitle", "kunden"), css: "", text: t });
+  ok(other.includes("Die Daten der Tabelle „kunden“ lassen sich nicht lesen") && other.includes("&lt;x&gt;") && other.includes("Die Datei konnte nicht gelesen werden."), "data error page, escaped");
+}
+for (const file of ["queryview.js"]) {
+  const source = readFileSync(path.join(js, "daten", file), "utf8");
+  for (const m of source.matchAll(/\btext\("([A-Za-z0-9_]+)"/g)) ok(m[1] in texts.de && m[1] in texts.en, `text ${m[1]} is used by ${file}`);
+}
+for (const key of Object.keys(texts.de).filter(key => key.startsWith("qry"))) ok(key in texts.en, `qry text ${key} exists in English`);
+for (const key of Object.keys(texts.en).filter(key => key.startsWith("qry"))) ok(key in texts.de, `qry text ${key} exists in German`);
+for (const operator of Object.values(query.OPERATORS).flat()) ok(["=", "!=", "<", "<=", ">", ">=", "contains", "starts", "in", "empty", "notempty"].includes(operator), `operator ${operator} has a word`);
+ok(!/dangerouslySetInnerHTML|eval\(/.test(readFileSync(path.join(js, "daten", "queryview.js"), "utf8")), "no eval in queryview.js");
 
 console.log(`daten: ${checks} checks passed`);

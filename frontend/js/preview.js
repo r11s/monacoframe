@@ -14,7 +14,9 @@ import { prepare } from "./page.js";
 import { render, makeSanitizer } from "./markdown.js";
 import { DOMPurify } from "../vendor/markdown/marked.js";
 import { isDark, linkTarget, markdownCss, printCss, svgCss, svgPage } from "./previewlib.js";
-import { dataPlace, loadDataFile, loadTableFile, tablePathOf } from "./daten/model.js";
+import { dataPlace, loadData, loadDataFile, loadTableFile, projectFile, queryPlace, tablePathOf } from "./daten/model.js";
+import { checkQuery, parseQuery, runQuery } from "./daten/query.js";
+import { queryErrorPage, queryPage } from "./daten/queryview.js";
 import { errorPage, listPage, nextSort, tableCss } from "./daten/listview.js";
 import { create as createPanel } from "./daten/formpanel.js";
 import { create as createForm } from "./daten/formctl.js";
@@ -174,6 +176,7 @@ const escapeText = text => String(text).replace(/[&<>"]/g, ch => ({ "&": "&amp;"
 // never loaded: they are shown by their description.
 export async function makePage(req, options = {}) {
   if (req.kind === "table") return tablePage(req, options);
+  if (req.kind === "query") return queryResult(req, options);
   if (req.kind === "svg") return { page: svgPage(req.text, req.alt || ""), css: svgCss };
   const resource = (doc, base, ref) => backend.pageResource(doc, base, ref, req.folder || "").then(r => (r.err ? null : r));
   const css = markdownCss(req.colors, req.fontSize) + (options.print ? printCss : "");
@@ -214,6 +217,48 @@ async function tablePage(req, options = {}) {
   return { page, css, table: { path: req.path, title, columns: table.columns } };
 }
 
+// The page of a query (daten/FORMAT.md, "Queries"): the text is the query as it is in the tab, the table and its data
+// are read from the disk every time the view is made (a data file that is open and not saved is not seen).
+async function queryResult(req, options = {}) {
+  const css = tableCss(req.colors, req.fontSize, isDark(req.colors.bg));
+  const place = queryPlace(req.path);
+  const name = place ? place.name : req.alt || "";
+  const problem = (failure, headline) => ({
+    page: queryErrorPage({ title: name, errors: failure.errors, problems: failure.problems || [], detail: failure.detail,
+      readonly: failure.readonly, tableErrors: failure.tableErrors || [], headline, css, text: t }), css, table: null,
+  });
+  const parsed = parseQuery(name, req.text);
+  if (!parsed.ok) return problem(parsed);
+  const query = parsed.query;
+  // The table and its data: the files of the same name (a name that is no name is a table that does not exist).
+  let table;
+  const tablePath = place ? projectFile(place, "tabellen", query.table, "tabelle") : "";
+  if (tablePath) {
+    const file = await backend.readDaten(tablePath);
+    if (!file.err) table = loadTableFile(query.table, file.text);
+    else if (file.err === "tooLarge") table = { ok: false, errors: ["zu-gross"], detail: "", readonly: false };
+  }
+  const checked = checkQuery(query, table);
+  if (!checked.ok) return problem(checked);
+  let data = { ok: true, rows: [], warnings: [] };   // no data file: no record (a table that is new)
+  const dataPath = projectFile(place, "daten", query.table, "daten");
+  const file = await backend.readDaten(dataPath);
+  if (file.err === "tooLarge") data = { ok: false, errors: ["zu-gross"] };
+  else if (file.err && file.err !== "missing") data = { ok: false, errors: ["lesen-fehlgeschlagen"], detail: String(file.err) };
+  else if (!file.err) data = loadData(file.text, table.columns);
+  if (!data.ok) {
+    return problem({ errors: data.errors, detail: data.detail, readonly: false },
+      t("qryDataErrTitle", query.table));
+  }
+  const result = runQuery(query, table.columns, data.rows);
+  const title = table.title || query.table;
+  const page = queryPage({
+    title: name, query, result, tableColumns: table.columns, tableTitle: title,
+    tableHref: `../daten/${query.table}.daten.json`, warnings: data.warnings, sort: sorts.get(req.path) || null, css, text: t,
+  });
+  return { page, css, table: null };
+}
+
 // Makes the page of req and puts it into the frame.
 async function build(req) {
   const mine = ++generation;
@@ -244,7 +289,7 @@ function listen(doc) {
   doc.addEventListener("click", event => {
     // A click on the header of a column of a table: sort by it.
     const header = event.target.closest?.("th[data-key]");
-    if (header && shown === "table" && request) {
+    if (header && (shown === "table" || shown === "query") && request) {
       const next = nextSort(sorts.get(request.path), header.dataset.key);
       if (next) sorts.set(request.path, next);
       else sorts.delete(request.path);

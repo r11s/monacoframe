@@ -5,7 +5,7 @@
     go test .                      # the model, the session, the settings, the file list
     node tools/test-fuzzy.mjs      # the search of Quick Open
     node tools/test-logic.mjs      # texts, settings, shortcuts
-    node tools/test-daten.mjs      # tables: formats, errors, sorting (daten/FORMAT.md)   (all: npm test)
+    node tools/test-daten.mjs      # tables and queries: formats, errors, sorting, filters, groups (daten/FORMAT.md)   (all: npm test)
     node tools/make-daten-demo.mjs <folder>   # writes the example projects kunden-demo and grenzfaelle-demo
 
 The Go tests need only Go. The Node tests need only Node (no `npm install`).
@@ -106,3 +106,8 @@ after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Ma
 **Install** (see the README)
 - [ ] The install script: fresh install, update while the program runs (it waits), remove. Start menu / application menu / Launchpad entry has the icon.
 - [ ] Settings are still there after update and after remove.
+- [ ] Queries: open the folder `kunden-demo`, then `.monacoframe\abfragen\aktive-kunden.abfrage.json`: it shows as a list (button "View"), with the rules in words, a link "Table: Kunden" and the records that fit; a click on the link opens the data of the table in a new tab. `kunden-pro-status` shows groups with their number, `vip-kunden` and `handwerk` a filter on a tick and on a list, `offene-aufgaben` two sort keys.
+- [ ] A click on a header sorts the shown result (arrow; up, down, back to the order of the query); the file is not changed. A click on a row opens nothing (no form).
+- [ ] Change a value in the data of the table, save, then switch the query to Source and back to View: the result shows the change (no live update; an unsaved change is not seen).
+- [ ] Edit the query in the source (a new condition, `limit`, `groupBy`), save, View: the result follows. Wrong ones in `grenzfaelle-demo\.monacoframe\abfragen` (`abfrage-feld`, `-operator`, `-wert`, `-verschachtelt`, `-ohne-tabelle`, `-tabelle-kaputt`, `-json`, `-api-neuer`): a message with the place ("Condition 1") and the reason, nothing is run; `abfrage-ok` and `abfrage-gruppe` show ⚠ marks for wrong values. A query on a table without data file shows "No record fits the conditions."
+- [ ] View > Show as HTML on a query: the browser shows the same page without a button for new records. Dark and light color schemes are readable.

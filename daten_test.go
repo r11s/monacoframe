@@ -56,6 +56,25 @@ func TestReadDaten(t *testing.T) {
 	}
 }
 
+func TestReadDatenMissing(t *testing.T) {
+	s := &FileService{}
+	path := project(t, "tabellen", "kunden.tabelle.json", "{}")
+	home := filepath.Dir(filepath.Dir(path))
+	// No file in a folder that is there, and no folder at all: "missing", not an error of the system.
+	for name, missing := range map[string]string{
+		"no file":   filepath.Join(home, "tabellen", "andere.tabelle.json"),
+		"no folder": filepath.Join(home, "daten", "kunden.daten.json"),
+	} {
+		if got := s.ReadDaten(missing); got.Err != errMissing || got.Name != filepath.Base(missing) {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+	// A path that is not allowed stays an error, whether the file is there or not.
+	if got := s.ReadDaten(filepath.Join(home, "tabellen", "Gross.tabelle.json")); got.Err == "" || got.Err == errMissing {
+		t.Errorf("a name that is not allowed: %+v", got)
+	}
+}
+
 func TestReadDatenRefuses(t *testing.T) {
 	s := &FileService{}
 	other := t.TempDir()
