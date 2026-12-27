@@ -32,6 +32,11 @@ th .dir { opacity: 0.7; margin-left: 0.3em; }
 td.id { text-align: right; opacity: 0.6; }
 td.num { text-align: right; }
 td.nowrap { white-space: nowrap; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: color-mix(in srgb, ${colors.fg} 7%, transparent); }
+tbody tr.sel td { background: color-mix(in srgb, ${colors.link || colors.fg} 20%, transparent); }
+button.add { font: inherit; color: inherit; background: ${colors.bar}; border: 1px solid ${colors.line}; border-radius: 4px; padding: 3px 12px; cursor: pointer; margin: 0 0 1em; }
+button.add:hover { border-color: ${colors.link || colors.fg}; }
 td.warn { box-shadow: inset 0 -2px 0 ${warn}; }
 td.warn .mark { color: ${warn}; margin-right: 0.3em; }
 .tag { background: ${colors.bar}; border: 1px solid ${colors.line}; border-radius: 4px; padding: 0 6px; margin-right: 4px; white-space: nowrap; }
@@ -87,8 +92,9 @@ function cellContent(column, value) {
   }
 }
 
-// The page of a table: { title, columns, rows, warnings, sort, css, text, limit }.
-export function listPage({ title, columns, rows, warnings, sort, css, text, limit = LIST_LIMIT }) {
+// The page of a table: { title, columns, rows, warnings, sort, css, text, limit, editable }. editable: with the button for a new record
+// (it is data-new: preview.js hears the click; a click on a row, which has data-id, is heard too).
+export function listPage({ title, columns, rows, warnings, sort, css, text, limit = LIST_LIMIT, editable = false }) {
   const sorted = sortRows(rows, columns, sort);
   const shown = sorted.length > limit ? sorted.slice(0, limit) : sorted;
   const marks = new Map();
@@ -114,11 +120,12 @@ export function listPage({ title, columns, rows, warnings, sort, css, text, limi
       const mark = code ? `<span class="mark">⚠</span>` : "";
       return `<td${classes ? ` class="${classes}"` : ""}${tip ? ` title="${esc(tip)}"` : ""}>${mark}${content.html}</td>`;
     }).join("");
-    return `<tr><td class="id">${esc(row.id)}</td>${cells}</tr>`;
+    return `<tr data-id="${esc(row.id)}"><td class="id">${esc(row.id)}</td>${cells}</tr>`;
   }).join("");
   const empty = rows.length === 0 ? `<p class="meta">${esc(text("tblEmpty"))}</p>` : "";
   const cut = sorted.length > shown.length ? `<p class="more">${esc(text("tblCut", shown.length, sorted.length))}</p>` : "";
-  return head(css, title) + `<h1>${esc(title)}</h1><p class="meta">${esc(meta)}</p>` +
+  const add = editable ? `<p><button class="add" type="button" data-new>${esc(text("frmAdd"))}</button></p>` : "";
+  return head(css, title) + `<h1>${esc(title)}</h1><p class="meta">${esc(meta)}</p>` + add +
     notes.map(note => `<p class="note">⚠ ${esc(note)}</p>`).join("") + empty +
     (rows.length > 0 ? `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table>` : "") + cut + `</body></html>`;
 }

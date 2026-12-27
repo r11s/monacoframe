@@ -96,7 +96,7 @@ export function loadTable(text) {
   return { ok: true, title: typeof object.title === "string" ? object.title : "", columns: list };
 }
 
-const isEmpty = value => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
+export const isEmpty = value => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
 
 export function isDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

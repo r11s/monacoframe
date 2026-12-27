@@ -1,7 +1,8 @@
 # Daten: Tabellen, Abfragen, Formulare
 
-Stand: Meilenstein M0 (Entwurf). Arbeitsname des Bausteins: `daten`.
-Diese Seite legt die Dateiformate fest. Sie enthält noch keinen Programmcode.
+Stand: Meilenstein M2 (Tabelle als Liste, Formular für einen Datensatz). Arbeitsname
+des Bausteins: `daten`. Diese Seite legt die Dateiformate fest. Abschnitte, die
+noch nicht umgesetzt sind, sind als „Skizze“ gekennzeichnet.
 Ändert sich später etwas, ändert sich zuerst diese Seite.
 
 Die Schlüssel in den Dateien sind englisch (wie in `plugin.json`), die Oberfläche
@@ -231,11 +232,47 @@ Sprachregel des Systems (ä sortiert bei a). Ein Operator, der zum Typ nicht pas
 ein ungültiges `limit` (`wert-ungueltig`) ist ein Fehler der Abfrage, keine leere
 Antwort. Eine Abfrage mit Fehler wird nicht ausgeführt.
 
-## 8. Formular und Vorlage (Skizze, wird in M2 festgelegt)
+## 8. Formular und Vorlage
+
+### Das erzeugte Formular (ab M2, so arbeitet das Programm)
 
 Ohne Datei **erzeugt** das Programm das Formular aus der Tabelle: alle Spalten in
-ihrer Reihenfolge, Typ bestimmt das Eingabefeld. Eine Datei
-`formulare/<name>.formular.json` ist nur für Sonderfälle da:
+ihrer Reihenfolge, der Typ bestimmt das Eingabefeld. Es steht in einem Streifen
+neben der Liste: ein Klick auf eine Zeile öffnet den Datensatz, „Neuer Datensatz“
+einen leeren.
+
+| Typ | Feld | Eingabe |
+|---|---|---|
+| `text` | eine Zeile | wird an den Enden gekürzt, leer = kein Wert |
+| `longtext` | mehrere Zeilen | wird an den Enden gekürzt |
+| `number` | Textfeld | Punkt oder Komma als Dezimalzeichen (`2,5` = `2.5`), keine Tausenderpunkte |
+| `date` | Textfeld und „Heute“ | `JJJJ-MM-TT`, auch `T.M.JJJJ`; wird als `JJJJ-MM-TT` gespeichert |
+| `bool` | Kästchen | nicht angehakt = der Schlüssel fehlt |
+| `choice` | Auswahlliste | mit leerer Zeile; ein Wert, den die Tabelle nicht kennt, wird trotzdem gezeigt |
+| `list` | mehrere Zeilen | ein Eintrag pro Zeile, leere Zeilen entfallen |
+
+Regeln:
+
+- **Prüfung wie beim Lesen** (Abschnitt 5): Das Formular nimmt keinen falschen Wert
+  an. Die Meldung steht unter dem Feld. Dazu kommt `wert-zahl` (keine Zahl).
+  Ein Pflichtfeld darf nicht leer sein (`bool` ist nie Pflicht).
+- **Was nicht angefasst wurde, bleibt.** Ein Feld, das noch den Wert vom Öffnen hat,
+  behält den Wert aus der Datei, wie er dort steht (`false`, `null`, `[]`). Es wird
+  trotzdem geprüft: ein falscher Wert in der Datei muss im Formular behoben werden,
+  damit man speichern kann (die Warnung steht schon beim Öffnen unter dem Feld).
+- **Neue Datensätze:** `default` der Spalte, bei `date` auch `{heute}`. Die `id` ist
+  `nextId`, danach wird `nextId` um 1 erhöht. Fehlt `nextId` oder ist es zu klein,
+  wird es beim Speichern richtiggestellt.
+- **Löschen** fragt nach. Die `id` wird nie wieder vergeben (`nextId` bleibt).
+- **Unbekannte Schlüssel** im Datensatz und in der Datei bleiben erhalten.
+- Das Formular speichert die ganze Datei im Schreibstil (Abschnitt 3): `\n`,
+  kein BOM, feste Reihenfolge. Ein Datensatz ohne Änderung ändert die Datei nicht.
+- Die Liste zeigt höchstens 5000 Datensätze (Hinweis unter der Liste). Mehr kann man
+  im Quellcode bearbeiten.
+
+### Skizze (noch nicht umgesetzt): Formular-Datei und Vorlage
+
+Eine Datei `formulare/<name>.formular.json` ist nur für Sonderfälle da:
 
 ```json
 {
@@ -273,13 +310,22 @@ Pfade, kein `..`, keine Links, Grenzen für Anzahl und Größe.
 
 ## 10. Schreiben
 
-- **Atomar:** erst in eine Temp-Datei im selben Ordner, dann ersetzen.
-- **Änderung von außen:** Beim Laden merkt sich das Programm Änderungszeit und Größe.
-  Vor dem Schreiben prüft es beides. Hat sich die Datei geändert, schreibt es nicht
-  und fragt: neu laden oder die eigene Fassung trotzdem speichern.
+- **Atomar:** erst in eine Temp-Datei im selben Ordner, dann ersetzen (so schreibt
+  MonacoFrame jede Datei).
+- **Änderung von außen:** Das Programm merkt sich den Inhalt (Prüfsumme) der Datei,
+  wie es sie gelesen oder zuletzt geschrieben hat. Vor dem Schreiben prüft es, ob die
+  Datei noch diesen Inhalt hat. Wenn nicht, schreibt es nicht und fragt: überschreiben
+  oder abbrechen. Nur der Inhalt zählt, nicht das Datum. Beim Abbrechen bleibt alles
+  wie vorher, das Formular bleibt offen.
+- **Das Formular schreibt zuerst die Datei** und übernimmt den neuen Text erst danach
+  in den Tab. Schlägt das Schreiben fehl, ist der Tab unverändert. Nach dem Speichern
+  gilt „Rückgängig“ im Quellcode wie für jede Änderung.
+- **Der Editor beobachtet Dateien nicht.** Eine Änderung von außen zeigt sich erst beim
+  Speichern (Frage oben). Die Tabellendefinition wird bei jedem Aufbau der Ansicht neu
+  gelesen.
 - **Mehrere Fenster** auf dasselbe Projekt gelten als „Änderung von außen“.
-- **Fehlerhafte Datei:** wird nie überschrieben. Die Verwaltung zeigt die Meldung
-  mit Dateiname und Zeile, soweit bekannt, und bietet den Quellcode an.
+- **Fehlerhafte Datei:** wird nie überschrieben. Es gibt dann kein Formular, nur die
+  Meldung und den Quellcode.
 - **Löschen** eines Datensatzes verlangt eine Bestätigung. Einen Papierkorb gibt es
   in Version 1 nicht (Git ist das Netz).
 

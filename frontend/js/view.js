@@ -319,10 +319,12 @@ export function formatDocument(buffer) {
 
 // replaceAll puts a new text in place of the whole text of the file that is shown, as one step that undo takes back
 // (the cursor stays where it was, as far as the new text reaches).
-export function replaceAll(buffer, text) {
+// options.lf: the file gets LF as its line end (a text with CRLF in it is changed too).
+export function replaceAll(buffer, text, options = {}) {
   if (editor.getModel() !== buffer.model) return false;
   const cursor = editor.getPosition();
   editor.pushUndoStop();
+  if (options.lf && buffer.model.getEOL() !== "\n") buffer.model.setEOL(monaco.editor.EndOfLineSequence.LF);
   editor.executeEdits("replace", [{ range: buffer.model.getFullModelRange(), text }]);
   editor.pushUndoStop();
   if (cursor) editor.setPosition(buffer.model.validatePosition(cursor));

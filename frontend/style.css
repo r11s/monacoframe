@@ -63,9 +63,42 @@ body {
 #edit-area[hidden] { display: none; }
 #editor { flex: 1 1 0; min-height: 0; min-width: 0; }
 /* The rendered view of a Markdown or SVG file (preview.js) takes the place of the editor. */
-#preview { flex: 1 1 0; min-width: 0; background: var(--bg); }
+#preview { flex: 1 1 0; min-width: 0; display: flex; background: var(--bg); }
 #preview[hidden] { display: none; }
-#preview-frame { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+#preview-frame { display: block; flex: 1 1 0; min-width: 0; height: 100%; border: 0; background: #fff; }
+/* The form of one record of a table (daten/formpanel.js) beside the list. */
+#daten-form { flex: none; width: 340px; max-width: 60%; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--bg); }
+#daten-form[hidden] { display: none; }
+.frm-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--bar); }
+.frm-title { flex: 1; margin: 0; font-size: 1.1em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#daten-form button { font: inherit; color: inherit; background: var(--bar); border: 1px solid var(--line); border-radius: 3px; padding: 3px 12px; cursor: pointer; }
+#daten-form button:hover:enabled, #daten-form button:focus-visible { border-color: var(--accent); outline: none; }
+#daten-form button:disabled { opacity: 0.5; cursor: default; }
+#daten-form .frm-x { border: 0; background: none; padding: 0 6px; font-size: 1.4em; line-height: 1; }
+.frm-body { flex: 1 1 auto; overflow-y: auto; padding: 8px 12px; }
+.frm-field { margin: 0 0 10px; }
+.frm-label { display: block; margin: 0 0 2px; font-weight: 600; }
+.frm-req { color: var(--error-fg); }
+.frm-field input[type="text"], .frm-field textarea, .frm-field select {
+  display: block; width: 100%; font: inherit; color: inherit; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 3px; padding: 3px 6px;
+}
+.frm-field textarea { resize: vertical; }
+.frm-field input:focus, .frm-field textarea:focus, .frm-field select:focus { outline: 1px solid var(--accent); outline-offset: -1px; }
+.frm-field [aria-invalid] { border-color: var(--error-fg); }
+.frm-line { display: flex; gap: 6px; }
+.frm-line input { flex: 1 1 auto; }
+.frm-bool { display: flex; align-items: center; gap: 8px; }
+.frm-bool .frm-label { margin: 0; font-weight: normal; }
+.frm-hint { margin-top: 2px; opacity: 0.7; font-size: 0.92em; }
+.frm-err { margin-top: 2px; color: var(--error-fg); font-size: 0.95em; }
+.frm-err[hidden], .frm-msg[hidden] { display: none; }
+.frm-msg { margin: 0 12px 8px; padding: 6px 10px; border-radius: 3px; background: var(--error-bg); color: var(--error-text, var(--error-fg)); }
+.frm-foot { display: flex; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--bar); }
+.frm-space { flex: 1; }
+#daten-form .frm-save { background: var(--accent); border-color: var(--accent); color: #fff; }
+#daten-form .frm-delete { color: var(--error-fg); }
+:root[data-theme="dark"] #daten-form .frm-save { color: #1e1e1e; }
 #edit-area.viewing #editor { display: none; }
 /* The switch in the status line: a button that looks like the texts around it. */
 #viewmode { font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px dotted var(--dim, currentColor); padding: 0; cursor: pointer; }

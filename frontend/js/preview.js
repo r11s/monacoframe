@@ -16,13 +16,17 @@ import { DOMPurify } from "../vendor/markdown/marked.js";
 import { isDark, linkTarget, markdownCss, printCss, svgCss, svgPage } from "./previewlib.js";
 import { dataPlace, loadDataFile, loadTableFile, tablePathOf } from "./daten/model.js";
 import { errorPage, listPage, nextSort, tableCss } from "./daten/listview.js";
+import { create as createPanel } from "./daten/formpanel.js";
+import { create as createForm } from "./daten/formctl.js";
 
 const pane = document.getElementById("preview");
 const frame = document.getElementById("preview-frame");
 
 const sanitizer = makeSanitizer(DOMPurify);
 const DELAY = 200;       // ms after the last keystroke
-let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {}, edit: () => {} };
+let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {}, edit: () => {}, tableText: () => "", changeTable: async () => false, ask: async () => "" };
+let records = null;      // the form of a record of the table that is shown (daten/formctl.js), made by init
+let selected = null;     // the id of the record that the form shows (the list marks it)
 let request = null;      // what is shown (the last show or update)
 let shown = "";          // "markdown", "svg" or "table": what the frame holds now (or is about to)
 const sorts = new Map(); // the sort of each table (by the path of its file): { key, dir }, as long as the program runs
@@ -33,15 +37,26 @@ let timer = 0;
 
 // init({ openFile(path), openWeb(url), contextMenu(x, y), edit(line) }): openFile is called for a link to a file,
 // openWeb for a web address, contextMenu for a right click in the page (x, y in the window), edit for a double
-// click on a block of Markdown (the tab goes back to the source, at that line).
+// click on a block of Markdown (the tab goes back to the source, at that line). For the form of a record of a table:
+// tableText() is the text of the data file as it is in the tab now, changeTable(text) puts a new text into the tab
+// and saves it (true if it was saved), ask(message, choices) asks the person (dialog.js).
 export function init(options) {
   hooks = { ...hooks, ...options };
+  records = createForm({
+    panel: createPanel(document.getElementById("daten-form"), t),
+    text: t,
+    getText: () => hooks.tableText(),
+    change: text => hooks.changeTable(text),
+    ask: (message, choices) => hooks.ask(message, choices),
+    select: id => { selected = id; markSelected(); },
+  });
   // Every page that is loaded gets the listeners, however many pages were started before it: a page that was
   // replaced while it loaded must not be left without them.
   frame.addEventListener("load", () => {
     if (!shown) return; // the empty page after hide()
     loaded = true;
     listen(frame.contentDocument);
+    markSelected();
     scrollTo(request);
   });
 }
@@ -67,6 +82,7 @@ export function update(req) {
 
 export function hide() {
   clearTimeout(timer);
+  if (records) records.drop();
   generation++;
   pane.hidden = true;
   shown = "";
@@ -143,13 +159,21 @@ function lineAt(doc, y) {
   return block.line + Math.floor(share * Math.max(block.end - block.line - 1, 0)) + 1;
 }
 
+// The row of the record that the form shows gets a mark.
+function markSelected() {
+  const doc = frame.contentDocument;
+  if (!doc || !doc.body || shown !== "table") return;
+  for (const row of doc.querySelectorAll("tr.sel")) row.classList.remove("sel");
+  if (selected !== null) doc.querySelector(`tr[data-id="${selected}"]`)?.classList.add("sel");
+}
+
 const escapeText = text => String(text).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 
 // makePage(req, options) makes the page of a file as it is shown (or printed): { page, css }. req: see show.
 // options.print: with the rules for the printer; options.title: for the title of the page. Pictures from the web are
 // never loaded: they are shown by their description.
 export async function makePage(req, options = {}) {
-  if (req.kind === "table") return tablePage(req);
+  if (req.kind === "table") return tablePage(req, options);
   if (req.kind === "svg") return { page: svgPage(req.text, req.alt || ""), css: svgCss };
   const resource = (doc, base, ref) => backend.pageResource(doc, base, ref, req.folder || "").then(r => (r.err ? null : r));
   const css = markdownCss(req.colors, req.fontSize) + (options.print ? printCss : "");
@@ -161,12 +185,12 @@ export async function makePage(req, options = {}) {
 
 // The page of a data file (daten/FORMAT.md): the table of it is read again every time, so a change of the file
 // of the table shows when the view is made again (switching to the view, a click on a header).
-async function tablePage(req) {
+async function tablePage(req, options = {}) {
   const css = tableCss(req.colors, req.fontSize, isDark(req.colors.bg));
   const place = dataPlace(req.path);
   const name = place ? place.name : req.alt || "";
   const problem = (errors, detail = "", readonly = false) => ({
-    page: errorPage({ title: name, errors, detail, readonly, css, text: t }), css,
+    page: errorPage({ title: name, errors, detail, readonly, css, text: t }), css, table: null,
   });
   // The table is the file of the same name in tabellen/ (no path: the name of the data file is not a name).
   const tablePath = tablePathOf(req.path);
@@ -182,22 +206,25 @@ async function tablePage(req) {
     if (data.tableErrors) errors.push(...data.tableErrors.map(code => ({ code })));
     return problem(errors, data.detail, data.readonly);
   }
+  const title = table.title || name;
   const page = listPage({
-    title: table.title || name, columns: table.columns, rows: data.rows, warnings: data.warnings,
-    sort: sorts.get(req.path) || null, css, text: t,
+    title, columns: table.columns, rows: data.rows, warnings: data.warnings,
+    sort: sorts.get(req.path) || null, css, text: t, editable: !options.print,
   });
-  return { page, css };
+  return { page, css, table: { path: req.path, title, columns: table.columns } };
 }
 
 // Makes the page of req and puts it into the frame.
 async function build(req) {
   const mine = ++generation;
-  const { page, css } = await makePage(req);
+  const { page, css, table } = await makePage(req);
   if (mine !== generation) return;
+  if (records) records.setTable(req.kind === "table" ? table || null : null); // a form of another table goes
   const doc = frame.contentDocument;
   // The same kind with the same style: only the content is replaced, so nothing flickers and the place stays.
   if (req.kind === shown && css === shownCss && loaded && doc && doc.body) {
     doc.body.innerHTML = new DOMParser().parseFromString(page, "text/html").body.innerHTML;
+    markSelected();
     return;
   }
   shown = req.kind;
@@ -223,6 +250,18 @@ function listen(doc) {
       else sorts.delete(request.path);
       build(request);
       return;
+    }
+    // A click on "New record" or on a row of a table: the form.
+    if (shown === "table" && records) {
+      if (event.target.closest?.("button[data-new]")) {
+        records.add();
+        return;
+      }
+      const row = event.target.closest?.("tbody tr[data-id]");
+      if (row && !doc.defaultView.getSelection().toString()) {
+        records.edit(Number(row.dataset.id));
+        return;
+      }
     }
     const link = event.target.closest?.("a[data-link]");
     if (!link) return;

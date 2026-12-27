@@ -12,6 +12,7 @@ const load = file => import(pathToFileURL(path.join(js, file)));
 const model = await load("daten/model.js");
 const { canon } = await load("daten/write.js");
 const view = await load("daten/listview.js");
+const form = await load("daten/form.js");
 const { kindOf } = await load("previewlib.js");
 const { texts, t, setLanguage } = await load("i18n.js");
 
@@ -151,10 +152,14 @@ const page = (rows, extra = {}) => view.listPage({ title: "T<i>tle", columns, ro
   ok(page([]).includes(t("tblEmpty")) && !page([]).includes("<table>"), "an empty table says so");
   const many = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: "n" + i }));
   const cut = page(many, { limit: 5 });
-  eq([...cut.matchAll(/<tr><td class="id">/g)].length, 5, "only the first rows are written");
+  eq([...cut.matchAll(/<tr data-id="\d+"><td class="id">/g)].length, 5, "only the first rows are written");
   ok(cut.includes(t("tblCut", 5, 12)), "and it says so");
   eq([...page(many, { sort: { key: "name", dir: "desc" }, limit: 3 }).matchAll(/<td class="id">(\d+)</g)].map(m => m[1]), ["10", "9", "8"], "the sort comes before the cut (n9 n8 n7 as text, their ids are 10 9 8)");
   ok(page([{ id: 1 }]).includes("1 Datensatz") && !page([{ id: 1 }]).includes("1 Datensätze"), "one record");
+  ok(!page([{ id: 1 }]).includes("data-new"), "no button for a new record where the page is not for editing (print)");
+  const editable = view.listPage({ title: "T", columns: [{ key: "name", label: "Name", type: "text" }], rows: [{ id: 7, name: "<b>" }], warnings: [], sort: null, css, text: t, editable: true });
+  ok(editable.includes("<button class=\"add\" type=\"button\" data-new>" + t("frmAdd") + "</button>") && editable.includes('<tr data-id="7">'), "the button for a new record and the id of each row");
+  ok(page([]).length > 0 && view.listPage({ title: "T", columns: [], rows: [], warnings: [], sort: null, css, text: t, editable: true }).includes("data-new"), "an empty table has the button too");
 }
 {
   const error = view.errorPage({ title: "x", errors: [{ code: "json-ungueltig" }, { code: "tabelle-fehlerhaft", arg: "kunden" }], detail: "Unexpected <token>", readonly: false, css, text: t });
@@ -166,6 +171,151 @@ eq(view.nextSort(null, "a"), { key: "a", dir: "asc" }, "first click: up");
 eq(view.nextSort({ key: "a", dir: "asc" }, "a"), { key: "a", dir: "desc" }, "second click: down");
 eq(view.nextSort({ key: "a", dir: "desc" }, "a"), null, "third click: the order of the file");
 eq(view.nextSort({ key: "a", dir: "desc" }, "b"), { key: "b", dir: "asc" }, "another column: up");
+
+
+// ---------- The form of one record (form.js) ----------
+
+{
+  const cols = [
+    { key: "name", label: "Name", type: "text", required: true },
+    { key: "note", type: "longtext" },
+    { key: "age", type: "number", min: 0, max: 150, integer: true },
+    { key: "price", type: "number" },
+    { key: "since", type: "date", default: "{heute}" },
+    { key: "vip", type: "bool" },
+    { key: "state", type: "choice", choices: ["neu", "aktiv"], default: "neu" },
+    { key: "tags", type: "list" },
+  ];
+  const fileText = (rows, nextId = 10, extra = {}) => canon("daten", { api: 1, nextId, rows, ...extra }, cols);
+  const base = [
+    { id: 1, name: "Anna", age: 30, vip: true, state: "aktiv", tags: ["a", "b"], extra: { x: 1 } },
+    { id: 2, name: "Bruno", vip: false, note: "Zeile1\r\nZeile2" },
+  ];
+  const text = fileText(base, 3);
+
+  // fields of a record and of a new one
+  eq(form.toFields(cols, base[0]), { name: "Anna", note: "", age: "30", price: "", since: "", vip: true, state: "aktiv", tags: "a\nb" }, "toFields");
+  eq(form.toFields(cols, base[1]).note, "Zeile1\nZeile2", "toFields: line breaks are \\n");
+  eq(form.toFields(cols, { id: 5, age: "viel", tags: "x", name: 7, vip: "ja" }), { name: "7", note: "", age: "viel", price: "", since: "", vip: false, state: "", tags: "x" }, "toFields: a wrong value is shown as it is");
+  eq(form.newFields(cols, new Date(2026, 11, 27)), { name: "", note: "", age: "", price: "", since: "2026-12-27", vip: false, state: "neu", tags: "" }, "newFields: default, {heute}");
+  eq(form.today(new Date(2026, 0, 5)), "2026-01-05", "today: two digits");
+
+  // numbers
+  for (const [text_, value] of [["3", 3], [" 2,5 ", 2.5], ["2.5", 2.5], ["-0.5", -0.5], ["1e3", 1000], [".5", 0.5], ["+4", 4]]) eq(form.parseNumber(text_), value, `number ${text_}`);
+  for (const text_ of ["", "abc", "1,000.5", "1.2.3", "--1", "1e", "Infinity", "0x10", "1 000"]) eq(form.parseNumber(text_), null, `no number: ${text_}`);
+
+  // reading new fields
+  const read = (fields, baseFields = null, row = null) => form.readFields(cols, { ...form.newFields(cols, new Date(2026, 11, 27)), ...fields }, baseFields, row);
+  {
+    const { values, errors } = read({ name: "  Neu ", age: "42", price: "2,50", since: "5.1.2026", vip: true, tags: " a \n\n b \n", note: "\r\nx\r\n" });
+    eq(errors, {}, "a good new record: no errors");
+    eq(values, { name: "Neu", note: "x", age: 42, price: 2.5, since: "2026-01-05", vip: true, state: "neu", tags: ["a", "b"] }, "values: trimmed, typed, German date, list");
+  }
+  {
+    const { values, errors } = read({ name: "", vip: false, state: "", since: "", age: "" });
+    eq(errors, { name: "pflicht-fehlt" }, "empty required field");
+    eq(values.vip, undefined, "an unchecked box is no key");
+    eq(values.state, undefined, "an empty choice is no key");
+  }
+  eq(read({ name: "x", age: "abc" }).errors, { age: "wert-zahl" }, "no number");
+  eq(read({ name: "x", age: "2,5" }).errors, { age: "wert-bereich" }, "integer");
+  eq(read({ name: "x", age: "200" }).errors, { age: "wert-bereich" }, "max");
+  eq(read({ name: "x", since: "2026-02-30" }).errors, { since: "wert-datum" }, "date does not exist");
+  eq(read({ name: "x", since: "31.2.2026" }).errors, { since: "wert-datum" }, "German date that does not exist");
+  eq(read({ name: "x", state: "weg" }).errors, { state: "wert-auswahl" }, "not in the choices");
+  eq(read({ name: "a".repeat(1001) }).errors, { name: "wert-lang" }, "text too long");
+  eq(read({ name: "x", tags: "a".repeat(201) }).errors, { tags: "wert-lang" }, "list entry too long");
+  eq(read({ name: "x", tags: Array.from({ length: 101 }, (_, i) => "t" + i).join("\n") }).errors, { tags: "wert-lang" }, "too many entries");
+
+  // an untouched field keeps its value in the file
+  {
+    const row = { id: 9, name: "Alt", age: "viel", vip: false, state: "weg", note: null, tags: [] };
+    const first = form.toFields(cols, row);
+    const { values, errors } = form.readFields(cols, { ...first, name: "Neu" }, first, row);
+    eq(values.vip, false, "false stays false (the box was not touched)");
+    eq(values.note, null, "null stays null");
+    eq(values.tags, [], "[] stays []");
+    eq(errors, { age: "wert-typ", state: "wert-auswahl" }, "a wrong value that was not touched is still not accepted");
+    const fixed = form.readFields(cols, { ...first, name: "Neu", age: "5", state: "neu" }, first, row);
+    eq(fixed.errors, {}, "fixed");
+    eq(fixed.values.vip, false, "still false");
+    // somebody changed the record in the source meanwhile: what the form did not touch comes from the file
+    const now = { ...row, name: "Aus der Quelle", note: "neu" };
+    const merged = form.readFields(cols, { ...first, age: "5", state: "neu" }, first, now);
+    eq([merged.values.name, merged.values.note], ["Aus der Quelle", "neu"], "untouched fields come from the file as it is now");
+  }
+
+  // the new text of the file
+  {
+    const same = form.replaceRow(text, cols, 1, form.readFields(cols, form.toFields(cols, base[0]), form.toFields(cols, base[0]), base[0]).values);
+    ok(same.ok && same.text === text, "saving a record without a change does not change the file");
+    const sameDelete = form.replaceRow(text, cols, 2, form.readFields(cols, form.toFields(cols, base[1]), form.toFields(cols, base[1]), base[1]).values);
+    ok(sameDelete.ok && JSON.parse(sameDelete.text).rows[1].note === "Zeile1\r\nZeile2", "an untouched text keeps its line ends");
+
+    const added = form.insertRow(text, cols, read({ name: "Carla", age: "7" }).values);
+    ok(added.ok && added.id === 3, "insert: the next id");
+    const object = JSON.parse(added.text);
+    eq([object.nextId, object.rows.length, object.rows[2]], [4, 3, { id: 3, name: "Carla", age: 7, since: "2026-12-27", state: "neu" }], "insert: nextId, the record, the keys in the order of the table");
+    ok(added.text === canon("daten", object, cols), "insert: in the writing style");
+    eq(model.loadData(added.text, cols).warnings, [], "insert: the file is good");
+
+    const changed = form.replaceRow(text, cols, 1, { ...form.readFields(cols, { ...form.toFields(cols, base[0]), name: "Anna B.", vip: false }, form.toFields(cols, base[0]), base[0]).values });
+    ok(changed.ok, "replace");
+    const row1 = JSON.parse(changed.text).rows[0];
+    eq(row1, { id: 1, name: "Anna B.", age: 30, state: "aktiv", tags: ["a", "b"], extra: { x: 1 } }, "replace: the box off removes the key, a key unknown to the program stays");
+    eq(Object.keys(row1), ["id", "name", "age", "state", "tags", "extra"], "replace: order");
+
+    const gone = form.deleteRow(text, cols, 1);
+    ok(gone.ok && JSON.parse(gone.text).rows.length === 1 && JSON.parse(gone.text).nextId === 3, "delete: the id is not used again");
+    eq(form.deleteRow(text, cols, 99), { ok: false, errors: ["zeile-fehlt"] }, "delete: no such record");
+    eq(form.replaceRow(text, cols, 99, {}), { ok: false, errors: ["zeile-fehlt"] }, "replace: no such record");
+    const afterDelete = form.insertRow(gone.text, cols, { name: "Neu" });
+    eq(afterDelete.id, 3, "an id after a delete is the next id, not a reused one");
+    const empty = form.deleteRow(form.deleteRow(text, cols, 1).text, cols, 2);
+    ok(empty.text.includes('"rows": []'), "the last record deleted: rows is []");
+
+    // repairs nextId, keeps unknown keys of the file, tolerates a BOM and CRLF
+    const odd = "\ufeff" + JSON.stringify({ api: 1, rows: [{ id: 4, name: "x" }], zzz: [1, 2] }, null, 2).replace(/\n/g, "\r\n");
+    const added2 = form.insertRow(odd, cols, { name: "y" });
+    ok(added2.ok && added2.id === 5, "nextId missing: the largest id plus 1");
+    const object2 = JSON.parse(added2.text);
+    eq([object2.nextId, object2.zzz, added2.text.includes("\r"), added2.text.charCodeAt(0) === 0xfeff, added2.text.endsWith("}\n")], [6, [1, 2], false, false, true], "nextId repaired, unknown top key kept, LF, no BOM");
+    eq(Object.keys(object2), ["api", "nextId", "rows", "zzz"], "top level order");
+
+    // a file with an error is never written
+    eq(form.insertRow("{ kaputt", cols, {}), { ok: false, errors: ["json-ungueltig"], readonly: false }, "broken file: refused");
+    eq(form.insertRow('{"api": 2, "rows": []}', cols, {}).readonly, true, "a newer format: refused");
+    eq(form.insertRow(JSON.stringify({ api: 1, rows: [{ id: 1 }, { id: 1 }] }), cols, {}).errors, ["id-doppelt"], "double ids: refused");
+    const many = JSON.stringify({ api: 1, nextId: 20001, rows: Array.from({ length: 20000 }, (_, i) => ({ id: i + 1 })) });
+    eq(form.insertRow(many, cols, {}).errors, ["zu-viele-zeilen"], "20 000 records: no more");
+    ok(form.deleteRow(many, cols, 5).ok, "20 000 records: delete is fine");
+    eq(form.findRow(text, cols, 2).name, "Bruno", "findRow");
+    eq(form.findRow(text, cols, 7), null, "findRow: none");
+  }
+  // the text of a record with letters of all kinds survives a round trip
+  {
+    const rows = [{ id: 1, name: 'Ä "q" \\ <b>&amp;</b> 😀 \u2028', note: "a\tb\nc" }];
+    const t1 = fileText(rows, 2);
+    const r = form.replaceRow(t1, cols, 1, form.readFields(cols, form.toFields(cols, rows[0]), form.toFields(cols, rows[0]), rows[0]).values);
+    ok(r.ok && r.text === t1 && !/\\u/.test(r.text.replace(/\\u2028/g, "")), "round trip with quotes, backslash, tags, emoji, tab");
+    const edited = form.replaceRow(t1, cols, 1, form.readFields(cols, { ...form.toFields(cols, rows[0]), name: "Ü" }, form.toFields(cols, rows[0]), rows[0]).values);
+    eq(JSON.parse(edited.text).rows[0], { id: 1, name: "Ü", note: "a\tb\nc" }, "the other field is unchanged");
+  }
+}
+
+// The form works on the example project too: the first record of kunden-demo, saved without a change, gives the file.
+{
+  const kunden = files.filter(f => f.project === "kunden-demo");
+  const table = model.loadTableFile("kunden", kunden.find(f => f.rel.endsWith("tabellen/kunden.tabelle.json")).text);
+  const dataText = kunden.find(f => f.rel.endsWith("daten/kunden.daten.json")).text;
+  const data = model.loadData(dataText, table.columns);
+  for (const row of data.rows) {
+    const fields = form.toFields(table.columns, row);
+    const { values, errors } = form.readFields(table.columns, fields, fields, row);
+    eq(errors, {}, `kunden record ${row.id}: no error`);
+    ok(form.replaceRow(dataText, table.columns, row.id, values).text === dataText, `kunden record ${row.id}: unchanged`);
+  }
+}
 
 // ---------- Texts ----------
 
@@ -180,6 +330,10 @@ for (const language of ["de", "en"]) {
 ok(fileCodes.length > 10, "file codes were found");
 const listview = readFileSync(path.join(js, "daten", "listview.js"), "utf8");
 for (const m of listview.matchAll(/text\("([A-Za-z0-9_]+)"/g)) ok(m[1] in texts.de && m[1] in texts.en, `text ${m[1]} is used by listview.js`);
+for (const file of ["formctl.js", "formpanel.js"]) {
+  const source = readFileSync(path.join(js, "daten", file), "utf8");
+  for (const m of source.matchAll(/\btext\("([A-Za-z0-9_]+)"/g)) if (!m[1].endsWith("_")) ok(m[1] in texts.de && m[1] in texts.en, `text ${m[1]} is used by ${file}`);
+}
 const previewSource = readFileSync(path.join(js, "preview.js"), "utf8");
 ok(!/dangerouslySetInnerHTML|eval\(/.test(listview + previewSource), "no eval");
 

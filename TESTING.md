@@ -68,6 +68,16 @@ after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Ma
 - [ ] View > Open in Browser in the second window serves the folder of that window; after that a reload in the browser tab from the first window shows the other folder (known limit).
 - [ ] 12 windows are open: another New Window shows "At most 12 windows can be open."
 
+**Tables** (`daten/FORMAT.md`; the example projects: `node tools/make-daten-demo.mjs <folder>`; the expected result of each file is in `grenzfaelle-demo/ERWARTET.md`)
+- [ ] Open the folder `kunden-demo`, then `.monacoframe\daten\kunden.daten.json`: it shows as a list (button "View" in the status line); click a header: up, down, the order of the file; `Ctrl+Shift+V` switches to the source and back. A file `x.daten.json` outside `.monacoframe` is a normal text file.
+- [ ] Open the files of `grenzfaelle-demo\.monacoframe\daten`: umlaute, werte (⚠ marks), the broken ones (a message instead of a list, with the reason), `d-api-neuer` (read only). `gross` shows the first 5000 of 20000 records and stays fluent.
+- [ ] Form: a click on a row opens the record beside the list (the row is marked); Esc closes it. Change a field and Save (button, `Ctrl+S` or `Ctrl+Enter`): the list shows it, the tab has no dot (it is saved), the file in a second editor shows only that line changed. In the source `Ctrl+Z` takes the change back.
+- [ ] Wrong values: a rating of 9, "abc" or 2,5 in a whole-number column, a date like 31.2.2026, a name left empty (required): each says why under its field and nothing is written. `5.1.2026` in a date is saved as `2026-01-05`; `2,5` in a number is saved as `2.5`.
+- [ ] "New record": the default values are in the fields (`status` "neu"); after Save the record is at the end with the next number (`nextId` is 1 higher). Delete asks; Cancel keeps it; after Delete the number is not used again (the next new record gets the next higher one).
+- [ ] The form is closed by another tab, by the source view, and asks before it discards a change you made (Esc, another row, "New record").
+- [ ] Change the data file in another program while the form is open, then Save: "changed outside" asks; Cancel keeps the form open and writes nothing; Overwrite writes. Make the file read-only (Windows: Properties, Read-only) and Save: an error in the message bar, the form stays open, the tab has no unsaved change.
+- [ ] `crlf.daten.json` is saved with LF, `bom.daten.json` without BOM (status line: "LF", "UTF-8"); `unbekannt.daten.json`: after saving a record `legacy`, `z` and `rest` are still in the file.
+
 **Menus and keys**
 - [ ] Every menu item does what it says, with the mouse and with Alt+letter, arrows, Enter, Esc (Windows, Linux).
 - [ ] Alt pressed and released alone does nothing odd (WebView2 / GTK).

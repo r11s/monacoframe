@@ -291,6 +291,15 @@ function togglePreview(tab = active) {
   remember();
 }
 
+// The form of a record changed the data file: the new text is written (the same way as Ctrl+S: the check for a change
+// from outside, the question if there is one) and then the tab has it (a step that undo takes back). Not saved (an error,
+// or the person said no): the tab is as it was. The text is in the writing style of daten/FORMAT.md: LF, no BOM.
+async function changeTable(text) {
+  const tab = active;
+  if (!tab || !previewing()) return false;
+  return save(tab, { text, bom: false });
+}
+
 // A double click in the view of a Markdown file: the source, with the cursor at that line.
 function editAt(line) {
   if (!active || !previewing()) return;
@@ -684,29 +693,36 @@ async function open() {
   focusContent();
 }
 
-// true: saved, false: not saved (error or cancelled).
-async function save(tab = active) {
+// true: saved, false: not saved (error or cancelled). instead: { text, bom } write this text (the form of a table made
+// it) instead of the text of the tab; only when it is written does the tab get it, so a failure leaves the tab as it was.
+async function save(tab = active, instead = null) {
   if (!tab) return false; // no file: nothing to save
   if (tab.picture || tab.binary) return true; // a picture or a binary file is only shown
   if (!tab.path) return saveAs(tab);
-  let result = await backend.save(tab.path, view.text(tab.buffer), tab.bom, tab.stamp);
+  const text = instead ? instead.text : view.text(tab.buffer);
+  const bom = instead ? instead.bom : tab.bom;
+  let result = await backend.save(tab.path, text, bom, tab.stamp);
   if (result.err === "changed") {
     // Someone else changed the file since it was read here.
     if (tab !== active) show(tab);
     const choice = await ask(t("changedAsk", label(tab)), [
       { id: "overwrite", label: t("overwrite") },
-      { id: "saveas", label: t("saveAsDots") },
+      ...(instead ? [] : [{ id: "saveas", label: t("saveAsDots") }]),
       { id: "cancel", label: t("cancel") },
     ]);
     if (choice === "cancel") return false;
     if (choice === "saveas") return saveAs(tab);
-    result = await backend.save(tab.path, view.text(tab.buffer), tab.bom, ""); // no check
+    result = await backend.save(tab.path, text, bom, ""); // no check
   }
   if (result.err) {
     showError(result.err, result.detail, tab.name);
     return false;
   }
   clearError();
+  if (instead) {
+    view.replaceAll(tab.buffer, text, { lf: true }); // the text of the file is the text of the tab
+    tab.bom = bom;
+  }
   tab.stamp = result.stamp;
   view.markSaved(tab.buffer);
   refresh();
@@ -1248,6 +1264,8 @@ document.addEventListener("keydown", event => {
     pickTheme();
     return;
   }
+  // Ctrl+S in the form of a record saves the record (daten/formpanel.js), not the tab.
+  if (key === "s" && !event.shiftKey && event.target.closest?.("#daten-form")) return;
   const size = settings.get().fontSize;
   const actions = {
     "+": () => settings.update({ fontSize: size + 1 }),
@@ -1484,6 +1502,9 @@ async function main() {
       if (result.err) showError(result.err, result.detail, result.name);
     }, contextMenu: previewMenu,
     edit: editAt,
+    tableText: () => (active ? view.text(active.buffer) : ""),
+    changeTable,
+    ask,
   });
   $("viewmode").addEventListener("click", () => togglePreview());
   view.setMenuActions(editorMenuActions());
