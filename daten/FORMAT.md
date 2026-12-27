@@ -1,6 +1,7 @@
 # Daten: Tabellen, Abfragen, Formulare
 
-Stand: Meilenstein M3 (Tabelle als Liste, Formular für einen Datensatz, Abfragen). Arbeitsname
+Stand: Meilenstein M4 (Tabelle als Liste, Formular für einen Datensatz, Abfragen, Verwaltung
+im Dateibaum). Arbeitsname
 des Bausteins: `daten`. Diese Seite legt die Dateiformate fest. Abschnitte, die
 noch nicht umgesetzt sind, sind als „Skizze“ gekennzeichnet.
 Ändert sich später etwas, ändert sich zuerst diese Seite.
@@ -269,6 +270,43 @@ Link zur Tabelle und das Ergebnis als Liste oder, mit `groupBy`, als Gruppen mit
   Abfrage ist kein Ort zum Ändern). Der Link zur Tabelle öffnet die Daten.
 - Bei einem Fehler nennt die Seite zu jedem Problem die Stelle („Bedingung 2“,
   „Sortierung 1“) und den Grund.
+
+### Verwaltung (ab M4)
+
+Tabellen und Abfragen werden im Dateibaum verwaltet, per Rechtsklick (kein eigenes Menü).
+Die Befehle erscheinen im Projektordner, in `.monacoframe` und in dessen Ordnern, und auf
+den Dateien. Eine Tabelle sind mehrere Dateien, die zusammengehören, darum ändern die
+Befehle sie gemeinsam oder gar nicht.
+
+| Wo | Befehl | Was passiert |
+|---|---|---|
+| Projektordner, `.monacoframe`, `tabellen`, `abfragen` … | Neue Tabelle … | Fragt den Namen. Legt `tabellen/<name>.tabelle.json` mit einer Spalte `name` (Text, Pflicht) an, bei Bedarf auch `.monacoframe` und den Ordner. Eine Datendatei entsteht erst mit dem ersten Datensatz. |
+| ebenso | Neue Abfrage … | Wählt die Tabelle (eine einzige wird ohne Frage genommen), fragt den Namen und legt `abfragen/<name>.abfrage.json` mit `api` und `table` an: sie zeigt alle Datensätze. |
+| Tabelle oder Daten | Neue Abfrage zu dieser Tabelle … | wie oben, die Tabelle steht schon fest |
+| Tabelle oder Daten | Tabelle duplizieren … | Kopie von Tabelle **und** Daten (samt BOM). Abfragen und Formulare bleiben bei der Vorlage. |
+| Tabelle oder Daten (F2) | Tabelle umbenennen … | Benennt Tabelle und Daten um und ändert `table` in allen Abfragen, Formularen und Vorlagen, die sie nennen. |
+| Tabelle oder Daten (Entf) | Tabelle löschen … | Die Frage nennt alle Dateien: die Abfragen, Formulare und Vorlagen, die die Tabelle nennen, die Daten und die Tabelle. Alles kommt in den Papierkorb. Geht der nicht, wird einzeln gefragt, ob für immer gelöscht werden soll. |
+| Abfrage | Abfrage duplizieren …, F2 | Kopie, neuer Name (nur die Datei, der Name steht sonst nirgends) |
+
+Regeln:
+
+- Jeder neue Name folgt der Namensregel aus Abschnitt 2 und darf nicht vergeben sein. Das
+  Dialogfeld sagt es schon beim Tippen.
+- Zu einem Namen, für den es **Daten ohne Tabelle** gibt, wird keine neue Tabelle angelegt:
+  die alten Daten würden unbemerkt zu ihr gehören (`daten-vorhanden`). Erst die Daten
+  umbenennen oder löschen.
+- **Umbenennen** ändert nichts, wenn eine Datei, die die Tabelle nennt, in einem Tab offen
+  ist (der Tab zeigte sonst den alten Text) oder ein neueres Format hat (`api` größer als 1:
+  sie wird nicht umgeschrieben). Der Dialog nennt die Dateien. Dateien, die kein JSON sind,
+  nennen keine Tabelle und bleiben unberührt. Die geänderten Dateien werden im festen
+  Schreibstil neu geschrieben (Abschnitt 3), unbekannte Schlüssel bleiben. Schlägt ein
+  Schritt fehl, werden die vorigen zurückgenommen.
+- Tabelle und Daten dürfen beim Umbenennen offen sein; ihre Tabs folgen dem neuen Pfad.
+- **Löschen** schließt die Tabs der gelöschten Dateien (mit ungespeicherten Änderungen bleibt
+  der Tab, ohne Pfad). Verweist eine Abfrage auf eine Tabelle, die es nicht mehr gibt
+  (weil jemand die Datei außerhalb gelöscht hat), zeigt sie `tabelle-fehlt`.
+- „Kopieren“ und „Ausschneiden“ im Dateibaum sind nicht abgesichert: wer eine Tabellen-Datei
+  von Hand verschiebt, muss auch die zugehörigen mitnehmen.
 
 ## 8. Formular und Vorlage
 

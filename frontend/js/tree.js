@@ -23,7 +23,7 @@ const sep = isWindows ? "\\" : "/";
 let element = null;
 // open(path): a file is chosen. error(code, detail, name): show an error. renamed(old, new): an item
 // has another path (renamed or moved), so the tabs follow. deleted(path): an item is gone.
-let listeners = { open() {}, error() {}, renamed() {}, deleted() {}, inspect() {} };
+let listeners = { open() {}, error() {}, renamed() {}, deleted() {}, inspect() {}, manage: () => null };
 let root = null;            // { path, name } or null
 const expanded = new Set(); // paths of folders that are open
 const lists = new Map();    // path -> entries, as last read
@@ -43,7 +43,9 @@ const MAX_INSPECT = 200;    // at most so many files per drawing
 const markKey = path => (isWindows ? path.toLowerCase() : path);
 const inspectable = entry => !entry.dir && /\.svg$/i.test(entry.name);
 
-// init: listeners = { open(path), error(code, detail, name), renamed(old, new), deleted(path) }.
+// init: listeners = { open(path), error(code, detail, name), renamed(old, new), deleted(path) }. manage(entry) (entry:
+// the row, or null for the empty space) may give { items, rename(), remove(), replacesStandard } for rows that
+// are care of the program (daten/manageui.js): extra menu items, and a rename and a delete of its own (F2, Delete and the menu).
 export function init(el, handlers) {
   element = el;
   listeners = { ...listeners, ...handlers };
@@ -360,6 +362,8 @@ async function newItem(dir, kind) {
 
 // startRename asks for the new name of an item.
 function startRename(entry) {
+  const managed = listeners.manage(entry);
+  if (managed && managed.rename) { managed.rename(); return; }
   edit = { kind: "rename", path: entry.path, value: entry.name, error: "" };
   focusPath = entry.path;
   render();
@@ -427,6 +431,8 @@ async function paste(dir) {
 
 // remove asks, then moves the item to the trash; if the system cannot, the user may delete it for good.
 async function remove(entry) {
+  const managed = listeners.manage(entry);
+  if (managed && managed.remove) { managed.remove(); return; }
   const trash = await ask(t(entry.dir ? "askTrashFolder" : "askTrash", entry.name), [
     { id: "trash", label: t(isWindows ? "trashWindows" : "trash") },
     { id: "cancel", label: t("cancel") },
@@ -473,9 +479,14 @@ function menuFor(index) {
   const entry = row ? row.entry : null;
   const dir = row ? folderFor(index) : root.path;
   const items = [];
+  const managed = listeners.manage(entry);
   if (!entry || entry.dir) {
     items.push({ label: t("cmNewFile"), run: () => newItem(dir, "file") });
     items.push({ label: t("cmNewFolder"), run: () => newItem(dir, "folder") });
+    items.push("-");
+  }
+  if (managed && managed.items.length) {
+    items.push(...managed.items);
     items.push("-");
   }
   items.push({ label: revealLabel(), keys: revealKeys, run: () => showInManager(entry ? entry.path : root.path) });
@@ -491,8 +502,10 @@ function menuFor(index) {
     items.push({ label: t("cmCopyPath"), keys: "Shift+Alt+C", run: () => copyPath(entry.path) });
     items.push({ label: t("cmCopyRelative"), run: () => copyRelative(entry.path) });
     items.push("-");
-    items.push({ label: t("cmRename"), keys: "F2", run: () => startRename(entry) });
-    items.push({ label: t("cmDelete"), keys: isMac ? "Mod+⌫" : "Delete", run: () => remove(entry) });
+    if (!(managed && managed.replacesStandard)) {
+      items.push({ label: t("cmRename"), keys: "F2", run: () => startRename(entry) });
+      items.push({ label: t("cmDelete"), keys: isMac ? "Mod+⌫" : "Delete", run: () => remove(entry) });
+    }
   }
   return items;
 }

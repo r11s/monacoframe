@@ -21,6 +21,7 @@ import * as picker from "./picker.js";
 import * as imageview from "./imageview.js";
 import * as hexview from "./hexview.js";
 import * as preview from "./preview.js";
+import * as datamanage from "./daten/manageui.js";
 import { codePage } from "./export.js";
 import { stack as fontStack } from "./fonts.js";
 import { kindOf as previewKind, liveLinks } from "./previewlib.js";
@@ -1523,6 +1524,17 @@ async function main() {
     deleted: pathGone,
     browse: path => browse(path),
     inspect: inspectSvg,
+    manage: datamanage.itemsFor,
+  });
+  datamanage.init({
+    rootPath: tree.rootPath,
+    reload: tree.reload,
+    reveal: tree.reveal,
+    open: async path => openResult(await backend.readFile(path)),
+    renamed: pathChanged,
+    deleted: pathGone,
+    openPaths: () => tabs.filter(tab => tab.path).map(tab => tab.path),
+    error: (code, detail, path) => showError(code, detail, path),
   });
   // The web view's own menu never opens over the tabs, and a right click leaves the focus where it is.
   $("tabs").addEventListener("contextmenu", event => event.preventDefault());

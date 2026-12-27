@@ -681,4 +681,251 @@ for (const key of Object.keys(texts.en).filter(key => key.startsWith("qry"))) ok
 for (const operator of Object.values(query.OPERATORS).flat()) ok(["=", "!=", "<", "<=", ">", ">=", "contains", "starts", "in", "empty", "notempty"].includes(operator), `operator ${operator} has a word`);
 ok(!/dangerouslySetInnerHTML|eval\(/.test(readFileSync(path.join(js, "daten", "queryview.js"), "utf8")), "no eval in queryview.js");
 
+// ---------- Care of the files of a project (manage.js) ----------
+
+const manage = await load("daten/manage.js");
+const write = await load("daten/write.js");
+
+// A file system in memory that answers like backend.js (and Go): the same codes for the same cases.
+function makeFs(initial = {}) {
+  const files = new Map(Object.entries(initial).map(([path, text]) => [path, { text, bom: false }]));
+  const dirs = new Set(["/p"]);
+  for (const path of files.keys()) for (let d = path.slice(0, path.lastIndexOf("/")); d.length > 1; d = d.slice(0, d.lastIndexOf("/"))) dirs.add(d);
+  const state = { files, dirs, calls: [], failing: null, noTrash: false, trashed: [] };
+  const base = p => p.slice(p.lastIndexOf("/") + 1);
+  const parent = p => p.slice(0, p.lastIndexOf("/"));
+  const broken = (op, path) => state.failing && state.failing.op === op && state.failing.match(path);
+  const boom = (op, path) => ({ err: "system", detail: "boom " + op, name: base(path) });
+  const taken = path => files.has(path) || dirs.has(path);
+  state.io = {
+    async list(path) {
+      if (!dirs.has(path)) return { entries: [], err: "system", detail: "no such folder" };
+      const entries = [];
+      for (const d of dirs) if (parent(d) === path) entries.push({ name: base(d), path: d, dir: true });
+      for (const f of files.keys()) if (parent(f) === path) entries.push({ name: base(f), path: f, dir: false });
+      return { entries };
+    },
+    async read(path) {
+      state.calls.push(["read", path]);
+      const file = files.get(path);
+      if (!file) return { err: "missing", name: base(path) };
+      return { path, name: base(path), text: file.text, bom: file.bom, stamp: "s:" + file.text };
+    },
+    async create(dir, name) {
+      state.calls.push(["create", dir + "/" + name]);
+      if (broken("create", dir + "/" + name)) return boom("create", name);
+      if (!dirs.has(dir)) return { err: "system", detail: "no folder", name };
+      if (taken(dir + "/" + name)) return { err: "exists", detail: name, name };
+      files.set(dir + "/" + name, { text: "", bom: false });
+      return { path: dir + "/" + name, name };
+    },
+    async folder(dir, name) {
+      state.calls.push(["folder", dir + "/" + name]);
+      if (!dirs.has(dir)) return { err: "system", detail: "no folder", name };
+      if (taken(dir + "/" + name)) return { err: "exists", detail: name, name };
+      dirs.add(dir + "/" + name);
+      return { path: dir + "/" + name, name };
+    },
+    async save(path, text, bom, stamp) {
+      state.calls.push(["save", path]);
+      if (broken("save", path)) return boom("save", path);
+      const old = files.get(path);
+      if (stamp && old && "s:" + old.text !== stamp) return { err: "changed", name: base(path) };
+      files.set(path, { text, bom });
+      return { path, name: base(path), stamp: "s:" + text };
+    },
+    async rename(path, name) {
+      state.calls.push(["rename", path, name]);
+      if (broken("rename", path)) return boom("rename", path);
+      const to = parent(path) + "/" + name;
+      if (taken(to)) return { err: "exists", detail: name, name };
+      files.set(to, files.get(path));
+      files.delete(path);
+      return { path: to, name };
+    },
+    async trash(path) {
+      state.calls.push(["trash", path]);
+      if (broken("trash", path)) return boom("trash", path);
+      if (state.noTrash) return { err: "noTrash", detail: "x", name: base(path) };
+      files.delete(path);
+      state.trashed.push(path);
+      return { path, name: base(path) };
+    },
+    async remove(path) {
+      state.calls.push(["remove", path]);
+      files.delete(path);
+      return { path, name: base(path) };
+    },
+  };
+  state.text = path => (files.has(path) ? files.get(path).text : undefined);
+  state.names = dir => [...files.keys()].filter(f => parent(f) === dir).map(base).sort();
+  return state;
+}
+const proj = { root: "/p", dir: "/p/.monacoframe", sep: "/" };
+const M = "/p/.monacoframe";
+const tableText = write.canon("tabelle", { api: 1, title: "Kunden", columns: [{ key: "name", type: "text" }, { key: "tags", type: "list" }] });
+const dataText = write.canon("daten", { api: 1, nextId: 3, rows: [{ id: 1, name: "A" }, { id: 2, name: "B", tags: ["x"] }] }, [{ key: "name" }, { key: "tags" }]);
+const queryText = write.canon("abfrage", { api: 1, table: "kunden", title: "Alle", filter: { all: [{ field: "name", op: "contains", value: "a" }] }, limit: 5, keepMe: true });
+const formText = write.canon("formular", { api: 1, table: "kunden", groups: [{ title: "G", fields: ["name"] }] });
+const projectFs = () => makeFs({
+  [`${M}/tabellen/kunden.tabelle.json`]: tableText, [`${M}/daten/kunden.daten.json`]: dataText,
+  [`${M}/abfragen/alle.abfrage.json`]: queryText, [`${M}/abfragen/andere.abfrage.json`]: write.canon("abfrage", { api: 1, table: "aufgaben" }),
+  [`${M}/abfragen/kaputt.abfrage.json`]: "{ not json", [`${M}/formulare/kunden.formular.json`]: formText,
+  [`${M}/tabellen/aufgaben.tabelle.json`]: tableText, "/p/notizen.md": "x",
+});
+
+eq(manage.placeOf("/p/.monacoframe/tabellen/kunden.tabelle.json"), { kind: "tabelle", name: "kunden", project: proj }, "place of a table file");
+eq(manage.placeOf("C:\\a\\.monacoframe\\abfragen\\x.abfrage.json").project, { root: "C:\\a", dir: "C:\\a\\.monacoframe", sep: "\\" }, "place on Windows");
+ok(manage.placeOf("/p/.monacoframe/daten/x.tabelle.json") === null, "folder and ending must fit");
+ok(manage.placeOf("/p/.monacoframe/tabellen/x.json") === null && manage.placeOf("/p/x/tabellen/x.tabelle.json") === null, "other paths are no place");
+eq(manage.filePath(proj, "daten", "kunden"), `${M}/daten/kunden.daten.json`, "path of a file");
+
+{ // a new table, in a project that has no .monacoframe yet
+  const fs = makeFs();
+  const made = await manage.newTable(fs.io, proj, "kunden");
+  ok(made.ok && made.path === `${M}/tabellen/kunden.tabelle.json`, "new table: " + JSON.stringify(made));
+  const loaded = model.loadTableFile("kunden", fs.text(made.path));
+  ok(loaded.ok && loaded.columns.length === 1 && loaded.columns[0].key === "name", "the new table is valid");
+  ok(model.loadTableFile("kunden", fs.text(made.path)).ok && write.canon("tabelle", JSON.parse(fs.text(made.path))) === fs.text(made.path), "it is in the writing style");
+  ok(fs.dirs.has(M) && fs.dirs.has(`${M}/tabellen`), "the folders were made");
+  eq(fs.names(`${M}/tabellen`), ["kunden.tabelle.json"], "no data file yet");
+  eq((await manage.newTable(fs.io, proj, "kunden")).code, "name-vergeben", "a taken name");
+  for (const bad of ["Kunden", "a b", "", "a--b", "con", "../x", "x".repeat(51)]) eq((await manage.newTable(fs.io, proj, bad)).code, "name-ungueltig", `bad name ${JSON.stringify(bad).slice(0, 20)}`);
+  const withData = makeFs({ [`${M}/daten/waise.daten.json`]: dataText });
+  eq((await manage.newTable(withData.io, proj, "waise")).code, "daten-vorhanden", "data without a table would be taken over: refused");
+  eq(withData.names(`${M}/tabellen`).length, 0, "and nothing was made");
+  const broken = makeFs();
+  broken.failing = { op: "save", match: () => true };
+  const failed = await manage.newTable(broken.io, proj, "x");
+  ok(!failed.ok && failed.code === "io" && failed.detail === "boom save", "a write error is reported");
+  eq(broken.names(`${M}/tabellen`), [], "and the empty file does not stay");
+}
+{ // a new query
+  const fs = projectFs();
+  const made = await manage.newQuery(fs.io, proj, "neu", "kunden");
+  ok(made.ok, "new query");
+  const parsed = query.parseQuery("neu", fs.text(made.path));
+  ok(parsed.ok && parsed.query.table === "kunden" && Object.keys(parsed.query).join() === "api,table", "the query names the table only: " + fs.text(made.path));
+  ok(query.checkQuery(parsed.query, model.loadTableFile("kunden", tableText)).ok, "it runs");
+  eq((await manage.newQuery(fs.io, proj, "neu", "kunden")).code, "name-vergeben", "taken");
+  eq((await manage.newQuery(fs.io, proj, "x", "gibtsnicht")).code, "tabelle-fehlt", "no such table");
+  eq((await manage.newQuery(fs.io, proj, "x", "../etc")).code, "tabelle-fehlt", "a table name is a name");
+  eq((await manage.newQuery(fs.io, proj, "Bad", "kunden")).code, "name-ungueltig", "bad name");
+}
+{ // copies
+  const fs = projectFs();
+  fs.files.get(`${M}/daten/kunden.daten.json`).bom = true;
+  const made = await manage.duplicate(fs.io, proj, "tabelle", "kunden", "kopie");
+  ok(made.ok && made.created.length === 2, "copy of a table and its data");
+  eq(fs.text(`${M}/tabellen/kopie.tabelle.json`), tableText, "the table is the same");
+  eq(fs.text(`${M}/daten/kopie.daten.json`), dataText, "the data are the same");
+  ok(fs.files.get(`${M}/daten/kopie.daten.json`).bom === true, "also the BOM");
+  eq(fs.names(`${M}/abfragen`), ["alle.abfrage.json", "andere.abfrage.json", "kaputt.abfrage.json"], "queries stay with the original");
+  eq((await manage.duplicate(fs.io, proj, "tabelle", "kunden", "kopie")).code, "name-vergeben", "target taken");
+  eq((await manage.duplicate(fs.io, proj, "tabelle", "nix", "k2")).code, "tabelle-fehlt", "no such table");
+  const noData = await manage.duplicate(fs.io, proj, "tabelle", "aufgaben", "aufgaben2");
+  ok(noData.ok && noData.created.length === 1 && fs.text(`${M}/daten/aufgaben2.daten.json`) === undefined, "a table without data is copied without data");
+  const half = projectFs();
+  half.failing = { op: "save", match: p => p.endsWith("kopie.daten.json") };
+  const bad = await manage.duplicate(half.io, proj, "tabelle", "kunden", "kopie");
+  ok(!bad.ok && bad.code === "io", "failure in the second file");
+  ok(half.text(`${M}/tabellen/kopie.tabelle.json`) === undefined && half.text(`${M}/daten/kopie.daten.json`) === undefined, "nothing of the copy stays");
+  const q = await manage.duplicate(fs.io, proj, "abfrage", "alle", "alle-2");
+  ok(q.ok && fs.text(`${M}/abfragen/alle-2.abfrage.json`) === queryText, "copy of a query");
+  eq((await manage.duplicate(fs.io, proj, "abfrage", "alle", "ALLE")).code, "name-ungueltig", "name of the copy is checked");
+}
+{ // a new name for a table
+  const fs = projectFs();
+  const done = await manage.renameTable(fs.io, proj, "kunden", "partner");
+  ok(done.ok, "rename: " + JSON.stringify(done));
+  eq(done.renamed.map(x => x.to), [`${M}/tabellen/partner.tabelle.json`, `${M}/daten/partner.daten.json`], "table and data are renamed");
+  ok(fs.text(`${M}/tabellen/kunden.tabelle.json`) === undefined && fs.text(`${M}/daten/kunden.daten.json`) === undefined, "the old names are gone");
+  eq(done.changed, [`${M}/abfragen/alle.abfrage.json`, `${M}/formulare/kunden.formular.json`], "the files that named the table follow");
+  const after = JSON.parse(fs.text(`${M}/abfragen/alle.abfrage.json`));
+  ok(after.table === "partner" && after.keepMe === true && after.limit === 5 && after.filter.all.length === 1, "the query keeps everything else");
+  eq(fs.text(`${M}/abfragen/alle.abfrage.json`), write.canon("abfrage", after), "and is in the writing style");
+  eq(JSON.parse(fs.text(`${M}/formulare/kunden.formular.json`)).table, "partner", "also the form");
+  eq(JSON.parse(fs.text(`${M}/abfragen/andere.abfrage.json`)).table, "aufgaben", "a query of another table is not touched");
+  eq(fs.text(`${M}/abfragen/kaputt.abfrage.json`), "{ not json", "a file that is no JSON is not touched");
+  eq((await manage.renameTable(fs.io, proj, "partner", "aufgaben")).code, "name-vergeben", "the new name is taken");
+  eq((await manage.renameTable(fs.io, proj, "nix", "x")).code, "tabelle-fehlt", "no such table");
+  eq((await manage.renameTable(fs.io, proj, "partner", "Gross")).code, "name-ungueltig", "bad name");
+  eq(await manage.renameTable(fs.io, proj, "partner", "partner"), { ok: true, renamed: [], changed: [] }, "the same name is nothing");
+
+  const open = projectFs();
+  const refused = await manage.renameTable(open.io, proj, "kunden", "partner", [`${M}/abfragen/alle.abfrage.json`]);
+  ok(refused.code === "tab-offen" && refused.arg === "alle.abfrage.json", "a query that is open stops it: " + JSON.stringify(refused));
+  ok(open.text(`${M}/tabellen/kunden.tabelle.json`) === tableText && !open.calls.some(c => c[0] === "rename" || c[0] === "save"), "and nothing was changed");
+  const okOpen = await manage.renameTable(open.io, proj, "kunden", "partner", [`${M}/tabellen/kunden.tabelle.json`, `${M}/daten/kunden.daten.json`]);
+  ok(okOpen.ok, "the table and its data may be open (their tabs follow the new path)");
+
+  const newer = projectFs();
+  newer.files.set(`${M}/abfragen/zukunft.abfrage.json`, { text: '{"api": 2, "table": "kunden"}', bom: false });
+  eq((await manage.renameTable(newer.io, proj, "kunden", "partner")).code, "schreibgeschuetzt", "a file of a newer format stops it");
+  ok(newer.text(`${M}/tabellen/kunden.tabelle.json`) === tableText, "and nothing was changed");
+
+  const half = projectFs();
+  half.failing = { op: "save", match: p => p.endsWith("kunden.formular.json") };
+  const bad = await manage.renameTable(half.io, proj, "kunden", "partner");
+  ok(!bad.ok && bad.code === "io", "failure at the last file");
+  ok(half.text(`${M}/tabellen/kunden.tabelle.json`) === tableText && half.text(`${M}/daten/kunden.daten.json`) === dataText, "table and data are back under the old names");
+  ok(half.text(`${M}/tabellen/partner.tabelle.json`) === undefined && half.text(`${M}/daten/partner.daten.json`) === undefined, "no file with the new name");
+  eq(half.text(`${M}/abfragen/alle.abfrage.json`), queryText, "the first query has its old text again");
+  const moved = projectFs();
+  moved.failing = { op: "rename", match: p => p.endsWith("kunden.daten.json") };
+  const stuck = await manage.renameTable(moved.io, proj, "kunden", "partner");
+  ok(!stuck.ok && moved.text(`${M}/tabellen/kunden.tabelle.json`) === tableText, "failure at the data file: the table is back");
+  const changed = projectFs();
+  changed.io.save = async () => ({ err: "changed", name: "alle.abfrage.json" });
+  const clash = await manage.renameTable(changed.io, proj, "kunden", "partner");
+  ok(!clash.ok && clash.err === "changed" && changed.text(`${M}/tabellen/kunden.tabelle.json`) === tableText, "a query that was changed meanwhile stops it, nothing changes");
+
+  const orphan = makeFs({ [`${M}/daten/waise.daten.json`]: dataText });
+  ok((await manage.renameTable(orphan.io, proj, "waise", "wiese")).ok && orphan.text(`${M}/daten/wiese.daten.json`) === dataText, "data without a table can be renamed");
+}
+{ // a new name for a query
+  const fs = projectFs();
+  const done = await manage.renameFile(fs.io, proj, "abfrage", "alle", "alles");
+  ok(done.ok && fs.text(`${M}/abfragen/alles.abfrage.json`) === queryText && fs.text(`${M}/abfragen/alle.abfrage.json`) === undefined, "renamed query");
+  eq((await manage.renameFile(fs.io, proj, "abfrage", "alles", "andere")).code, "name-vergeben", "taken");
+  eq((await manage.renameFile(fs.io, proj, "abfrage", "alles", "Alles")).code, "name-ungueltig", "bad name");
+}
+{ // deleting
+  const fs = projectFs();
+  const plan = await manage.planDelete(fs.io, proj, "kunden");
+  ok(plan.ok && plan.table === `${M}/tabellen/kunden.tabelle.json` && plan.data === `${M}/daten/kunden.daten.json`, "plan: table and data");
+  eq(plan.linked.map(x => x.name + "." + x.kind), ["alle.abfrage", "kunden.formular"], "plan: the files that name the table");
+  eq(plan.paths[plan.paths.length - 1], plan.table, "the table goes last");
+  eq((await manage.planDelete(fs.io, proj, "nix")).code, "tabelle-fehlt", "plan: no such table");
+  const done = await manage.trashFiles(fs.io, plan.paths);
+  ok(done.ok && done.noTrash.length === 0 && done.done.length === 4, "trashed");
+  eq(fs.names(`${M}/tabellen`), ["aufgaben.tabelle.json"], "the other table stays");
+  ok(fs.text(`${M}/abfragen/andere.abfrage.json`) !== undefined && fs.text("/p/notizen.md") === "x", "other files stay");
+  const stuck = projectFs();
+  stuck.noTrash = true;
+  const first = await manage.trashFiles(stuck.io, (await manage.planDelete(stuck.io, proj, "kunden")).paths);
+  ok(first.ok && first.noTrash.length === 4 && first.done.length === 0, "no trash: the person is asked");
+  const forced = await manage.removeFiles(stuck.io, first.noTrash);
+  ok(forced.ok && stuck.text(`${M}/daten/kunden.daten.json`) === undefined, "deleted for good");
+  const err = projectFs();
+  err.failing = { op: "trash", match: p => p.endsWith("kunden.daten.json") };
+  const bad = await manage.trashFiles(err.io, (await manage.planDelete(err.io, proj, "kunden")).paths);
+  ok(!bad.ok && bad.code === "io" && bad.done.length === 2 && err.text(`${M}/tabellen/kunden.tabelle.json`) === tableText, "an error stops it, the table stays (the last)");
+  const orphan = makeFs({ [`${M}/daten/waise.daten.json`]: dataText });
+  const plan2 = await manage.planDelete(orphan.io, proj, "waise");
+  ok(plan2.ok && plan2.table === "" && plan2.paths.length === 1, "data without a table can be deleted");
+}
+
+{
+  const source = readFileSync(path.join(js, "daten", "manageui.js"), "utf8");
+  for (const m of source.matchAll(/\bt\("([A-Za-z0-9_]+)"/g)) if (!m[1].endsWith("_")) ok(m[1] in texts.de && m[1] in texts.en, `text ${m[1]} is used by manageui.js`);
+  for (const code of ["name-ungueltig", "name-vergeben", "daten-vorhanden", "tabelle-fehlt", "tab-offen", "schreibgeschuetzt"]) {
+    const key = "dmErr_" + code.replace(/-/g, "_");
+    ok(key in texts.de && key in texts.en, `the answer ${code} has a text`);
+  }
+  for (const key of Object.keys(texts.de).filter(key => key.startsWith("dm"))) ok(key in texts.en, `dm text ${key} exists in English`);
+  for (const key of Object.keys(texts.en).filter(key => key.startsWith("dm"))) ok(key in texts.de, `dm text ${key} exists in German`);
+  ok(!/\{\d\}/.test(texts.de.dmErr_name_ungueltig + texts.en.dmErr_name_ungueltig), "the name rule needs no argument");
+}
+
 console.log(`daten: ${checks} checks passed`);

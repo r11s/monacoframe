@@ -35,13 +35,13 @@ export function ask(message, choices) {
   });
 }
 
-// prompt(message, { ok, cancel, placeholder, check }) asks for a text. The answer is the text (trimmed),
+// prompt(message, { ok, cancel, placeholder, value, check }) asks for a text (value: what stands in the field at first). The answer is the text (trimmed),
 // or null if the user cancelled (Esc or the button). check(text) gives { ok, error }: the OK button
 // waits for ok, and an error is shown under the field.
-export function prompt(message, { ok, cancel, placeholder = "", check }) {
+export function prompt(message, { ok, cancel, placeholder = "", value = "", check }) {
   text.textContent = message;
   buttons.replaceChildren();
-  field.value = "";
+  field.value = value;
   field.placeholder = placeholder;
   field.hidden = false;
   problem.hidden = true;
@@ -87,5 +87,6 @@ export function prompt(message, { ok, cancel, placeholder = "", check }) {
     update();
     dialog.showModal();
     field.focus();
+    field.select();
   });
 }
