@@ -22,6 +22,7 @@ import * as imageview from "./imageview.js";
 import * as hexview from "./hexview.js";
 import * as preview from "./preview.js";
 import * as datamanage from "./daten/manageui.js";
+import { inDataFolder } from "./daten/manage.js";
 import { codePage } from "./export.js";
 import { stack as fontStack } from "./fonts.js";
 import { kindOf as previewKind, liveLinks } from "./previewlib.js";
@@ -383,7 +384,7 @@ function showInfo(text) {
 // View > Open in Browser: a saved file in the browser of the system, at its address on the web server
 // (the opened folder is the site). Scripts run there, web pictures load, and it can be printed. The
 // browser shows the file on the disk, so unsaved changes are not in it.
-const canBrowse = tab => !!tab && !!tab.path && !tab.binary && kindOf(tab) !== "hex";
+const canBrowse = tab => !!tab && !!tab.path && !tab.binary && kindOf(tab) !== "hex" && !inDataFolder(tab.path);
 async function openInBrowser(tab = active) {
   if (!canBrowse(tab)) return;
   await browse(tab.path, view.isDirty(tab.buffer));

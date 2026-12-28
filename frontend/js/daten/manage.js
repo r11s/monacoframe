@@ -20,6 +20,9 @@ export const FOLDERS = { tabelle: "tabellen", daten: "daten", abfrage: "abfragen
 const KINDS = Object.keys(FOLDERS);
 export const LINKED = ["abfrage", "formular", "vorlage"]; // the kinds that name a table in "table"
 
+// The web server does not show folders that start with a dot, so a file inside .monacoframe has no address in the browser.
+export const inDataFolder = path => /[\\/]\.monacoframe[\\/]/.test(String(path || ""));
+
 export const fileName = (name, kind) => `${name}.${kind}.json`;
 const folderPath = (project, kind) => project.dir + project.sep + FOLDERS[kind];
 export const filePath = (project, kind, name) => folderPath(project, kind) + project.sep + fileName(name, kind);

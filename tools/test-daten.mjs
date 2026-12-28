@@ -916,6 +916,10 @@ eq(manage.filePath(proj, "daten", "kunden"), `${M}/daten/kunden.daten.json`, "pa
   ok(plan2.ok && plan2.table === "" && plan2.paths.length === 1, "data without a table can be deleted");
 }
 
+// A file inside .monacoframe has no address on the web server (it does not show folders that start with a dot)
+ok(manage.inDataFolder("C:\\p\\.monacoframe\\tabellen\\a.tabelle.json") && manage.inDataFolder("/p/.monacoframe/abfragen/a.abfrage.json"), "inDataFolder: paths of the data feature");
+ok(!manage.inDataFolder("/p/src/a.js") && !manage.inDataFolder("/p/.monacoframe") && !manage.inDataFolder("/p/x.monacoframe/a.json") && !manage.inDataFolder(""), "inDataFolder: other paths");
+
 // ---------- Packages (paket.js) ----------
 
 const paket = await load("daten/paket.js");

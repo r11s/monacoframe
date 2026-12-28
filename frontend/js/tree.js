@@ -15,6 +15,7 @@ import { copyText } from "./clipboard.js";
 import * as popup from "./contextmenu.js";
 import { isMac } from "./menu.js";
 import { t } from "./i18n.js";
+import { inDataFolder } from "./daten/manage.js";
 
 const isWindows = /Windows/i.test(navigator.userAgent);
 const same = (a, b) => (isWindows ? a.toLowerCase() === b.toLowerCase() : a === b);
@@ -490,7 +491,7 @@ function menuFor(index) {
     items.push("-");
   }
   items.push({ label: revealLabel(), keys: revealKeys, run: () => showInManager(entry ? entry.path : root.path) });
-  if (entry && !entry.dir) items.push({ label: t("mOpenBrowser"), run: () => listeners.browse(entry.path) });
+  if (entry && !entry.dir && !inDataFolder(entry.path)) items.push({ label: t("mOpenBrowser"), run: () => listeners.browse(entry.path) });
   items.push("-");
   if (entry) {
     items.push({ label: t("mCut"), keys: "Mod+X", run: () => cut(entry) });
