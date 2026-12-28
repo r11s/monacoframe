@@ -252,9 +252,10 @@ export async function runImport(io, project, pkg, source, items, openPaths = [])
     // The texts: loaded and, for a query ..., "table" changed if its table is renamed in this import.
     const texts = [];
     let broken = null;
+    let brokenFile = "";
     for (const file of item.files) {
       await loadFile(file, source);
-      if (file.problem) { broken = file.problem; break; }
+      if (file.problem) { broken = file.problem; brokenFile = file.rel; break; }
       let text = file.text;
       let bom = file.bom;
       if (item.type === "file") {
@@ -266,7 +267,7 @@ export async function runImport(io, project, pkg, source, items, openPaths = [])
       }
       texts.push({ kind: file.kind, text, bom });
     }
-    if (broken) { failure("datei", { arg: broken }); continue; }
+    if (broken) { failure("datei", { arg: broken, detail: brokenFile }); continue; }
     for (const path of existing) {
       const done = await io.trash(path);
       if (done.err) { failure("io", { err: done.err, detail: done.detail, name: done.name }); broken = "trash"; break; }

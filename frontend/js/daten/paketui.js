@@ -142,7 +142,8 @@ async function runImportDialog(ctx, src, name, listing) {
   await ctx.hooks.reload();
   if (result.imported.length) await ctx.hooks.reveal(result.imported[0]);
   const lines = [t("pkDone", result.imported.length, result.skipped)];
-  for (const f of result.failed) lines.push("• " + failureLine(f, byId.get(f.id)));
+  if (result.failed.length) lines.push(t("pkFailedHead"));
+  for (const f of result.failed) lines.push("• " + failureLine(f, byId.get(f.id), label));
   await ask(lines.join("\n"), ok());
 }
 
@@ -157,11 +158,11 @@ function suggest(item, found, items) {
   return "";
 }
 
-function failureLine(f, item) {
-  const name = item ? (item.type === "table" ? item.name : `${item.name}`) : f.name;
+function failureLine(f, item, label) {
+  const name = item ? label(item) : f.name;
   let reason;
   if (f.code === "io") reason = t("err_" + f.err, f.detail || f.name);
-  else if (f.code === "datei") reason = t("pkProb_" + key(f.arg));
+  else if (f.code === "datei") reason = (f.detail ? f.detail + ": " : "") + t("pkProb_" + key(f.arg));
   else reason = t("pkFail_" + key(f.code), f.arg ?? "");
   return `${name}: ${reason}`;
 }

@@ -1106,7 +1106,7 @@ const newQuery = write.canon("abfrage", { api: 1, table: "projekte", sort: [{ fi
   // a data file that is damaged is found when it is read for the import
   const damaged = makeFs();
   const failedData = await run(damaged, { ...entries, "daten/projekte.daten.json": "{ nope" }, () => {});
-  ok(failedData.failed.length === 1 && failedData.failed[0].code === "datei", "damaged data: " + JSON.stringify(failedData.failed));
+  ok(failedData.failed.length === 1 && failedData.failed[0].code === "datei" && failedData.failed[0].detail === "daten/projekte.daten.json", "damaged data: " + JSON.stringify(failedData.failed));
   ok(damaged.text(`${M}/tabellen/projekte.tabelle.json`) === undefined, "damaged data: nothing of that table is written");
 }
 
