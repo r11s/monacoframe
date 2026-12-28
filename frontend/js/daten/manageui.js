@@ -91,7 +91,7 @@ const packageContext = () => ({ io, project: projectOf(), hooks, show, problem }
 const packageItems = () => [
   { label: t("pkMenuExport"), run: () => pkg.exportPackage(packageContext()) },
   { label: t("pkMenuImportZip"), run: () => pkg.importPackage(packageContext(), "zip") },
-  { label: t("pkMenuImportFolder"), run: () => pkg.importPackage(packageContext(), "folder") },
+  { label: t("pkMenuFromProject"), run: () => pkg.importPackage(packageContext(), "project") },
 ];
 
 const isMac = () => /Mac/i.test(navigator.platform || "");

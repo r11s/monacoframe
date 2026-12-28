@@ -407,7 +407,13 @@ nur eine ZIP-Datei (Name über den Dialog des Systems, Vorschlag aus dem Titel);
 ändert nichts im Projekt. Es gibt höchstens 1000 Dateien und 200 MB, jede Datei höchstens
 20 MB.
 
-**Import** („Paket aus ZIP importieren …“, „Paket aus Ordner importieren …“). Zuerst wird
+**Aus anderem Projekt kopieren** („Aus anderem Projekt kopieren …“): Statt einer ZIP-Datei
+wählst du den Ordner eines anderen Projekts (oder dessen `.monacoframe`; ein entpackter
+Paketordner mit `paket.json` geht auch). Gelesen wird nur sein `.monacoframe`, der Rest
+ist wie beim Import: derselbe Dialog, dieselben Regeln. Es gibt keine `paket.json`, der Titel
+ist der Ordnername. Das Quellprojekt wird nie verändert.
+
+**Import** („Paket aus ZIP importieren …“). Zuerst wird
 nur gelesen und gezeigt, was im Paket ist; geschrieben wird erst nach „Importieren“.
 Pro Eintrag gilt:
 

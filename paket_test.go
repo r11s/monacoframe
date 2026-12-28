@@ -349,3 +349,54 @@ func TestPaketFileName(t *testing.T) {
 		}
 	}
 }
+
+// A project folder (or its .monacoframe) is a source without paket.json.
+func TestPaketProjectFolder(t *testing.T) {
+	dir := t.TempDir()
+	proj := filepath.Join(dir, "proj")
+	mf := filepath.Join(proj, ".monacoframe")
+	os.MkdirAll(filepath.Join(mf, "tabellen"), 0o755)
+	os.MkdirAll(filepath.Join(mf, "abfragen"), 0o755)
+	os.WriteFile(filepath.Join(mf, "tabellen", "a.tabelle.json"), []byte(`{"api": 1}`), 0o644)
+	os.WriteFile(filepath.Join(mf, "abfragen", "q.abfrage.json"), []byte(`{"api": 1}`), 0o644)
+	os.WriteFile(filepath.Join(mf, "notiz.txt"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(proj, "readme.md"), []byte("x"), 0o644)
+	for _, src := range []string{proj, mf} {
+		l := listOf(t, src)
+		if !l.Project || rels(l) != "abfragen/q.abfrage.json,tabellen/a.tabelle.json" || l.Manifest != `{"api": 1}` {
+			t.Errorf("%s: %+v", src, l)
+		}
+		if d, err := readPaketEntry(src, "tabellen/a.tabelle.json"); err != nil || d.Text != `{"api": 1}` {
+			t.Errorf("%s: read: %v", src, err)
+		}
+		if _, err := readPaketEntry(src, "paket.json"); err == nil {
+			t.Errorf("%s: paket.json is no file of a package", src)
+		}
+	}
+	if l := listOf(t, mf); l.Ignored != 1 {
+		t.Errorf(".monacoframe: ignored %d, want 1 (notiz.txt)", l.Ignored)
+	}
+	// a real package is not a project
+	pkg := filepath.Join(dir, "pkg")
+	os.MkdirAll(filepath.Join(pkg, "tabellen"), 0o755)
+	os.WriteFile(filepath.Join(pkg, "paket.json"), []byte(`{"api": 1, "title": "T"}`), 0o644)
+	if l := listOf(t, pkg); l.Project || !strings.Contains(l.Manifest, `"T"`) {
+		t.Errorf("package: %+v", l)
+	}
+	// nothing there
+	empty := filepath.Join(dir, "empty")
+	os.MkdirAll(filepath.Join(empty, "src"), 0o755)
+	if r := openPaketResult(empty); r.Err != errPaket {
+		t.Errorf("empty folder: %+v", r)
+	}
+	os.MkdirAll(filepath.Join(empty, ".monacoframe"), 0o755)
+	if r := openPaketResult(empty); r.Err != errPaket {
+		t.Errorf("empty .monacoframe: %+v", r)
+	}
+	// a zip without paket.json is still refused, also if it looks like a project
+	z := filepath.Join(dir, "looks-like-project.zip")
+	makePaketZip(t, z, map[string]string{".monacoframe/tabellen/a.tabelle.json": `{"api": 1}`, "tabellen/b.tabelle.json": `{"api": 1}`})
+	if r := openPaketResult(z); r.Err != errPaket {
+		t.Errorf("zip without paket.json: %+v", r)
+	}
+}

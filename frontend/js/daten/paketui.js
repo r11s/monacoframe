@@ -69,7 +69,7 @@ export async function exportPackage(ctx, preselect = "") {
 
 // --- Import ---
 
-// kind: "zip" or "folder" (the person chooses in the dialog of the system).
+// kind: "zip" (a package) or "project" (a folder of another project, or of a package; the person chooses in the dialog of the system).
 export async function importPackage(ctx, kind) {
   const opened = await backend.paketOpen(kind);
   if (opened.cancelled) return;
@@ -119,8 +119,8 @@ async function runImportDialog(ctx, src, name, listing) {
     }
   };
   const state = await choose({
-    title: t("pkImportTitle", pkg.title || name),
-    text: t("pkImportText", pkg.files.length) + (pkg.ignored ? "\n" + t("pkIgnored", pkg.ignored) : ""),
+    title: listing.project ? t("pkCopyTitle", name) : t("pkImportTitle", pkg.title || name),
+    text: t(listing.project ? "pkCopyText" : "pkImportText", pkg.files.length) + (pkg.ignored ? "\n" + t("pkIgnored", pkg.ignored) : ""),
     rows: items.map(item => ({
       id: item.id, kind: "action", label: label(item), detail: detail(item), warn: warnings(item),
       actions: item.actions.map(id => ({ id, label: t("pkAct_" + id) })), action: item.action,

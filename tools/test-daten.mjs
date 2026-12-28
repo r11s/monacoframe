@@ -1126,7 +1126,7 @@ const newQuery = write.canon("abfrage", { api: 1, table: "projekte", sort: [{ fi
   const source = readFileSync(path.join(js, "daten", "paketui.js"), "utf8");
   for (const m of source.matchAll(/\bt\("([A-Za-z0-9_]+)"/g)) if (!m[1].endsWith("_")) ok(m[1] in texts.de && m[1] in texts.en, `text ${m[1]} is used by paketui.js`);
   // texts that are put together: pkKind_<kind>, pkStatus_<status>, pkAct_<action>, pkProb_<code>, pkWarn_<code>, pkErr_<code>
-  for (const key of ["pkKind_abfrage", "pkKind_formular", "pkKind_vorlage", "pkStatus_new", "pkStatus_conflict", "pkStatus_same", "pkAct_import", "pkAct_skip", "pkAct_replace", "pkAct_rename",
+  for (const key of ["pkCopyTitle", "pkCopyText", "pkImportText", "pkMenuFromProject", "pkKind_abfrage", "pkKind_formular", "pkKind_vorlage", "pkStatus_new", "pkStatus_conflict", "pkStatus_same", "pkAct_import", "pkAct_skip", "pkAct_replace", "pkAct_rename",
     ...["json_ungueltig", "api_fehlt", "api_ungueltig", "api_neuer", "datei", "lesen"].map(c => "pkProb_" + c),
     ...["daten_ohne_tabelle", "tabelle_fehlt"].map(c => "pkWarn_" + c),
     ...["name_ungueltig", "name_vergeben", "name_gleich", "paket_json_ungueltig", "paket_api_fehlt", "paket_api_ungueltig", "paket_api_neuer"].map(c => "pkErr_" + c)])

@@ -84,6 +84,7 @@ type paketListing struct {
 	Entries  []paketEntry `json:"entries"`        // the files that can be imported, sorted
 	Ignored  int          `json:"ignored"`        // what else is in the package (not looked at)
 	Root     string       `json:"root,omitempty"` // the folder in the zip that holds the package, if it is not the top
+	Project  bool         `json:"project"`        // not a package but a project folder (or its .monacoframe): there is no paket.json
 }
 
 func paketErr(detail string) error { return &CodeError{errPaket, detail} }
@@ -120,9 +121,54 @@ func openPaket(src string) (fs.FS, func(), error) {
 	return archive, func() { archive.Close() }, nil
 }
 
+// realDir: is name a real folder in dir of fsys (not a link to one)? The type of a directory entry says it without
+// following links.
+func realDir(fsys fs.FS, dir, name string) bool {
+	entries, err := fs.ReadDir(fsys, dir)
+	if err != nil {
+		return false
+	}
+	for _, entry := range entries {
+		if entry.Name() == name {
+			return entry.IsDir()
+		}
+	}
+	return false
+}
+
+// hasDatenFolder: does dir of fsys have one of the folders of the tables (tabellen, daten ...), as a real folder?
+func hasDatenFolder(fsys fs.FS, dir string) bool {
+	for name := range datenFolders {
+		if realDir(fsys, dir, name) {
+			return true
+		}
+	}
+	return false
+}
+
 // paketRoot finds the folder with paket.json: the top of fsys, or the one folder in it that has one (a zip of a
 // folder). It gives fsys looked at from there and the name of the folder ("" for the top).
+// A chosen folder (not a zip) without paket.json can also be a project: its .monacoframe folder, or the .monacoframe
+// folder itself, is then looked at as a package without paket.json (the name of the folder is ".monacoframe" or "").
 func paketRoot(fsys fs.FS) (fs.FS, string, error) {
+	root, top, err := paketRootPackage(fsys)
+	if err == nil {
+		return root, top, nil
+	}
+	if _, isZip := fsys.(*zip.ReadCloser); isZip {
+		return nil, "", err
+	}
+	if realDir(fsys, ".", ".monacoframe") && hasDatenFolder(fsys, ".monacoframe") {
+		sub, serr := fs.Sub(fsys, ".monacoframe")
+		return sub, ".monacoframe", serr
+	}
+	if hasDatenFolder(fsys, ".") {
+		return fsys, "", nil
+	}
+	return nil, "", paketErr("neither paket.json nor a .monacoframe folder with tables is in it")
+}
+
+func paketRootPackage(fsys fs.FS) (fs.FS, string, error) {
 	if stat, err := fs.Stat(fsys, "paket.json"); err == nil && stat.Mode().IsRegular() {
 		return fsys, "", nil
 	}
@@ -158,19 +204,24 @@ func listPaket(fsys fs.FS) (paketListing, error) {
 		return listing, err
 	}
 	listing.Root = top
-	info, err := fs.Stat(root, "paket.json")
-	if err != nil || info.Size() > maxPaketManifest {
-		return listing, paketErr("paket.json is too large")
+	if info, serr := fs.Stat(root, "paket.json"); serr != nil || !info.Mode().IsRegular() {
+		// a project: no paket.json, the manifest is made up
+		listing.Project = true
+		listing.Manifest = `{"api": 1}`
+	} else {
+		if info.Size() > maxPaketManifest {
+			return listing, paketErr("paket.json is too large")
+		}
+		raw, err := readLimited(root, "paket.json", maxPaketManifest)
+		if err != nil {
+			return listing, err
+		}
+		text, _, err := decodePaketText("paket.json", raw)
+		if err != nil {
+			return listing, err
+		}
+		listing.Manifest = text
 	}
-	raw, err := readLimited(root, "paket.json", maxPaketManifest)
-	if err != nil {
-		return listing, err
-	}
-	text, _, err := decodePaketText("paket.json", raw)
-	if err != nil {
-		return listing, err
-	}
-	listing.Manifest = text
 	listing.Entries = []paketEntry{}
 	var total int64
 	err = fs.WalkDir(root, ".", func(name string, entry fs.DirEntry, err error) error {
@@ -279,7 +330,8 @@ func readPaketEntry(src, rel string) (Document, error) {
 	return Document{Name: path.Base(rel), Text: text, BOM: hasBOM, Stamp: stampOf(data)}, nil
 }
 
-// PaketOpen lets the person choose a package: a folder (kind "folder") or a .zip file (kind "zip"). The answer has the
+// PaketOpen lets the person choose a package: a .zip file (kind "zip") or a folder (any other kind, "project"): a package
+// folder or a project folder whose .monacoframe has tables. The answer has the
 // path in Path and, in Text, the listing as JSON (paketListing); Cancelled if the dialog was closed. Only a package that
 // was chosen like this can be read with PaketRead.
 func (s *FileService) PaketOpen(ctx context.Context, kind string) Result {
