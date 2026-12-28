@@ -142,6 +142,35 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 }
 #ask-buttons button:focus-visible, #ask-buttons button:hover { border-color: var(--accent); }
 
+/* The dialog for packages (daten/pkgdialog.js): a list of rows with a checkbox or a choice. */
+#pkg { max-width: 42em; width: 90vw; }
+#pkg h2 { margin: 0 0 8px; font-size: 1.1em; }
+#pkg-text { white-space: pre-line; margin: 0 0 10px; }
+#pkg-field-row { display: flex; gap: 8px; align-items: baseline; margin-bottom: 10px; }
+#pkg-field-row[hidden], #pkg-problem[hidden] { display: none; }
+#pkg-field-label { white-space: nowrap; }
+#pkg input[type="text"] { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 3px 8px; box-sizing: border-box; }
+#pkg input[type="text"]:focus, #pkg select:focus { outline: none; border-color: var(--accent); }
+#pkg select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 2px 4px; }
+#pkg-rows { max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: 3px; }
+#pkg-rows:empty { display: none; }
+.pkg-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.pkg-row:last-child { border-bottom: 0; }
+.pkg-row .pkg-label { font-weight: 600; }
+.pkg-row .pkg-detail { color: var(--dim, inherit); opacity: 0.75; flex: 1 1 12em; }
+.pkg-row .pkg-sub { flex: 0 0 100%; font-size: 0.9em; opacity: 0.75; }
+.pkg-row .pkg-warn { flex: 0 0 100%; font-size: 0.9em; color: var(--warn-text, #9a6700); }
+.pkg-row .pkg-error { flex: 0 0 100%; font-size: 0.9em; color: var(--error-text, #c4361f); }
+.pkg-row.pkg-off { opacity: 0.6; }
+.pkg-row label { display: flex; gap: 6px; align-items: baseline; cursor: pointer; }
+#pkg-options { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+#pkg-options label { display: flex; gap: 6px; align-items: baseline; cursor: pointer; }
+#pkg-problem { margin: 8px 0 0; color: var(--error-text, #c4361f); }
+#pkg-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+#pkg-buttons button { font: inherit; color: inherit; background: var(--bar); border: 1px solid var(--line); border-radius: 3px; padding: 4px 14px; cursor: pointer; }
+#pkg-buttons button:disabled { opacity: 0.5; cursor: default; }
+#pkg-buttons button:focus-visible, #pkg-buttons button:hover:not(:disabled) { border-color: var(--accent); }
+
 /* Tabs */
 #tabs {
   display: flex;

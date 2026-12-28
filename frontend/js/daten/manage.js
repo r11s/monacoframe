@@ -18,7 +18,7 @@ import { canon } from "./write.js";
 
 export const FOLDERS = { tabelle: "tabellen", daten: "daten", abfrage: "abfragen", formular: "formulare", vorlage: "vorlagen" };
 const KINDS = Object.keys(FOLDERS);
-const LINKED = ["abfrage", "formular", "vorlage"]; // the kinds that name a table in "table"
+export const LINKED = ["abfrage", "formular", "vorlage"]; // the kinds that name a table in "table"
 
 export const fileName = (name, kind) => `${name}.${kind}.json`;
 const folderPath = (project, kind) => project.dir + project.sep + FOLDERS[kind];
@@ -81,7 +81,7 @@ async function ensureFolder(io, project, kind) {
 }
 
 // Makes a new file with this text; if the text cannot be written the empty file goes again.
-async function makeFile(io, project, kind, name, text, bom = false) {
+export async function makeFile(io, project, kind, name, text, bom = false) {
   const folder = await ensureFolder(io, project, kind);
   if (!folder.ok) return folder;
   const made = await io.create(folderPath(project, kind), fileName(name, kind));

@@ -370,19 +370,73 @@ Datensatzes. Der Wert `{heute}` ist erlaubt (Datum von heute):
 {"api": 1, "table": "aufgaben", "title": "Neue Aufgabe", "values": {"status": "offen", "due": "{heute}"}}
 ```
 
-## 9. Paket (Skizze, wird in M5 festgelegt)
+## 9. Paket (ab M5)
 
-Ein Paket ist ein Ordner oder eine ZIP-Datei mit `paket.json` und derselben
-Ordnerstruktur wie `.monacoframe`:
+Ein Paket bringt Tabellen, Abfragen, Formulare und Vorlagen von einem Projekt in ein
+anderes. Es ist eine **ZIP-Datei** oder ein **Ordner** mit `paket.json` und denselben
+fünf Ordnern wie `.monacoframe`:
+
+```
+paket.json
+tabellen/kunden.tabelle.json
+daten/kunden.daten.json            (nur wenn mit Daten exportiert)
+abfragen/aktive-kunden.abfrage.json
+formulare/kunden.formular.json
+vorlagen/neue-aufgabe.vorlage.json
+```
 
 ```json
 {"api": 1, "title": "Kundenverwaltung", "withData": false}
 ```
 
-Export kopiert eine Auswahl, mit oder ohne `daten/`. Import zeigt zuerst den
-Inhalt und überschreibt nie still: bei gleichem Namen fragt er pro Eintrag
-(überspringen, umbenennen, ersetzen). ZIP wird sicher entpackt: keine absoluten
-Pfade, kein `..`, keine Links, Grenzen für Anzahl und Größe.
+`api` ist Pflicht (ganze Zahl, 1; höher: das Paket wird abgelehnt). `title` (höchstens
+100 Zeichen) und `withData` sind Hinweise für den Menschen; beim Import zählt, was
+tatsächlich im Paket liegt. Die Dateien selbst sind unverändert die Dateien des
+Projekts (gleicher Text, BOM bleibt), im Paket steht nichts, was es nicht auch im
+Projekt gäbe. Der Paketordner darf in einem einzigen Unterordner liegen (so entpacken
+Windows und macOS ZIP-Dateien gern); `__MACOSX` und Ordner mit Punkt davor werden
+übersehen. Alles andere im Paket wird gezählt, aber nicht beachtet.
+
+**Export** (Rechtsklick im Dateibaum auf `.monacoframe`, seine Ordner oder den
+Projektordner: „Paket exportieren …“; auf einer Tabelle: „Tabelle als Paket
+exportieren …“). Die Einheit ist die **Tabelle**: sie nimmt ihre Daten und alle Abfragen,
+Formulare und Vorlagen mit, die sie in `table` nennen. Dateien, die keine Tabelle des
+Projekts nennen, stehen als „Ohne Tabelle“ für sich. „Mit Daten“ ist zuerst aus: dann
+kommen nur Beschreibung und Abfragen ins Paket, nie die Datensätze. Der Export schreibt
+nur eine ZIP-Datei (Name über den Dialog des Systems, Vorschlag aus dem Titel); er
+ändert nichts im Projekt. Es gibt höchstens 1000 Dateien und 200 MB, jede Datei höchstens
+20 MB.
+
+**Import** („Paket aus ZIP importieren …“, „Paket aus Ordner importieren …“). Zuerst wird
+nur gelesen und gezeigt, was im Paket ist; geschrieben wird erst nach „Importieren“.
+Pro Eintrag gilt:
+
+- **neu** (gibt es im Projekt nicht): importieren (vorgewählt) oder überspringen.
+- **gibt es schon, anders**: überspringen (vorgewählt), **ersetzen** oder **unter neuem
+  Namen**. Eine Tabelle zählt mit ihren Daten als ein Eintrag: sie ist ein Konflikt, wenn
+  es Tabelle oder Daten dieses Namens schon gibt (oder Daten dieses Namens und das Paket
+  Daten hat). Daten ohne Tabelle im Paket auf eine Tabelle des Projekts sind möglich,
+  sie ersetzen dann nur die Daten (mit Hinweis).
+- **gibt es schon, gleich** (Byte für Byte): nichts zu tun.
+- **nicht importierbar** (kein JSON, `api` fehlt, ungültig oder neuer als bekannt, eine
+  Tabelle oder Abfrage mit eigenen Datei-Fehlern): nur überspringen, mit dem Grund.
+
+Es wird nie still überschrieben. **Ersetzen** schiebt die alte Datei zuerst in den
+Papierkorb (geht der Papierkorb nicht, wird nicht ersetzt) und schreibt dann den Text
+des Pakets; eine Datei, die in einem Tab offen ist, wird nicht ersetzt. **Unter neuem
+Namen** gilt für die Tabelle samt Daten; Abfragen, Formulare und Vorlagen **aus dem
+Paket**, die diese Tabelle nennen, bekommen den neuen Namen in `table` (dabei werden sie
+im festen Schreibformat geschrieben, sonst bleibt der Text unverändert). Eine Abfrage,
+deren Tabelle weder im Projekt noch im Paket ist, wird mit Warnung angeboten. Jeder
+Eintrag für sich: scheitert einer beim Schreiben, werden seine eben angelegten Dateien
+wieder entfernt, die anderen laufen weiter, und die Zusammenfassung nennt ihn.
+
+**Sicherheit beim Lesen.** Das Programm schreibt nie Dateien aus dem Paket nach deren
+Namen: gelesen werden nur Einträge der Form `<Ordner>/<name>.<art>.json` mit gültigem
+Namen (§2), und sie werden unter dem Namen des Projekts neu angelegt. Pfade mit `..`,
+absolute Pfade, Verknüpfungen und andere Nicht-Dateien im ZIP richten deshalb nichts
+aus. Grenzen: `paket.json` höchstens 64 KB, höchstens 1000 Dateien, 200 MB, jede Datei
+20 MB, Text ohne NUL-Zeichen und gültiges UTF-8.
 
 ## 10. Schreiben
 

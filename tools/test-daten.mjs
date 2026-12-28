@@ -916,6 +916,196 @@ eq(manage.filePath(proj, "daten", "kunden"), `${M}/daten/kunden.daten.json`, "pa
   ok(plan2.ok && plan2.table === "" && plan2.paths.length === 1, "data without a table can be deleted");
 }
 
+// ---------- Packages (paket.js) ----------
+
+const paket = await load("daten/paket.js");
+{
+  // What can be exported
+  const fs = projectFs();
+  const { groups, loose } = await paket.exportGroups(fs.io, proj);
+  eq(groups.map(g => g.table), ["aufgaben", "kunden"], "export: a group for each table");
+  const kunden = groups.find(g => g.table === "kunden");
+  eq(kunden.files.map(f => f.kind + ":" + f.name), ["tabelle:kunden", "daten:kunden", "abfrage:alle", "formular:kunden"], "export: table, data and what names it");
+  ok(kunden.queries === 1 && kunden.forms === 1 && kunden.templates === 0 && kunden.hasTable && kunden.hasData, "export: counts");
+  const aufgaben = groups.find(g => g.table === "aufgaben");
+  eq(aufgaben.files.map(f => f.kind + ":" + f.name), ["tabelle:aufgaben", "abfrage:andere"], "export: a query of another table goes with that table");
+  eq(loose.files.map(f => f.kind + ":" + f.name), ["abfrage:kaputt"], "export: a file that names no table is loose");
+  eq(paket.exportPaths(groups, new Set(["t:kunden"]), true), [`${M}/tabellen/kunden.tabelle.json`, `${M}/daten/kunden.daten.json`, `${M}/abfragen/alle.abfrage.json`, `${M}/formulare/kunden.formular.json`], "export: paths with data");
+  eq(paket.exportPaths(groups, new Set(["t:kunden", "t:aufgaben"]), false).filter(p => p.includes("/daten/")), [], "export: no data without withData");
+  eq(paket.exportPaths([...groups, loose], new Set(["loose"]), true), [`${M}/abfragen/kaputt.abfrage.json`], "export: the loose files");
+  eq(paket.exportPaths(groups, new Set(), true), [], "export: nothing chosen");
+  const empty = await paket.exportGroups(makeFs().io, proj);
+  ok(empty.groups.length === 0 && empty.loose === null, "export: an empty project");
+  eq(paket.cleanTitle("  a \n b\t c  "), "a b c", "title: lines and blanks");
+  eq(paket.cleanTitle("x".repeat(300)).length, 100, "title: at most 100");
+}
+{
+  const m = text => paket.readManifest(text);
+  eq(m('{"api": 1, "title": " Kunden ", "withData": true}'), { ok: true, title: "Kunden", withData: true }, "manifest");
+  eq(m('\ufeff{"api": 1}'), { ok: true, title: "", withData: false }, "manifest: BOM, no title");
+  eq(m('{"api": 1, "title": 5, "withData": "yes"}'), { ok: true, title: "", withData: false }, "manifest: wrong types are not used");
+  for (const [text, code] of [["{", "paket-json-ungueltig"], ["[]", "paket-json-ungueltig"], ["null", "paket-json-ungueltig"], ["{}", "paket-api-fehlt"], ['{"api": "1"}', "paket-api-ungueltig"], ['{"api": 0}', "paket-api-ungueltig"], ['{"api": 1.5}', "paket-api-ungueltig"], ['{"api": 2}', "paket-api-neuer"]]) eq(m(text).code, code, "manifest: " + text);
+  const p = paket.problemOf;
+  eq(p("tabelle", "kunden", tableText), "", "problem: a good table");
+  eq(p("tabelle", "kunden", write.canon("tabelle", { api: 1, columns: [{ key: "x", type: "nope" }] })), "datei", "problem: a table with errors of its own");
+  eq(p("abfrage", "alle", queryText), "", "problem: a good query");
+  eq(p("abfrage", "alle", '{"api": 1}'), "datei", "problem: a query without a table");
+  eq(p("daten", "kunden", dataText), "", "problem: data");
+  eq(p("formular", "k", "{"), "json-ungueltig", "problem: no JSON");
+  eq(p("formular", "k", "[1]"), "json-ungueltig", "problem: not an object");
+  eq(p("formular", "k", "{}"), "api-fehlt", "problem: no api");
+  eq(p("formular", "k", '{"api": 2}'), "api-neuer", "problem: newer");
+  eq(p("vorlage", "k", '{"api": "x"}'), "api-ungueltig", "problem: bad api");
+}
+
+// A package in memory: files = { rel: text }; the listing as Go gives it.
+const packageOf = (files, manifest = '{"api": 1, "title": "T", "withData": true}') => {
+  const listing = { manifest, entries: Object.entries(files).map(([rel, text]) => ({ rel, size: text.length })).sort((a, b) => (a.rel < b.rel ? -1 : 1)), ignored: 0 };
+  const reads = [];
+  const source = { reads, async read(rel) {
+    reads.push(rel);
+    return rel in files ? { text: files[rel].replace(/^\ufeff/, ""), bom: files[rel].startsWith("\ufeff") } : { err: "missing", name: rel };
+  } };
+  return { listing, source };
+};
+const otherTable = write.canon("tabelle", { api: 1, columns: [{ key: "titel", type: "text" }] });
+const otherData = write.canon("daten", { api: 1, nextId: 2, rows: [{ id: 1, titel: "T" }] }, [{ key: "titel" }]);
+const newQuery = write.canon("abfrage", { api: 1, table: "projekte", sort: [{ field: "titel", dir: "asc" }] });
+{
+  const fs = projectFs();
+  const { listing, source } = packageOf({
+    "tabellen/kunden.tabelle.json": tableText, "daten/kunden.daten.json": dataText,                  // the same as in the project
+    "tabellen/projekte.tabelle.json": otherTable, "daten/projekte.daten.json": otherData, "abfragen/projekte-alle.abfrage.json": newQuery,
+    "abfragen/alle.abfrage.json": queryText,                                                          // the same
+    "abfragen/andere.abfrage.json": write.canon("abfrage", { api: 1, table: "aufgaben", limit: 3 }), // another text than in the project
+    "abfragen/waise.abfrage.json": write.canon("abfrage", { api: 1, table: "gibtsnirgends" }),        // names a table that is nowhere
+    "abfragen/kaputt-neu.abfrage.json": "{ nope", "formulare/projekte.formular.json": '{"api": 2, "table": "projekte"}',
+    "daten/lose.daten.json": otherData,
+  });
+  const pkg = await paket.readPackage(listing, source);
+  ok(pkg.ok && pkg.title === "T" && pkg.withData === true && pkg.files.length === 11, "package read");
+  ok(!source.reads.some(rel => rel.startsWith("daten/")), "the data files are not read for the listing");
+  eq(pkg.files.find(f => f.rel === "abfragen/kaputt-neu.abfrage.json").problem, "json-ungueltig", "a broken file is marked");
+  eq(pkg.files.find(f => f.rel === "formulare/projekte.formular.json").problem, "api-neuer", "a newer file is marked");
+  eq((await paket.readPackage({ ...listing, manifest: "{}" }, source)).code, "paket-api-fehlt", "a package without api");
+  const found = await manage.scan(fs.io, proj);
+  const items = await paket.buildPlan(fs.io, proj, pkg, source, found);
+  const by = id => items.find(item => item.id === id);
+  eq(by("t:kunden").status, "same", "plan: the same table and data");
+  eq(by("t:kunden").actions, ["skip"], "plan: same: only skip");
+  eq(by("t:projekte").status + "/" + by("t:projekte").action, "new/import", "plan: a new table is imported at first");
+  ok(by("t:projekte").hasData, "plan: it has data");
+  eq(by("t:lose").status, "new", "plan: data without table (not in the project)");
+  eq(by("t:lose").warnings.map(w => w.code), ["daten-ohne-tabelle"], "plan: a warning for it");
+  eq(by("f:abfrage:alle").status, "same", "plan: the same query");
+  eq(by("f:abfrage:andere").status + "/" + by("f:abfrage:andere").action, "conflict/skip", "plan: a query that is there with another text is skipped at first");
+  eq(by("f:abfrage:andere").actions, ["skip", "replace", "rename"], "plan: and may be replaced or renamed");
+  eq(by("f:abfrage:waise").warnings, [{ code: "tabelle-fehlt", arg: "gibtsnirgends" }], "plan: a query for a table that is nowhere gets a warning");
+  eq(by("f:abfrage:projekte-alle").warnings, [], "plan: a query for a table of the package has none");
+  eq(by("f:abfrage:kaputt-neu").problem + "/" + by("f:abfrage:kaputt-neu").action, "json-ungueltig/skip", "plan: a broken query cannot be imported");
+  eq(by("f:formular:projekte").actions, ["skip"], "plan: a newer file cannot be imported");
+  ok(source.reads.includes("daten/kunden.daten.json"), "the data file was read to compare it");
+  ok(!source.reads.includes("daten/projekte.daten.json"), "but not a data file that is new");
+  // A table that is there with other data: a conflict, even if the table is the same.
+  const changed = projectFs();
+  changed.files.set(`${M}/daten/kunden.daten.json`, { text: dataText.replace('"A"', '"Z"'), bom: false });
+  const again = await paket.buildPlan(changed.io, proj, pkg, source, await manage.scan(changed.io, proj));
+  eq(again.find(item => item.id === "t:kunden").status, "conflict", "plan: other data are a conflict");
+  // Choices
+  const fsx = await manage.scan(fs.io, proj);
+  const choose = (id, action, newName = "") => { const item = by(id); item.action = action; item.newName = newName; };
+  choose("t:projekte", "import");
+  eq(paket.checkChoices(items, fsx).ok, true, "choices: fine at first");
+  choose("f:abfrage:andere", "rename", "andere");
+  eq(paket.checkChoices(items, fsx).errors, { "f:abfrage:andere": "name-gleich" }, "choices: the same name");
+  choose("f:abfrage:andere", "rename", "Andere 2");
+  eq(paket.checkChoices(items, fsx).errors, { "f:abfrage:andere": "name-ungueltig" }, "choices: a bad name");
+  choose("f:abfrage:andere", "rename", "alle");
+  eq(paket.checkChoices(items, fsx).errors, { "f:abfrage:andere": "name-vergeben" }, "choices: a name that the project has");
+  choose("f:abfrage:andere", "rename", "projekte-alle");
+  eq(paket.checkChoices(items, fsx).errors, { "f:abfrage:andere": "name-vergeben" }, "choices: a name that another item brings");
+  choose("f:abfrage:andere", "rename", "andere-2");
+  eq(paket.checkChoices(items, fsx).ok, true, "choices: a good new name");
+  choose("f:abfrage:waise", "import"); choose("f:abfrage:waise", "rename", "andere-2");
+  ok(!paket.checkChoices(items, fsx).ok, "choices: two renames to one name");
+  choose("f:abfrage:waise", "skip");
+}
+{
+  // The import itself
+  const entries = {
+    "tabellen/projekte.tabelle.json": otherTable, "daten/projekte.daten.json": "\ufeff" + otherData, "abfragen/projekte-alle.abfrage.json": newQuery,
+    "formulare/projekte.formular.json": write.canon("formular", { api: 1, table: "projekte" }), "abfragen/kaputt-neu.abfrage.json": "{ nope",
+  };
+  const run = async (fs, pkgFiles, choose, open = []) => {
+    const { listing, source } = packageOf(pkgFiles);
+    const pkg = await paket.readPackage(listing, source);
+    const found = await manage.scan(fs.io, proj);
+    const items = await paket.buildPlan(fs.io, proj, pkg, source, found);
+    choose(id => items.find(item => item.id === id));
+    const checked = paket.checkChoices(items, found);
+    ok(checked.ok, "the choices are fine: " + JSON.stringify(checked.errors));
+    return paket.runImport(fs.io, proj, pkg, source, items, open);
+  };
+  // into an empty project: all that can be imported
+  const fresh = makeFs();
+  const done = await run(fresh, entries, () => {});
+  eq(done.imported.sort(), [`${M}/abfragen/projekte-alle.abfrage.json`, `${M}/daten/projekte.daten.json`, `${M}/formulare/projekte.formular.json`, `${M}/tabellen/projekte.tabelle.json`].sort(), "import into an empty project");
+  ok(done.failed.length === 0 && done.skipped === 1, "the broken one is skipped: " + JSON.stringify(done));
+  eq(fresh.text(`${M}/tabellen/projekte.tabelle.json`), otherTable, "the text is as in the package");
+  ok(fresh.files.get(`${M}/daten/projekte.daten.json`).bom === true && fresh.text(`${M}/daten/projekte.daten.json`) === otherData, "BOM and text of the data are kept");
+  ok(fresh.dirs.has(`${M}/abfragen`), "the folders are made");
+  // a rename of a table: the queries and forms of the package follow
+  const have = projectFs();
+  have.files.set(`${M}/tabellen/projekte.tabelle.json`, { text: tableText, bom: false });
+  const renamed = await run(have, entries, get => { get("t:projekte").action = "rename"; get("t:projekte").newName = "vorhaben"; });
+  ok(renamed.failed.length === 0, "rename: " + JSON.stringify(renamed));
+  ok(have.text(`${M}/tabellen/vorhaben.tabelle.json`) === otherTable && have.text(`${M}/daten/vorhaben.daten.json`) !== undefined, "rename: table and data have the new name");
+  eq(JSON.parse(have.text(`${M}/abfragen/projekte-alle.abfrage.json`)).table, "vorhaben", "rename: the query of the package follows");
+  eq(JSON.parse(have.text(`${M}/formulare/projekte.formular.json`)).table, "vorhaben", "rename: and the form");
+  eq(have.text(`${M}/tabellen/projekte.tabelle.json`), tableText, "rename: the table of the project is as it was");
+  // a skipped table: its queries come and name the table of the project
+  const skipped = projectFs();
+  skipped.files.set(`${M}/tabellen/projekte.tabelle.json`, { text: tableText, bom: false });
+  await run(skipped, entries, get => { get("t:projekte").action = "skip"; });
+  eq(JSON.parse(skipped.text(`${M}/abfragen/projekte-alle.abfrage.json`)).table, "projekte", "skip: the queries stay as they are");
+  eq(skipped.text(`${M}/tabellen/projekte.tabelle.json`), tableText, "skip: nothing of the table");
+  // replace: the old goes to the trash
+  const rep = projectFs();
+  rep.files.set(`${M}/tabellen/projekte.tabelle.json`, { text: tableText, bom: false });
+  rep.files.set(`${M}/daten/projekte.daten.json`, { text: dataText, bom: false });
+  const replaced = await run(rep, entries, get => { get("t:projekte").action = "replace"; });
+  ok(replaced.replaced === 1 && replaced.failed.length === 0, "replace: " + JSON.stringify(replaced));
+  eq(rep.trashed.sort(), [`${M}/daten/projekte.daten.json`, `${M}/tabellen/projekte.tabelle.json`], "replace: the old files are in the trash");
+  eq(rep.text(`${M}/tabellen/projekte.tabelle.json`), otherTable, "replace: the new text");
+  // replace of a file that is open in a tab: refused, nothing is touched
+  const busy = projectFs();
+  busy.files.set(`${M}/abfragen/projekte-alle.abfrage.json`, { text: queryText, bom: false });
+  const refused = await run(busy, entries, get => { get("f:abfrage:projekte-alle").action = "replace"; }, [`${M}/abfragen/projekte-alle.abfrage.json`]);
+  ok(refused.failed.length === 1 && refused.failed[0].code === "tab-offen" && busy.trashed.length === 0 && busy.text(`${M}/abfragen/projekte-alle.abfrage.json`) === queryText, "replace: an open file stops that item: " + JSON.stringify(refused.failed));
+  // a write error in the second file: the first goes again
+  const bad = makeFs();
+  bad.failing = { op: "save", match: p => p.endsWith("projekte.daten.json") };
+  const failed = await run(bad, entries, () => {});
+  ok(failed.failed.length === 1 && failed.failed[0].id === "t:projekte" && failed.failed[0].code === "io", "a write error: " + JSON.stringify(failed.failed));
+  ok(bad.text(`${M}/tabellen/projekte.tabelle.json`) === undefined && bad.text(`${M}/daten/projekte.daten.json`) === undefined, "and nothing of that table stays");
+  ok(bad.text(`${M}/abfragen/projekte-alle.abfrage.json`) !== undefined, "while the other items are imported");
+  // a trash that does not work: that item is not replaced
+  const stuck = projectFs();
+  stuck.noTrash = true;
+  const noTrash = await run(stuck, entries, get => { get("f:abfrage:projekte-alle").action = "skip"; });
+  ok(noTrash.failed.length === 0, "nothing to replace, nothing to trash");
+  const stuck2 = projectFs();
+  stuck2.files.set(`${M}/abfragen/projekte-alle.abfrage.json`, { text: queryText, bom: false });
+  stuck2.noTrash = true;
+  const cannot = await run(stuck2, entries, get => { get("f:abfrage:projekte-alle").action = "replace"; });
+  ok(cannot.failed.length === 1 && cannot.failed[0].err === "noTrash" && stuck2.text(`${M}/abfragen/projekte-alle.abfrage.json`) === queryText, "no trash: the old file stays: " + JSON.stringify(cannot.failed));
+  // a data file that is damaged is found when it is read for the import
+  const damaged = makeFs();
+  const failedData = await run(damaged, { ...entries, "daten/projekte.daten.json": "{ nope" }, () => {});
+  ok(failedData.failed.length === 1 && failedData.failed[0].code === "datei", "damaged data: " + JSON.stringify(failedData.failed));
+  ok(damaged.text(`${M}/tabellen/projekte.tabelle.json`) === undefined, "damaged data: nothing of that table is written");
+}
+
 {
   const source = readFileSync(path.join(js, "daten", "manageui.js"), "utf8");
   for (const m of source.matchAll(/\bt\("([A-Za-z0-9_]+)"/g)) if (!m[1].endsWith("_")) ok(m[1] in texts.de && m[1] in texts.en, `text ${m[1]} is used by manageui.js`);
@@ -926,6 +1116,27 @@ eq(manage.filePath(proj, "daten", "kunden"), `${M}/daten/kunden.daten.json`, "pa
   for (const key of Object.keys(texts.de).filter(key => key.startsWith("dm"))) ok(key in texts.en, `dm text ${key} exists in English`);
   for (const key of Object.keys(texts.en).filter(key => key.startsWith("dm"))) ok(key in texts.de, `dm text ${key} exists in German`);
   ok(!/\{\d\}/.test(texts.de.dmErr_name_ungueltig + texts.en.dmErr_name_ungueltig), "the name rule needs no argument");
+}
+
+{
+  const source = readFileSync(path.join(js, "daten", "paketui.js"), "utf8");
+  for (const m of source.matchAll(/\bt\("([A-Za-z0-9_]+)"/g)) if (!m[1].endsWith("_")) ok(m[1] in texts.de && m[1] in texts.en, `text ${m[1]} is used by paketui.js`);
+  // texts that are put together: pkKind_<kind>, pkStatus_<status>, pkAct_<action>, pkProb_<code>, pkWarn_<code>, pkErr_<code>
+  for (const key of ["pkKind_abfrage", "pkKind_formular", "pkKind_vorlage", "pkStatus_new", "pkStatus_conflict", "pkStatus_same", "pkAct_import", "pkAct_skip", "pkAct_replace", "pkAct_rename",
+    ...["json_ungueltig", "api_fehlt", "api_ungueltig", "api_neuer", "datei", "lesen"].map(c => "pkProb_" + c),
+    ...["daten_ohne_tabelle", "tabelle_fehlt"].map(c => "pkWarn_" + c),
+    ...["name_ungueltig", "name_vergeben", "name_gleich", "paket_json_ungueltig", "paket_api_fehlt", "paket_api_ungueltig", "paket_api_neuer"].map(c => "pkErr_" + c)])
+    ok(key in texts.de && key in texts.en, `text ${key} exists`);
+  for (const code of ["tab-offen", "name-vergeben"]) ok(("pkFail_" + code.replace(/-/g, "_")) in texts.de && ("pkFail_" + code.replace(/-/g, "_")) in texts.en, `a failed import item says ${code}`);
+  // every problem and every code of paket.js has a text
+  const code = readFileSync(path.join(js, "daten", "paket.js"), "utf8");
+  for (const m of code.matchAll(/"(paket-[a-z-]+|name-gleich|name-ungueltig|name-vergeben|daten-ohne-tabelle|tabelle-fehlt)"/g)) {
+    const c = m[1].replace(/-/g, "_");
+    const known = ["pkErr_" + c, "pkWarn_" + c];
+    ok(known.some(key => key in texts.de && key in texts.en), `paket.js code ${m[1]} has a text`);
+  }
+  for (const key of Object.keys(texts.de).filter(key => key.startsWith("pk"))) ok(key in texts.en, `pk text ${key} exists in English`);
+  for (const key of Object.keys(texts.en).filter(key => key.startsWith("pk"))) ok(key in texts.de, `pk text ${key} exists in German`);
 }
 
 console.log(`daten: ${checks} checks passed`);

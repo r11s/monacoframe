@@ -10,6 +10,7 @@ import { t } from "../i18n.js";
 import { ask, prompt } from "../dialog.js";
 import * as picker from "../picker.js";
 import * as manage from "./manage.js";
+import * as pkg from "./paketui.js";
 import { validName } from "./model.js";
 
 const isWindows = /Windows/i.test(navigator.userAgent);
@@ -57,7 +58,7 @@ export function itemsFor(entry) {
   if (!project || !hooks) return null;
   if (!entry || entry.dir) {
     if (entry && !isDataFolder(project, entry.path)) return null;
-    return { items: [{ label: t("cmNewTable"), run: newTable }, { label: t("cmNewQuery"), run: () => newQuery() }] };
+    return { items: [{ label: t("cmNewTable"), run: newTable }, { label: t("cmNewQuery"), run: () => newQuery() }, ...packageItems()] };
   }
   const place = manage.placeOf(entry.path);
   if (!place || !same(place.project.dir, project.dir)) return null;
@@ -66,6 +67,7 @@ export function itemsFor(entry) {
     return {
       items: [
         { label: t("cmNewQueryFor"), run: () => newQuery(name) },
+        { label: t("pkMenuExportTable"), run: () => pkg.exportPackage(packageContext(), name) },
         { label: t("cmDupTable"), run: () => duplicate("tabelle", name) },
         { label: t("cmRenameTable"), keys: "F2", run: () => renameTable(name) },
         { label: t("cmDeleteTable"), keys: isMac() ? "Mod+⌫" : "Delete", run: () => deleteTable(name) },
@@ -83,6 +85,14 @@ export function itemsFor(entry) {
   }
   return null;
 }
+
+// Packages: export and import (daten/paketui.js).
+const packageContext = () => ({ io, project: projectOf(), hooks, show, problem });
+const packageItems = () => [
+  { label: t("pkMenuExport"), run: () => pkg.exportPackage(packageContext()) },
+  { label: t("pkMenuImportZip"), run: () => pkg.importPackage(packageContext(), "zip") },
+  { label: t("pkMenuImportFolder"), run: () => pkg.importPackage(packageContext(), "folder") },
+];
 
 const isMac = () => /Mac/i.test(navigator.platform || "");
 
