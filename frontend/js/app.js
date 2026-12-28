@@ -23,6 +23,7 @@ import * as hexview from "./hexview.js";
 import * as preview from "./preview.js";
 import * as datamanage from "./daten/manageui.js";
 import { inDataFolder } from "./daten/manage.js";
+import { create as createColumnSaver } from "./daten/columnsave.js";
 import { codePage } from "./export.js";
 import { stack as fontStack } from "./fonts.js";
 import { kindOf as previewKind, liveLinks } from "./previewlib.js";
@@ -40,6 +41,21 @@ const $ = id => document.getElementById(id);
 const isWindows = /Windows/i.test(navigator.userAgent);
 
 let tabs = [];
+
+// The file of a table (daten/columnsave.js): a rename made in the view of its columns is carried into the records and the files
+// that name the column when the table is saved.
+const columnSaver = createColumnSaver({
+  io: {
+    list: path => backend.listDir(path),
+    read: path => backend.readDaten(path),
+    save: (path, text, bom, stamp) => backend.save(path, text, bom, stamp),
+  },
+  text: (...args) => t(...args),
+  ask: (message, choices) => ask(message, choices),
+  openPaths: () => tabs.filter(tab => tab.path).map(tab => tab.path),
+  sessions: preview.columnSessions,
+  error: (code, detail, name) => showError(code, detail, name),
+});
 let active = null; // the tab that is shown
 let shownTitle = "";
 
@@ -300,6 +316,14 @@ async function changeTable(text) {
   const tab = active;
   if (!tab || !previewing()) return false;
   return save(tab, { text, bom: false });
+}
+
+// The columns of the table file were changed in the view: the new text goes into the tab (a step that undo takes back) and is
+// not saved; Ctrl+S saves it and carries renames along (columnsave.js).
+function changeColumns(text) {
+  const tab = active;
+  if (!tab || !previewing()) return;
+  view.replaceAll(tab.buffer, text, { lf: true });
 }
 
 // A double click in the view of a Markdown file: the source, with the cursor at that line.
@@ -565,6 +589,7 @@ function discard(tab) {
     renderTabs();
   }
   if (tab.picture) imageview.release(tab.picture);
+  if (tab.path) preview.columnSessions.forget(tab.path);
   view.dispose(tab.buffer);
   remember();
 }
@@ -703,6 +728,10 @@ async function save(tab = active, instead = null) {
   if (!tab.path) return saveAs(tab);
   const text = instead ? instead.text : view.text(tab.buffer);
   const bom = instead ? instead.bom : tab.bom;
+  // The file of a table: the columns that were renamed in the view are carried along into the other files first.
+  const carried = instead ? null : await columnSaver.prepare(tab.path, text);
+  if (carried && !carried.ok) return false;
+  const stop = async () => { if (carried) await carried.undo(); };
   let result = await backend.save(tab.path, text, bom, tab.stamp);
   if (result.err === "changed") {
     // Someone else changed the file since it was read here.
@@ -712,14 +741,16 @@ async function save(tab = active, instead = null) {
       ...(instead ? [] : [{ id: "saveas", label: t("saveAsDots") }]),
       { id: "cancel", label: t("cancel") },
     ]);
-    if (choice === "cancel") return false;
-    if (choice === "saveas") return saveAs(tab);
+    if (choice === "cancel") { await stop(); return false; }
+    if (choice === "saveas") { await stop(); return saveAs(tab); }
     result = await backend.save(tab.path, text, bom, ""); // no check
   }
   if (result.err) {
+    await stop();
     showError(result.err, result.detail, tab.name);
     return false;
   }
+  if (carried) carried.done();
   clearError();
   if (instead) {
     view.replaceAll(tab.buffer, text, { lf: true }); // the text of the file is the text of the tab
@@ -1506,7 +1537,9 @@ async function main() {
     edit: editAt,
     tableText: () => (active ? view.text(active.buffer) : ""),
     changeTable,
+    changeColumns,
     ask,
+    prompt,
   });
   $("viewmode").addEventListener("click", () => togglePreview());
   view.setMenuActions(editorMenuActions());

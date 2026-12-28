@@ -14,21 +14,29 @@ import { prepare } from "./page.js";
 import { render, makeSanitizer } from "./markdown.js";
 import { DOMPurify } from "../vendor/markdown/marked.js";
 import { isDark, linkTarget, markdownCss, printCss, svgCss, svgPage } from "./previewlib.js";
-import { dataPlace, loadData, loadDataFile, loadTableFile, projectFile, queryPlace, tablePathOf } from "./daten/model.js";
+import { dataPlace, loadData, loadDataFile, loadTableFile, projectFile, queryPlace, tablePathOf, tablePlace } from "./daten/model.js";
 import { checkQuery, parseQuery, runQuery } from "./daten/query.js";
 import { queryErrorPage, queryPage } from "./daten/queryview.js";
 import { errorPage, listPage, nextSort, tableCss } from "./daten/listview.js";
 import { create as createPanel } from "./daten/formpanel.js";
 import { create as createForm } from "./daten/formctl.js";
+import { columnsCss, columnsPage } from "./daten/columnlist.js";
+import { createSessions, parseTable } from "./daten/columns.js";
+import { create as createColumnPanel } from "./daten/columnpanel.js";
+import { create as createColumns } from "./daten/columnctl.js";
 
 const pane = document.getElementById("preview");
 const frame = document.getElementById("preview-frame");
 
 const sanitizer = makeSanitizer(DOMPurify);
 const DELAY = 200;       // ms after the last keystroke
-let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {}, edit: () => {}, tableText: () => "", changeTable: async () => false, ask: async () => "" };
+let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {}, edit: () => {}, tableText: () => "", changeTable: async () => false, changeColumns: () => {}, ask: async () => "", prompt: async () => null };
 let records = null;      // the form of a record of the table that is shown (daten/formctl.js), made by init
+let columns = null;      // the panel of a column of the table that is shown (daten/columnctl.js), made by init
 let selected = null;     // the id of the record that the form shows (the list marks it)
+let selectedColumn = null; // the index of the column that the panel shows (the list marks it)
+// Which column of the table file is which on the disk (a rename made in the view is carried along when the file is saved, app.js).
+export const columnSessions = createSessions();
 let request = null;      // what is shown (the last show or update)
 let shown = "";          // "markdown", "svg" or "table": what the frame holds now (or is about to)
 const sorts = new Map(); // the sort of each table (by the path of its file): { key, dir }, as long as the program runs
@@ -41,7 +49,8 @@ let timer = 0;
 // openWeb for a web address, contextMenu for a right click in the page (x, y in the window), edit for a double
 // click on a block of Markdown (the tab goes back to the source, at that line). For the form of a record of a table:
 // tableText() is the text of the data file as it is in the tab now, changeTable(text) puts a new text into the tab
-// and saves it (true if it was saved), ask(message, choices) asks the person (dialog.js).
+// and saves it (true if it was saved), ask(message, choices) asks the person (dialog.js). For the columns of a table
+// file: changeColumns(text) puts a new text into the tab (it is not saved), prompt(message, options) asks for a text.
 export function init(options) {
   hooks = { ...hooks, ...options };
   records = createForm({
@@ -51,6 +60,16 @@ export function init(options) {
     change: text => hooks.changeTable(text),
     ask: (message, choices) => hooks.ask(message, choices),
     select: id => { selected = id; markSelected(); },
+  });
+  columns = createColumns({
+    panel: createColumnPanel(document.getElementById("daten-form"), t),
+    text: t,
+    getText: () => hooks.tableText(),
+    change: text => hooks.changeColumns(text),
+    ask: (message, choices) => hooks.ask(message, choices),
+    prompt: (message, options) => hooks.prompt(message, options),
+    select: index => { selectedColumn = index; markSelected(); },
+    sessions: columnSessions,
   });
   // Every page that is loaded gets the listeners, however many pages were started before it: a page that was
   // replaced while it loaded must not be left without them.
@@ -85,6 +104,7 @@ export function update(req) {
 export function hide() {
   clearTimeout(timer);
   if (records) records.drop();
+  if (columns) columns.drop();
   generation++;
   pane.hidden = true;
   shown = "";
@@ -164,7 +184,13 @@ function lineAt(doc, y) {
 // The row of the record that the form shows gets a mark.
 function markSelected() {
   const doc = frame.contentDocument;
-  if (!doc || !doc.body || shown !== "table") return;
+  if (!doc || !doc.body) return;
+  if (shown === "tabelle") {
+    for (const row of doc.querySelectorAll("tr.sel")) row.classList.remove("sel");
+    if (selectedColumn !== null) doc.querySelector(`tr[data-col="${selectedColumn}"]`)?.classList.add("sel");
+    return;
+  }
+  if (shown !== "table") return;
   for (const row of doc.querySelectorAll("tr.sel")) row.classList.remove("sel");
   if (selected !== null) doc.querySelector(`tr[data-id="${selected}"]`)?.classList.add("sel");
 }
@@ -177,6 +203,7 @@ const escapeText = text => String(text).replace(/[&<>"]/g, ch => ({ "&": "&amp;"
 export async function makePage(req, options = {}) {
   if (req.kind === "table") return tablePage(req, options);
   if (req.kind === "query") return queryResult(req, options);
+  if (req.kind === "tabelle") return columnsResult(req, options);
   if (req.kind === "svg") return { page: svgPage(req.text, req.alt || ""), css: svgCss };
   const resource = (doc, base, ref) => backend.pageResource(doc, base, ref, req.folder || "").then(r => (r.err ? null : r));
   const css = markdownCss(req.colors, req.fontSize) + (options.print ? printCss : "");
@@ -215,6 +242,21 @@ async function tablePage(req, options = {}) {
     sort: sorts.get(req.path) || null, css, text: t, editable: !options.print,
   });
   return { page, css, table: { path: req.path, title, columns: table.columns } };
+}
+
+// The page of a table file (daten/FORMAT.md, "Table"): its columns as a list; the text is the table as it is in the tab.
+async function columnsResult(req, options = {}) {
+  const css = tableCss(req.colors, req.fontSize, isDark(req.colors.bg)) + columnsCss(req.colors);
+  const place = tablePlace(req.path);
+  const name = place ? place.name : req.alt || "";
+  const parsed = parseTable(req.text);
+  if (!parsed.ok) {
+    const errors = parsed.errors.map(code => ({ code, arg: name }));
+    return { page: errorPage({ title: name, errors, detail: parsed.detail, readonly: parsed.readonly, css, text: t }), css, table: null };
+  }
+  const title = parsed.title || name;
+  const page = columnsPage({ title, name, columns: parsed.columns, css, text: t, editable: !options.print });
+  return { page, css, table: null, columns: { path: req.path, columns: parsed.columns } };
 }
 
 // The page of a query (daten/FORMAT.md, "Queries"): the text is the query as it is in the tab, the table and its data
@@ -262,9 +304,10 @@ async function queryResult(req, options = {}) {
 // Makes the page of req and puts it into the frame.
 async function build(req) {
   const mine = ++generation;
-  const { page, css, table } = await makePage(req);
+  const { page, css, table, columns: shownColumns } = await makePage(req);
   if (mine !== generation) return;
   if (records) records.setTable(req.kind === "table" ? table || null : null); // a form of another table goes
+  if (columns) columns.setTable(req.kind === "tabelle" ? shownColumns || null : null);
   const doc = frame.contentDocument;
   // The same kind with the same style: only the content is replaced, so nothing flickers and the place stays.
   if (req.kind === shown && css === shownCss && loaded && doc && doc.body) {
@@ -295,6 +338,15 @@ function listen(doc) {
       else sorts.delete(request.path);
       build(request);
       return;
+    }
+    // The list of the columns of a table file: a new column, the title, the arrows, a column.
+    if (shown === "tabelle" && columns) {
+      if (event.target.closest?.("button[data-new-column]")) return void columns.add();
+      if (event.target.closest?.("button[data-table]")) return void columns.title();
+      const arrow = event.target.closest?.("button[data-move]");
+      const row = event.target.closest?.("tbody tr[data-col]");
+      if (arrow && row) return void (arrow.disabled || columns.move(Number(row.dataset.col), Number(arrow.dataset.move)));
+      if (row && !doc.defaultView.getSelection().toString()) return void columns.edit(Number(row.dataset.col));
     }
     // A click on "New record" or on a row of a table: the form.
     if (shown === "table" && records) {

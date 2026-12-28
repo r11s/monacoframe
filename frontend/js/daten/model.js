@@ -15,6 +15,9 @@ const DEVICES = new Set(["con", "prn", "aux", "nul", ...[1, 2, 3, 4, 5, 6, 7, 8,
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const chars = text => [...text].length; // characters, not UTF-16 units: an emoji is one
 
+// Is this a key for a column? ('id' is reserved: that is checked where columns are made.)
+export const validKey = key => typeof key === "string" && KEY.test(key);
+
 // Is this a name for a table (or a query ...)? It is the name of the file without its endings.
 export const validName = name =>
   typeof name === "string" && name.length >= 1 && name.length <= 50 && NAME.test(name) && !DEVICES.has(name);
@@ -32,6 +35,13 @@ export function dataPlace(path) {
 // A query is <project>/.monacoframe/abfragen/<name>.abfrage.json: { dir, name, sep } or null.
 export function queryPlace(path) {
   const m = /^(.*?)([\\/])\.monacoframe[\\/]abfragen[\\/]([^\\/]+)\.abfrage\.json$/.exec(String(path || ""));
+  if (!m) return null;
+  return { dir: `${m[1]}${m[2]}.monacoframe`, name: m[3], sep: m[2] };
+}
+
+// A table file is <project>/.monacoframe/tabellen/<name>.tabelle.json: { dir, name, sep } or null.
+export function tablePlace(path) {
+  const m = /^(.*?)([\\/])\.monacoframe[\\/]tabellen[\\/]([^\\/]+)\.tabelle\.json$/.exec(String(path || ""));
   if (!m) return null;
   return { dir: `${m[1]}${m[2]}.monacoframe`, name: m[3], sep: m[2] };
 }

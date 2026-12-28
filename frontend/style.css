@@ -77,6 +77,7 @@ body {
 #daten-form .frm-x { border: 0; background: none; padding: 0 6px; font-size: 1.4em; line-height: 1; }
 .frm-body { flex: 1 1 auto; overflow-y: auto; padding: 8px 12px; }
 .frm-field { margin: 0 0 10px; }
+.frm-field[hidden] { display: none; }
 .frm-label { display: block; margin: 0 0 2px; font-weight: 600; }
 .frm-req { color: var(--error-fg); }
 .frm-field input[type="text"], .frm-field textarea, .frm-field select {

@@ -444,6 +444,57 @@ absolute Pfade, Verknüpfungen und andere Nicht-Dateien im ZIP richten deshalb n
 aus. Grenzen: `paket.json` höchstens 64 KB, höchstens 1000 Dateien, 200 MB, jede Datei
 20 MB, Text ohne NUL-Zeichen und gültiges UTF-8.
 
+### Spalten bearbeiten (ab M6)
+
+Die Datei einer Tabelle (`tabellen/<name>.tabelle.json`) öffnet sich in der **Ansicht der
+Spalten**: eine Liste mit Nr., Schlüssel, Beschriftung, Typ, Pflicht, Vorgabe,
+Einzelheiten und Hinweis. Die Knöpfe „Neue Spalte“ und „Titel der Tabelle …“, die Pfeile
+einer Zeile (verschieben) und ein Klick auf eine Zeile öffnen den Streifen **Spalte**
+mit allen Eigenschaften aus §4. Der Quelltext bleibt über den Knopf „Ansicht/Quelltext“
+(Strg+Umschalt+V) erreichbar und ist maßgeblich.
+
+- **Jede Änderung geht in den Tab, nicht auf die Platte.** Gespeichert wird mit Strg+S wie
+  jede Datei; Rückgängig (Bearbeiten > Rückgängig) nimmt einen Schritt zurück.
+- Die Prüfungen sind die aus §4 und §5: Schlüssel (`spalte-ungueltig`,
+  `spalte-reserviert`, `spalten-doppelt`), Auswahl (`auswahl-fehlt`, doppelte Einträge),
+  `min` nicht größer als `max`, Vorgabe passend zum Typ (auch `{heute}` bei `date`).
+  Was nicht zum Typ gehört (`choices`, `min`, `max`, `integer`), wird beim Typwechsel
+  entfernt. Unbekannte Schlüssel einer Spalte und der Tabelle bleiben erhalten.
+- Die letzte Spalte lässt sich nicht entfernen; mehr als 100 Spalten gibt es nicht.
+
+**Spalte umbenennen** (der `key`): beim Speichern der Tabelle zieht das Programm alles
+mit, nachdem es gefragt hat:
+
+| Datei | was sich ändert |
+|---|---|
+| `daten/<name>.daten.json` | in jedem Datensatz wandert der Wert unter den neuen Schlüssel (ein Tausch zweier Schlüssel geht in einem Schritt) |
+| Abfragen | `columns`, `filter` (`field`), `sort` (`field`), `groupBy`; `id` und in Gruppen-Abfragen `count` bleiben |
+| Formulare | `groups[].fields`, `readonly` |
+| Vorlagen | die Schlüssel in `values` |
+
+Nur Dateien, deren `table` diese Tabelle ist, werden angefasst. Alles wird mit
+Schreibstil (§3) und LF ohne BOM neu geschrieben, unbekannte Schlüssel bleiben. Ein
+Umbenennen wird **nur erkannt, wenn es in der Ansicht geschah**: schreibt man im Quelltext
+einen anderen Schlüssel, gilt das als neue Spalte und entfernte Spalte (Werte bleiben, siehe
+unten). Auch ein Rückgängig mit anschließendem Wiederholen verliert den Zusammenhang.
+Es wird gar nichts gespeichert (die Tabelle auch nicht), wenn
+- eine betroffene Datei in einem Tab offen ist (erst schließen),
+- die Datendatei beschädigt ist (`daten-fehlerhaft`) oder eine betroffene Datei ein neueres
+  `api` hat (`schreibgeschuetzt`),
+- ein Datensatz unter dem neuen Schlüssel schon einen Wert hat,
+- sich eine Datei seit dem Lesen geändert hat (`changed`).
+
+Schlägt das Schreiben einer Datei fehl, werden die schon geschriebenen Dateien auf ihren
+alten Text zurückgesetzt; schlägt danach das Speichern der Tabelle fehl, ebenso.
+
+**Spalte entfernen:** die Werte bleiben in der Datendatei (unbekannte Schlüssel bleiben,
+§6) und kommen zurück, wenn es wieder eine Spalte mit demselben Schlüssel gibt. Abfragen,
+Formulare und Vorlagen, die die Spalte nennen, werden **nicht** verändert; die Frage beim
+Speichern führt sie auf, und die Datei zeigt dann ihren Fehler (`feld-unbekannt`).
+
+**Typwechsel:** es wird nichts umgewandelt. Werte, die nicht mehr zum Typ passen, zeigt
+die Liste mit ⚠ (§5, „Fehler und Warnungen“).
+
 ## 10. Schreiben
 
 - **Atomar:** erst in eine Temp-Datei im selben Ordner, dann ersetzen (so schreibt

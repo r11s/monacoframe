@@ -108,7 +108,10 @@ eq(model.tablePathOf("/home/a/.monacoframe/daten/Gross.daten.json"), "", "no tab
 eq(kindOf("kunden.daten.json", posix), "table", "a data file is a table");
 eq(kindOf("kunden.daten.json", "/home/a/proj/kunden.daten.json"), "", "the same name elsewhere is not");
 eq(kindOf("kunden.daten.json"), "", "without a path it is not");
-eq(kindOf("kunden.tabelle.json", "/home/a/.monacoframe/tabellen/kunden.tabelle.json"), "", "the file of a table has no view yet");
+eq(kindOf("kunden.tabelle.json", "/home/a/.monacoframe/tabellen/kunden.tabelle.json"), "tabelle", "the file of a table: the columns");
+eq(kindOf("kunden.tabelle.json", "/home/a/kunden.tabelle.json"), "", "the same name elsewhere is not");
+eq(kindOf("kunden.tabelle.json", "C:\\p\\.monacoframe\\tabellen\\kunden.tabelle.json"), "tabelle", "a Windows path");
+eq(kindOf("kunden.tabelle.json", "/home/a/.monacoframe/daten/kunden.tabelle.json"), "", "the folder and the ending belong together");
 eq([kindOf("a.md", "/x/a.md"), kindOf("a.SVG"), kindOf("a.txt", "/x/a.txt")], ["markdown", "svg", ""], "Markdown and SVG stay as they were");
 
 // ---------- Sorting ----------
@@ -914,6 +917,324 @@ eq(manage.filePath(proj, "daten", "kunden"), `${M}/daten/kunden.daten.json`, "pa
   const orphan = makeFs({ [`${M}/daten/waise.daten.json`]: dataText });
   const plan2 = await manage.planDelete(orphan.io, proj, "waise");
   ok(plan2.ok && plan2.table === "" && plan2.paths.length === 1, "data without a table can be deleted");
+}
+
+// ---------- Columns (columns.js) ----------
+
+const cols = await load("daten/columns.js");
+{
+  const T = write.canon("tabelle", { api: 1, title: "Kunden", columns: [
+    { key: "name", label: "Name", type: "text", required: true },
+    { key: "status", type: "choice", choices: ["neu", "aktiv"], default: "neu", extra: "bleibt" },
+    { key: "rating", type: "number", min: 1, max: 5, integer: true, hint: "1 bis 5" },
+    { key: "vip", type: "bool", default: false },
+  ], note: "stays" });
+  const parsed = cols.parseTable(T);
+  ok(parsed.ok && parsed.columns.length === 4 && parsed.title === "Kunden" && parsed.object.note === "stays", "parseTable");
+  ok(!cols.parseTable("{").ok && !cols.parseTable('{"api": 2, "columns": []}').ok, "parseTable: a bad file");
+  // fields of a column and back: the same column
+  for (const column of parsed.columns) {
+    const built = cols.buildColumn(cols.fieldsOf(column), column, parsed.columns.filter(c => c !== column).map(c => c.key));
+    eq(built.errors, {}, `fields of ${column.key}: no errors`);
+    eq(built.column, column, `fields of ${column.key} and back give the same column`);
+  }
+  const fields = key => ({ ...cols.fieldsOf(parsed.columns[0]), ...key });
+  const build = (over, base = parsed.columns[0], others = ["status", "rating", "vip"]) => cols.buildColumn(fields(over), base, others);
+  eq(build({ key: "Name" }).errors, { key: "spalte-ungueltig" }, "key: capital letter");
+  eq(build({ key: "1a" }).errors, { key: "spalte-ungueltig" }, "key: digit first");
+  eq(build({ key: "a-b" }).errors, { key: "spalte-ungueltig" }, "key: hyphen");
+  eq(build({ key: "x".repeat(41) }).errors, { key: "spalte-ungueltig" }, "key: 41 characters");
+  eq(build({ key: "id" }).errors, { key: "spalte-reserviert" }, "key: id");
+  eq(build({ key: "status" }).errors, { key: "spalten-doppelt" }, "key: twice");
+  eq(build({ key: " ok_1 " }).column.key, "ok_1", "key: trimmed");
+  eq(build({ label: "  Der   Name \n" }).column.label, "Der Name", "label: blanks");
+  ok(!("label" in build({ label: "" }).column), "label: empty is not written");
+  ok(!("required" in build({ required: false }).column) && build({ required: true }).column.required === true, "required");
+  const boolColumn = { key: "vip", type: "bool" };
+  ok(!("required" in cols.buildColumn({ ...cols.fieldsOf(boolColumn), required: true }, boolColumn, []).column), "bool is never required");
+  // type change: what does not belong to the type goes
+  const asText = cols.buildColumn({ ...cols.fieldsOf(parsed.columns[2]), type: "text" }, parsed.columns[2], []);
+  ok(!("min" in asText.column) && !("max" in asText.column) && !("integer" in asText.column) && asText.column.hint === "1 bis 5", "type change: min, max, integer go, hint stays");
+  const asChoice = cols.buildColumn({ ...cols.fieldsOf(parsed.columns[0]), type: "choice", choices: "a\n\n b \na" }, parsed.columns[0], []);
+  eq(asChoice.errors, { choices: "auswahl-doppelt" }, "choices: twice");
+  eq(cols.buildColumn({ ...cols.fieldsOf(parsed.columns[0]), type: "choice", choices: "" }, parsed.columns[0], []).errors, { choices: "auswahl-fehlt" }, "choices: none");
+  eq(cols.buildColumn({ ...cols.fieldsOf(parsed.columns[0]), type: "choice", choices: Array.from({ length: 101 }, (_, i) => "c" + i).join("\n") }, parsed.columns[0], []).errors, { choices: "auswahl-fehlt" }, "choices: 101");
+  eq(cols.buildColumn({ ...cols.fieldsOf(parsed.columns[0]), type: "choice", choices: "x\ny" }, parsed.columns[0], []).column.choices, ["x", "y"], "choices: lines");
+  // the extra keys of a column stay
+  eq(cols.buildColumn(cols.fieldsOf(parsed.columns[1]), parsed.columns[1], []).column.extra, "bleibt", "unknown keys of a column stay");
+  // number
+  const num = over => cols.buildColumn({ ...cols.fieldsOf(parsed.columns[2]), ...over }, parsed.columns[2], []);
+  eq(num({ min: "1,5", max: "9" }).column.min, 1.5, "min: comma");
+  eq(num({ min: "abc" }).errors, { min: "wert-zahl" }, "min: no number");
+  eq(num({ min: "6", max: "5" }).errors, { max: "min-max" }, "min above max");
+  ok(!("min" in num({ min: "" }).column), "min: empty is not written");
+  // the default value is checked like a value of a record
+  const def = (over, base) => cols.buildColumn({ ...cols.fieldsOf(base), ...over }, base, []);
+  eq(def({ default: "x" }, parsed.columns[2]).errors, { default: "wert-zahl" }, "default: no number");
+  eq(def({ default: "9" }, parsed.columns[2]).errors, { default: "wert-bereich" }, "default: out of range");
+  eq(def({ default: "2.5" }, parsed.columns[2]).errors, { default: "wert-bereich" }, "default: not an integer");
+  eq(def({ default: "3" }, parsed.columns[2]).column.default, 3, "default: a number");
+  eq(def({ default: "zzz" }, parsed.columns[1]).errors, { default: "wert-auswahl" }, "default: not a choice");
+  eq(def({ default: "aktiv" }, parsed.columns[1]).column.default, "aktiv", "default: a choice");
+  eq(def({ choices: "aktiv" }, parsed.columns[1]).errors, { default: "wert-auswahl" }, "default: gone from the choices");
+  eq(def({ default: "31.2.2026" }, { key: "d", type: "date" }).errors, { default: "wert-datum" }, "default: bad date");
+  eq(def({ default: "5.3.2026" }, { key: "d", type: "date" }).column.default, "2026-03-05", "default: German date");
+  eq(def({ default: "{heute}" }, { key: "d", type: "date" }).column.default, "{heute}", "default: {heute}");
+  ok(def({ default: "{heute}" }, { key: "t", type: "text" }).column.default === "{heute}", "default: {heute} is a plain text in a text column");
+  eq(def({ default: "a\nb" }, { key: "l", type: "list" }).column.default, ["a", "b"], "default: a list");
+  ok(!("default" in def({ default: "  " }, parsed.columns[0]).column), "default: empty is not written");
+  eq(def({ default: true }, boolColumn).column.default, true, "default: bool ticked");
+  eq(def({ default: false }, { key: "vip", type: "bool", default: false }).column.default, false, "default: bool false stays false");
+  ok(!("default" in def({ default: false }, boolColumn).column), "default: bool unticked, none before: none");
+
+  // Changing the text
+  const set = cols.setColumn(T, 0, { ...parsed.columns[0], label: "Kunde" });
+  ok(set.ok && JSON.parse(set.text).columns[0].label === "Kunde" && JSON.parse(set.text).note === "stays" && set.text === write.canon("tabelle", JSON.parse(set.text)), "setColumn: writing style, the rest stays");
+  const add = cols.addColumn(T);
+  ok(add.ok && add.index === 4 && JSON.parse(add.text).columns[4].key === "spalte" && model.loadTable(add.text).ok, "addColumn");
+  const add2 = cols.addColumn(add.text);
+  eq(JSON.parse(add2.text).columns[5].key, "spalte2", "addColumn: a free key");
+  const full = write.canon("tabelle", { api: 1, columns: Array.from({ length: 100 }, (_, i) => ({ key: "c" + i, type: "text" })) });
+  eq(cols.addColumn(full).code, "zu-viele-spalten", "addColumn: at most 100");
+  const del = cols.removeColumn(T, 1);
+  ok(del.ok && JSON.parse(del.text).columns.map(c => c.key).join() === "name,rating,vip" && del.index === 1, "removeColumn");
+  eq(cols.removeColumn(cols.removeColumn(cols.removeColumn(del.text, 0).text, 0).text, 0).code, "letzte-spalte", "removeColumn: the last one stays");
+  eq(JSON.parse(cols.moveColumn(T, 1, -1).text).columns.map(c => c.key).join(), "status,name,rating,vip", "moveColumn up");
+  eq(cols.moveColumn(T, 1, -1).index, 0, "moveColumn: index follows");
+  eq(cols.moveColumn(T, 0, -1).code, "spalte-ungueltig", "moveColumn: not past the top");
+  eq(cols.moveColumn(T, 3, 1).code, "spalte-ungueltig", "moveColumn: not past the bottom");
+  eq(JSON.parse(cols.setTitle(T, "  Meine  Kunden ").text).title, "Meine Kunden", "setTitle");
+  ok(!("title" in JSON.parse(cols.setTitle(T, "").text)), "setTitle: empty removes it");
+  ok(!cols.setColumn("{", 0, {}).ok, "ops on a bad text");
+
+  // Sessions: which column is which
+  const sessions = cols.createSessions();
+  sessions.sync("/t", ["name", "status", "rating"]);
+  eq(sessions.list("/t", ["name", "status", "rating"]), [], "sessions: nothing renamed at first");
+  sessions.renamed("/t", 1, "zustand");
+  sessions.sync("/t", ["name", "zustand", "rating"]);
+  eq(sessions.list("/t", ["name", "status", "rating"]), [{ from: "status", to: "zustand" }], "sessions: a rename");
+  sessions.renamed("/t", 1, "state");
+  eq(sessions.list("/t", ["name", "status", "rating"]), [{ from: "status", to: "state" }], "sessions: a rename of a rename");
+  sessions.renamed("/t", 1, "status");
+  eq(sessions.list("/t", ["name", "status", "rating"]), [], "sessions: back to the first name");
+  sessions.renamed("/t", 1, "zustand");
+  sessions.moved("/t", 1, 0);
+  sessions.sync("/t", ["zustand", "name", "rating"]);
+  eq(sessions.list("/t", ["name", "status", "rating"]), [{ from: "status", to: "zustand" }], "sessions: a column that moves keeps its rename");
+  sessions.added("/t", "neu");
+  sessions.sync("/t", ["zustand", "name", "rating", "neu"]);
+  eq(sessions.list("/t", ["name", "status", "rating"]), [{ from: "status", to: "zustand" }], "sessions: a new column is no rename");
+  sessions.removed("/t", 3);
+  sessions.sync("/t", ["zustand", "name", "rating"]);
+  // edited in the source: a key that is gone and a new one are no rename
+  sessions.sync("/t", ["zustand", "name", "bewertung"]);
+  eq(sessions.list("/t", ["name", "status", "rating"]), [{ from: "status", to: "zustand" }], "sessions: a source edit is no rename");
+  eq(sessions.list("/t", ["name", "rating"]), [], "sessions: a rename needs the column on the disk");
+  sessions.saved("/t");
+  ok(!sessions.has("/t"), "sessions: saved");
+  // a swap
+  sessions.sync("/s", ["a", "b"]);
+  sessions.renamed("/s", 0, "b0"); sessions.renamed("/s", 1, "a"); sessions.renamed("/s", 0, "b");
+  sessions.sync("/s", ["b", "a"]);
+  eq(sessions.list("/s", ["a", "b"]), [{ from: "a", to: "b" }, { from: "b", to: "a" }], "sessions: a swap");
+}
+{
+  // Names in the files of a table
+  const q = { api: 1, table: "kunden", columns: ["name", "status"], filter: { any: [{ field: "status", op: "=", value: "x" }, { field: "id", op: ">", value: 1 }] }, sort: [{ field: "status", dir: "asc" }, { field: "id", dir: "desc" }] };
+  eq([...cols.referencesOf("abfrage", q)].sort(), ["name", "status"], "references of a query (id is none)");
+  eq(cols.renameIn("abfrage", q, { status: "zustand" }), { ...q, columns: ["name", "zustand"], filter: { any: [{ field: "zustand", op: "=", value: "x" }, { field: "id", op: ">", value: 1 }] }, sort: [{ field: "zustand", dir: "asc" }, { field: "id", dir: "desc" }] }, "rename in a query");
+  eq(q.columns, ["name", "status"], "the object is copied");
+  const g = { api: 1, table: "kunden", groupBy: "status", sort: [{ field: "count", dir: "desc" }, { field: "status", dir: "asc" }] };
+  eq(cols.renameIn("abfrage", g, { status: "z", count: "n" }), { ...g, groupBy: "z", sort: [{ field: "count", dir: "desc" }, { field: "z", dir: "asc" }] }, "rename in a group query: count stays the count");
+  const f = { api: 1, table: "kunden", groups: [{ title: "G", fields: ["name", "status"] }], readonly: ["status"] };
+  eq(cols.renameIn("formular", f, { status: "z" }), { ...f, groups: [{ title: "G", fields: ["name", "z"] }], readonly: ["z"] }, "rename in a form");
+  const v = { api: 1, table: "kunden", values: { status: "neu", name: "x" } };
+  eq(cols.renameIn("vorlage", v, { status: "z" }), { ...v, values: { z: "neu", name: "x" } }, "rename in a template");
+  eq(cols.renameIn("abfrage", { api: 1, table: "t" }, { a: "b" }), { api: 1, table: "t" }, "a query with nothing to rename");
+  eq(cols.renameIn("abfrage", { api: 1, columns: ["a", "b"] }, { a: "b", b: "a" }).columns, ["b", "a"], "a swap in one step");
+  const data = { api: 1, nextId: 3, rows: [{ id: 1, a: 1, b: 2 }, { id: 2, a: 3, extra: 1 }, { id: 3 }] };
+  const r = cols.renameInData(data, { a: "b", b: "a" });
+  eq(r.object.rows, [{ id: 1, b: 1, a: 2 }, { id: 2, b: 3, extra: 1 }, { id: 3 }], "rename in the records: a swap");
+  eq(r.changed, 2, "the records that changed");
+  eq(data.rows[0], { id: 1, a: 1, b: 2 }, "records: the object is copied");
+  const c = cols.renameInData({ rows: [{ id: 7, a: 1, z: 2 }] }, { a: "z" });
+  ok(c.conflict === 7 && c.key === "z", "a record that has the new key already: a conflict");
+}
+{
+  // The plan and the work
+  const newCols = [{ key: "name", type: "text" }, { key: "zustand", type: "choice", choices: ["a"] }];
+  const fsx = makeFs({
+    [`${M}/tabellen/kunden.tabelle.json`]: tableText,
+    [`${M}/daten/kunden.daten.json`]: write.canon("daten", { api: 1, nextId: 3, rows: [{ id: 1, name: "A", status: "a" }, { id: 2, name: "B" }] }, [{ key: "name" }, { key: "status" }]),
+    [`${M}/abfragen/q1.abfrage.json`]: write.canon("abfrage", { api: 1, table: "kunden", columns: ["name", "status"], keepMe: 1 }),
+    [`${M}/abfragen/q2.abfrage.json`]: write.canon("abfrage", { api: 1, table: "kunden", columns: ["name"] }),
+    [`${M}/abfragen/q3.abfrage.json`]: write.canon("abfrage", { api: 1, table: "aufgaben", columns: ["status"] }),
+    [`${M}/abfragen/q4.abfrage.json`]: "{ nope",
+    [`${M}/abfragen/q5.abfrage.json`]: write.canon("abfrage", { api: 1, table: "kunden", groupBy: "rating" }),
+    [`${M}/formulare/kunden.formular.json`]: write.canon("formular", { api: 1, table: "kunden", groups: [{ title: "G", fields: ["status", "name"] }], readonly: ["status"] }),
+    [`${M}/vorlagen/v.vorlage.json`]: write.canon("vorlage", { api: 1, table: "kunden", values: { status: "a" } }),
+  });
+  const nothing = await cols.planChanges(fsx.io, proj, "kunden", [], [], newCols);
+  ok(nothing.files.length === 0 && nothing.blockers.length === 0 && fsx.calls.length === 0, "no change: nothing is read");
+  const plan = await cols.planChanges(fsx.io, proj, "kunden", [{ from: "status", to: "zustand" }], ["rating"], newCols);
+  eq(plan.files.map(f => `${f.kind}:${f.name}`).sort(), ["abfrage:q1", "daten:kunden", "formular:kunden", "vorlage:v"], "plan: the files that change");
+  eq(plan.stale.map(f => `${f.kind}:${f.name}:${f.keys}`), ["abfrage:q5:rating"], "plan: a query that names a removed column");
+  ok(plan.blockers.length === 0 && plan.open.length === 0, "plan: no blocker");
+  const dataFile = plan.files.find(f => f.kind === "daten");
+  eq(JSON.parse(dataFile.text).rows, [{ id: 1, name: "A", zustand: "a" }, { id: 2, name: "B" }], "plan: the records follow");
+  ok(dataFile.count === 1 && dataFile.text === write.canon("daten", JSON.parse(dataFile.text), newCols), "plan: the data in the writing style");
+  eq(JSON.parse(plan.files.find(f => f.name === "q1").text).keepMe, 1, "plan: unknown keys of a query stay");
+  ok(fsx.text(`${M}/abfragen/q1.abfrage.json`).includes('"status"'), "plan: nothing is written yet");
+  // open in a tab
+  const open = await cols.planChanges(fsx.io, proj, "kunden", [{ from: "status", to: "zustand" }], [], newCols, [`${M}/Abfragen/Q1.abfrage.json`.replace("Abfragen", "abfragen").replace("Q1", "q1")]);
+  eq(open.open, ["q1.abfrage.json"], "plan: a file that is open in a tab");
+  // only removed columns: nothing changes, the names are listed
+  const gone = await cols.planChanges(fsx.io, proj, "kunden", [], ["status"], newCols);
+  ok(gone.files.length === 0 && gone.stale.map(f => f.name).sort().join() === "kunden,q1,v", "plan: removing changes no file, the files that name it are listed: " + JSON.stringify(gone.stale));
+  // do it
+  const done = await cols.applyChanges(fsx.io, plan);
+  ok(done.ok, "apply");
+  ok(fsx.text(`${M}/abfragen/q1.abfrage.json`).includes("zustand") && fsx.text(`${M}/daten/kunden.daten.json`).includes("zustand"), "apply: written");
+  ok(fsx.text(`${M}/abfragen/q3.abfrage.json`).includes('"status"') && fsx.text(`${M}/abfragen/q2.abfrage.json`).includes('"name"'), "apply: the other tables' files and untouched files stay");
+  await done.undo();
+  ok(fsx.text(`${M}/abfragen/q1.abfrage.json`).includes('"status"') && !fsx.text(`${M}/daten/kunden.daten.json`).includes("zustand"), "undo: all files are as they were");
+  // a write error half way: what was written goes back
+  fsx.failing = { op: "save", match: p => p.endsWith("q1.abfrage.json") };
+  const failed = await cols.applyChanges(fsx.io, plan);
+  ok(!failed.ok && failed.err === "system" && !fsx.text(`${M}/daten/kunden.daten.json`).includes("zustand"), "a write error: the files before it are put back");
+  fsx.failing = null;
+  // someone changed a file since it was read
+  fsx.files.set(`${M}/formulare/kunden.formular.json`, { text: formText + " ", bom: false });
+  const changed = await cols.applyChanges(fsx.io, plan);
+  ok(!changed.ok && changed.err === "changed" && !fsx.text(`${M}/daten/kunden.daten.json`).includes("zustand"), "a file that changed meanwhile: nothing is written");
+  // blockers
+  const bad = makeFs({ [`${M}/daten/kunden.daten.json`]: "{ nope", [`${M}/tabellen/kunden.tabelle.json`]: tableText });
+  eq((await cols.planChanges(bad.io, proj, "kunden", [{ from: "name", to: "x" }], [], newCols)).blockers.map(b => b.code), ["daten-fehlerhaft"], "blocker: damaged data");
+  const newer = makeFs({ [`${M}/daten/kunden.daten.json`]: '{"api": 2, "rows": []}', [`${M}/abfragen/n.abfrage.json`]: '{"api": 2, "table": "kunden", "columns": ["name"]}' });
+  eq((await cols.planChanges(newer.io, proj, "kunden", [{ from: "name", to: "x" }], [], newCols)).blockers.map(b => b.code).sort(), ["schreibgeschuetzt", "schreibgeschuetzt"], "blocker: files of a newer format");
+  const clash = makeFs({ [`${M}/daten/kunden.daten.json`]: write.canon("daten", { api: 1, nextId: 2, rows: [{ id: 1, a: 1, x: 2 }] }, [{ key: "a" }, { key: "x" }]) });
+  const hit = await cols.planChanges(clash.io, proj, "kunden", [{ from: "a", to: "x" }], [], newCols);
+  ok(hit.blockers.length === 1 && hit.blockers[0].code === "werte-vorhanden" && hit.blockers[0].arg === "x" && hit.blockers[0].id === 1, "blocker: values under the new key: " + JSON.stringify(hit.blockers));
+  // no data file: only the files
+  const noData = makeFs({ [`${M}/abfragen/q.abfrage.json`]: write.canon("abfrage", { api: 1, table: "kunden", columns: ["status"] }) });
+  eq((await cols.planChanges(noData.io, proj, "kunden", [{ from: "status", to: "z" }], [], newCols)).files.map(f => f.kind), ["abfrage"], "a table without data");
+}
+
+{
+  // The list of the columns (columnlist.js) and the questions when the table is saved (columnsave.js)
+  const list = await load("daten/columnlist.js");
+  const save = await load("daten/columnsave.js");
+  const tx = (key, ...args) => ((texts.de[key] ?? key).replace(/\{(\d)\}/g, (_, i) => args[Number(i)]));
+  const columnSet = [
+    { key: "name", label: "<b>Name</b>", type: "text", required: true, hint: "x\"y" },
+    { key: "stufe", type: "choice", choices: ["a", "b"], default: "a" },
+    { key: "wert", type: "number", min: 1, max: 5, integer: true },
+    { key: "ok", type: "bool", default: true },
+  ];
+  const page = list.columnsPage({ title: "Kunden <1>", name: "kunden", columns: columnSet, css, text: tx, editable: true });
+  ok(page.includes("&lt;b&gt;Name&lt;/b&gt;") && !page.includes("<b>Name</b>") && page.includes("Kunden &lt;1&gt;"), "columnlist: everything is escaped");
+  ok(page.includes("data-new-column") && page.includes("data-table") && (page.match(/data-col="/g) || []).length === 4, "columnlist: the buttons and the rows");
+  ok(/data-move="-1"[^>]*disabled/.test(page) && (page.match(/data-move="1"[^>]*disabled/g) || []).length === 1, "columnlist: the first cannot go up, the last not down");
+  ok(page.includes("1 bis 5") && page.includes("Nur ganze Zahlen") && page.includes("a, b"), "columnlist: details of choice and number");
+  const printed = list.columnsPage({ title: "K", name: "k", columns: columnSet, css, text: tx, editable: false });
+  ok(!printed.includes("data-new-column") && !printed.includes("data-move") && printed.includes("data-col=\"0\""), "columnlist: a page for the printer has no buttons");
+  ok(printed.includes("Content-Security-Policy"), "columnlist: no scripts");
+
+  // The sentences of the question
+  const rename = [{ from: "status", to: "zustand" }];
+  const plan = { files: [
+    { kind: "daten", name: "kunden", count: 2 }, { kind: "abfrage", name: "q1" }, { kind: "formular", name: "kunden" },
+  ], stale: [{ kind: "abfrage", name: "q5", keys: ["rating"] }], blockers: [], open: [] };
+  const sentence = save.summary({ table: "Kunden", renames: rename, plan, text: tx });
+  ok(sentence.includes("„Kunden“") && sentence.includes("• Spalte „status“ heißt jetzt „zustand“") && sentence.includes("In 2 Datensätzen wandert") && sentence.includes("Abfrage „q1“") && sentence.includes("Formular „kunden“") && sentence.includes("Abfrage „q5“: rating"), "summary: " + sentence);
+  const only = save.summary({ table: "K", renames: [], plan: { files: [], stale: plan.stale }, text: tx });
+  ok(only.startsWith("Die Tabelle „K“ wird gespeichert.") && only.includes("rating") && !only.includes("heißt jetzt"), "summary: only removed columns");
+  eq(save.blocker({ code: "werte-vorhanden", arg: "x", id: 4 }, tx), "Im Datensatz 4 steht schon ein Wert unter „x“.", "blocker: values");
+  ok(save.blocker({ code: "daten-fehlerhaft", arg: "a.daten.json" }, tx).includes("a.daten.json"), "blocker: damaged");
+
+  // prepare: the whole way, with the questions answered by a script
+  const table = write.canon("tabelle", { api: 1, columns: [{ key: "name", type: "text" }, { key: "status", type: "text" }] });
+  const files = () => ({
+    [`${M}/tabellen/kunden.tabelle.json`]: table,
+    [`${M}/daten/kunden.daten.json`]: write.canon("daten", { api: 1, nextId: 2, rows: [{ id: 1, name: "A", status: "x" }] }, [{ key: "name" }, { key: "status" }]),
+    [`${M}/abfragen/q.abfrage.json`]: write.canon("abfrage", { api: 1, table: "kunden", columns: ["status"] }),
+  });
+  const setup = (answer, open = []) => {
+    const fsx = makeFs(files());
+    const sessions = cols.createSessions();
+    const asked = [];
+    const errors = [];
+    const saver = save.create({ io: fsx.io, text: tx, ask: async (message, choices) => { asked.push({ message, choices }); return answer(choices); }, openPaths: () => open, sessions, error: (...a) => errors.push(a) });
+    return { fsx, sessions, saver, asked, errors };
+  };
+  const tpath = `${M}/tabellen/kunden.tabelle.json`;
+  const renamed = text => { const r = JSON.parse(text); r.columns[1].key = "zustand"; return write.canon("tabelle", r); };
+  {
+    const c = setup(choices => choices[0].id);
+    c.sessions.sync(tpath, ["name", "status"]);
+    c.sessions.renamed(tpath, 1, "zustand");
+    const result = await c.saver.prepare(tpath, renamed(table));
+    ok(result.ok && c.asked.length === 1 && c.asked[0].choices[0].label === "Speichern und anpassen", "prepare: asked once");
+    ok(c.fsx.text(`${M}/daten/kunden.daten.json`).includes("zustand") && c.fsx.text(`${M}/abfragen/q.abfrage.json`).includes("zustand"), "prepare: the other files are written");
+    result.done();
+    ok(!c.sessions.has(tpath), "prepare: done ends the session");
+  }
+  {
+    const c = setup(choices => choices[choices.length - 1].id);
+    c.sessions.sync(tpath, ["name", "status"]);
+    c.sessions.renamed(tpath, 1, "zustand");
+    const result = await c.saver.prepare(tpath, renamed(table));
+    ok(!result.ok && c.fsx.text(`${M}/daten/kunden.daten.json`).includes("status"), "prepare: Cancel writes nothing");
+  }
+  {
+    const c = setup(() => "save");
+    c.sessions.sync(tpath, ["name", "status"]);
+    c.sessions.renamed(tpath, 1, "zustand");
+    const result = await c.saver.prepare(tpath, renamed(table));
+    await result.undo();
+    ok(c.fsx.text(`${M}/daten/kunden.daten.json`).includes("status") && !c.fsx.text(`${M}/abfragen/q.abfrage.json`).includes("zustand"), "prepare: undo puts the files back");
+  }
+  {
+    const c = setup(() => "ok", [`${M}/abfragen/q.abfrage.json`]);
+    c.sessions.sync(tpath, ["name", "status"]);
+    c.sessions.renamed(tpath, 1, "zustand");
+    const result = await c.saver.prepare(tpath, renamed(table));
+    ok(!result.ok && c.asked.length === 1 && c.asked[0].message.includes("q.abfrage.json") && c.fsx.text(`${M}/daten/kunden.daten.json`).includes("status"), "prepare: a file that is open in a tab stops the save");
+  }
+  {
+    const c = setup(() => "save");
+    const result = await c.saver.prepare(tpath, write.canon("tabelle", { api: 1, columns: [{ key: "name", type: "text" }, { key: "zustand", type: "text" }] }));
+    ok(result.ok && c.asked.length === 1 && c.asked[0].message.includes("Abfrage „q“: status") && !c.asked[0].message.includes("heißt jetzt") && c.fsx.text(`${M}/daten/kunden.daten.json`).includes("status"), "prepare: a column that is gone and a new one (a source edit) is no rename: only the notice");
+  }
+  {
+    const c = setup(() => "save");
+    c.sessions.sync(tpath, ["name", "status"]);
+    const removedOnly = await c.saver.prepare(tpath, write.canon("tabelle", { api: 1, columns: [{ key: "name", type: "text" }] }));
+    ok(removedOnly.ok && c.asked.length === 1 && c.asked[0].message.includes("Abfrage „q“: status"), "prepare: a removed column named by a query is told");
+  }
+  {
+    const c = setup(() => "ok");
+    ok((await c.saver.prepare(`${M}/abfragen/q.abfrage.json`, "{}")).ok && c.asked.length === 0, "prepare: other files pass");
+    ok((await c.saver.prepare(tpath, "{ nope")).ok && c.asked.length === 0, "prepare: a table with an error is saved as it is");
+    ok((await c.saver.prepare(`${M}/tabellen/neu.tabelle.json`, table)).ok && c.asked.length === 0, "prepare: a new table file");
+  }
+  // the texts
+  for (const file of ["columnctl.js", "columnpanel.js", "columnsave.js", "columnlist.js"]) {
+    const source = readFileSync(path.join(js, "daten", file), "utf8");
+    for (const m of source.matchAll(/\btext\("([A-Za-z0-9_]+)"/g)) if (!m[1].endsWith("_")) ok(m[1] in texts.de && m[1] in texts.en, `text ${m[1]} is used by ${file}`);
+  }
+  for (const type of ["text", "longtext", "number", "date", "bool", "choice", "list"]) ok(`colType_${type}` in texts.de && `colType_${type}` in texts.en, `a text for the type ${type}`);
+  for (const code of ["spalte-ungueltig", "spalte-reserviert", "spalten-doppelt", "auswahl-fehlt", "auswahl-doppelt", "min-max", "wert-lang"]) {
+    const key = "colErr_" + code.replace(/-/g, "_");
+    ok(key in texts.de && key in texts.en, `the error ${code} has a text`);
+  }
+  for (const key of Object.keys(texts.de).filter(key => key.startsWith("col"))) ok(key in texts.en, `col text ${key} exists in English`);
+  for (const key of Object.keys(texts.en).filter(key => key.startsWith("col"))) ok(key in texts.de, `col text ${key} exists in German`);
+  for (const key of Object.keys(texts.de).filter(key => key.startsWith("col"))) {
+    const holes = s => [...s.matchAll(/\{(\d)\}/g)].map(m => m[1]).sort().join();
+    eq(holes(texts.de[key]), holes(texts.en[key]), `col text ${key}: the same {n} in both languages`);
+  }
 }
 
 // A file inside .monacoframe has no address on the web server (it does not show folders that start with a dot)
