@@ -2,15 +2,10 @@
 // tested with node: tools/test-logic.mjs): what kind of file it is, where a link leads, the style sheet
 // of a Markdown page, the page of a picture.
 
-import { dataPlace, queryPlace, tablePlace } from "./daten/model.js";
 
-// "markdown", "svg", "table", "query", "tabelle" or "" (no rendered view) for the name of a file. A HTML file has none: it is shown as
-// source, and a page with scripts is for the browser (View > Open in Browser). A table is a data file of a project
-// (.monacoframe/daten/<name>.daten.json, see daten/FORMAT.md): that needs the path, the name is not enough.
-export function kindOf(name, path = "") {
-  if (path && dataPlace(path)) return "table";
-  if (path && queryPlace(path)) return "query";
-  if (path && tablePlace(path)) return "tabelle"; // the columns of a table
+// "markdown", "svg" or "" (no rendered view) for the name of a file. A HTML file has none: it is shown as
+// source, and a page with scripts is for the browser (View > Open in Browser).
+export function kindOf(name) {
   const m = /\.([^./\\]+)$/.exec(String(name || ""));
   const ending = m ? m[1].toLowerCase() : "";
   if (ending === "md" || ending === "markdown" || ending === "mdown" || ending === "mkd") return "markdown";

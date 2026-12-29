@@ -22,8 +22,6 @@ export const listDir = path => Call.ByName(files + "ListDir", path);
 export const listFiles = path => Call.ByName(files + "ListFiles", path);
 // Reads the file with this path.
 export const readFile = path => Call.ByName(files + "ReadFile", path);
-// A file of the tables of a project (.monacoframe/<folder>/<name>.<kind>.json): the text, nothing else is remembered.
-export const readDaten = path => Call.ByName(files + "ReadDaten", path);
 // Writes the text into the file. stamp: the stamp that the last read or write
 // gave; if the file has another content now, the answer is the error "changed"
 // and nothing is written. "" skips the check.
@@ -75,14 +73,6 @@ export const installPlugin = kind => Call.ByName(files + "InstallPlugin", kind);
 export const installPluginAt = path => Call.ByName(files + "InstallPluginAt", path);
 export const removePlugin = id => Call.ByName(files + "RemovePlugin", id);
 export const setPluginEnabled = (id, enabled) => Call.ByName(files + "SetPluginEnabled", id, enabled);
-// Packages (paket.go): PaketOpen lets the person choose a .zip or a folder (kind "zip" or "folder") and lists it: path,
-// name and in text the listing as JSON { manifest, entries: [{ rel, size }], ignored }; or cancelled, or an error.
-// PaketRead reads one file of it (only of a package that PaketOpen opened), PaketClose forgets the package.
-// PaketExport lets the person choose the .zip and writes the files of paths (files of the project) into it.
-export const paketOpen = kind => Call.ByName(files + "PaketOpen", kind);
-export const paketRead = (src, rel) => Call.ByName(files + "PaketRead", src, rel);
-export const paketClose = src => Call.ByName(files + "PaketClose", src);
-export const paketExport = (title, withData, paths) => Call.ByName(files + "PaketExport", title, withData, paths);
 // The version number.
 export const version = () => Call.ByName(files + "Version");
 

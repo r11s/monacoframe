@@ -21,9 +21,6 @@ import * as picker from "./picker.js";
 import * as imageview from "./imageview.js";
 import * as hexview from "./hexview.js";
 import * as preview from "./preview.js";
-import * as datamanage from "./daten/manageui.js";
-import { inDataFolder } from "./daten/manage.js";
-import { create as createColumnSaver } from "./daten/columnsave.js";
 import { codePage } from "./export.js";
 import { stack as fontStack } from "./fonts.js";
 import { kindOf as previewKind, liveLinks } from "./previewlib.js";
@@ -42,20 +39,6 @@ const isWindows = /Windows/i.test(navigator.userAgent);
 
 let tabs = [];
 
-// The file of a table (daten/columnsave.js): a rename made in the view of its columns is carried into the records and the files
-// that name the column when the table is saved.
-const columnSaver = createColumnSaver({
-  io: {
-    list: path => backend.listDir(path),
-    read: path => backend.readDaten(path),
-    save: (path, text, bom, stamp) => backend.save(path, text, bom, stamp),
-  },
-  text: (...args) => t(...args),
-  ask: (message, choices) => ask(message, choices),
-  openPaths: () => tabs.filter(tab => tab.path).map(tab => tab.path),
-  sessions: preview.columnSessions,
-  error: (code, detail, name) => showError(code, detail, name),
-});
 let active = null; // the tab that is shown
 let shownTitle = "";
 
@@ -245,8 +228,8 @@ function layout(page = settings.visible()) {
 // A tab of a Markdown or SVG file shows either the source (the editor) or the rendered view (preview.js), never both.
 // A file that is opened starts in the view; a tab without a file starts in the source (tab.source === true).
 
-// "markdown", "svg", "table" or "" for a tab (by the ending of its name; a table also by its place, previewlib.js).
-const viewKindOf = tab => (tab && kindOf(tab) === "editor" ? previewKind(tab.name, tab.path) : "");
+// "markdown", "svg" or "" for a tab (by the ending of its name, previewlib.js).
+const viewKindOf = tab => (tab && kindOf(tab) === "editor" ? previewKind(tab.name) : "");
 const previewKindOfTab = () => viewKindOf(active);
 const previewing = () => !!active && previewKindOfTab() !== "" && active.source !== true;
 let viewTab = null; // the tab whose view is in the frame now
@@ -307,23 +290,6 @@ function togglePreview(tab = active) {
     focusContent();
   }
   remember();
-}
-
-// The form of a record changed the data file: the new text is written (the same way as Ctrl+S: the check for a change
-// from outside, the question if there is one) and then the tab has it (a step that undo takes back). Not saved (an error,
-// or the person said no): the tab is as it was. The text is in the writing style of daten/FORMAT.md: LF, no BOM.
-async function changeTable(text) {
-  const tab = active;
-  if (!tab || !previewing()) return false;
-  return save(tab, { text, bom: false });
-}
-
-// The columns of the table file were changed in the view: the new text goes into the tab (a step that undo takes back) and is
-// not saved; Ctrl+S saves it and carries renames along (columnsave.js).
-function changeColumns(text) {
-  const tab = active;
-  if (!tab || !previewing()) return;
-  view.replaceAll(tab.buffer, text, { lf: true });
 }
 
 // A double click in the view of a Markdown file: the source, with the cursor at that line.
@@ -408,7 +374,7 @@ function showInfo(text) {
 // View > Open in Browser: a saved file in the browser of the system, at its address on the web server
 // (the opened folder is the site). Scripts run there, web pictures load, and it can be printed. The
 // browser shows the file on the disk, so unsaved changes are not in it.
-const canBrowse = tab => !!tab && !!tab.path && !tab.binary && kindOf(tab) !== "hex" && !inDataFolder(tab.path);
+const canBrowse = tab => !!tab && !!tab.path && !tab.binary && kindOf(tab) !== "hex";
 async function openInBrowser(tab = active) {
   if (!canBrowse(tab)) return;
   await browse(tab.path, view.isDirty(tab.buffer));
@@ -431,7 +397,7 @@ async function showAsHtml(tab = active) {
   if (!tab || kindOf(tab) !== "editor") return;
   clearError();
   if (tab !== active) show(tab);
-  const kind = previewKind(tab.name, tab.path);
+  const kind = previewKind(tab.name);
   const name = tab.name || t("untitled");
   let page = "";
   if (kind) {
@@ -504,7 +470,7 @@ function toggleWrap() {
 }
 function setEditorConditions() {
   view.setCondition("mfAlways", true);
-  const name = active && kindOf(active) === "editor" ? previewKind(active.name, active.path) : "";
+  const name = active && kindOf(active) === "editor" ? previewKind(active.name) : "";
   view.setCondition("mfPreviewable", name !== "");
   view.setCondition("mfSvg", name === "svg");
   view.setCondition("mfBrowse", canBrowse(active));
@@ -589,7 +555,6 @@ function discard(tab) {
     renderTabs();
   }
   if (tab.picture) imageview.release(tab.picture);
-  if (tab.path) preview.columnSessions.forget(tab.path);
   view.dispose(tab.buffer);
   remember();
 }
@@ -720,42 +685,31 @@ async function open() {
   focusContent();
 }
 
-// true: saved, false: not saved (error or cancelled). instead: { text, bom } write this text (the form of a table made
-// it) instead of the text of the tab; only when it is written does the tab get it, so a failure leaves the tab as it was.
-async function save(tab = active, instead = null) {
+// true: saved, false: not saved (error or cancelled).
+async function save(tab = active) {
   if (!tab) return false; // no file: nothing to save
   if (tab.picture || tab.binary) return true; // a picture or a binary file is only shown
   if (!tab.path) return saveAs(tab);
-  const text = instead ? instead.text : view.text(tab.buffer);
-  const bom = instead ? instead.bom : tab.bom;
-  // The file of a table: the columns that were renamed in the view are carried along into the other files first.
-  const carried = instead ? null : await columnSaver.prepare(tab.path, text);
-  if (carried && !carried.ok) return false;
-  const stop = async () => { if (carried) await carried.undo(); };
+  const text = view.text(tab.buffer);
+  const bom = tab.bom;
   let result = await backend.save(tab.path, text, bom, tab.stamp);
   if (result.err === "changed") {
     // Someone else changed the file since it was read here.
     if (tab !== active) show(tab);
     const choice = await ask(t("changedAsk", label(tab)), [
       { id: "overwrite", label: t("overwrite") },
-      ...(instead ? [] : [{ id: "saveas", label: t("saveAsDots") }]),
+      { id: "saveas", label: t("saveAsDots") },
       { id: "cancel", label: t("cancel") },
     ]);
-    if (choice === "cancel") { await stop(); return false; }
-    if (choice === "saveas") { await stop(); return saveAs(tab); }
+    if (choice === "cancel") return false;
+    if (choice === "saveas") return saveAs(tab);
     result = await backend.save(tab.path, text, bom, ""); // no check
   }
   if (result.err) {
-    await stop();
     showError(result.err, result.detail, tab.name);
     return false;
   }
-  if (carried) carried.done();
   clearError();
-  if (instead) {
-    view.replaceAll(tab.buffer, text, { lf: true }); // the text of the file is the text of the tab
-    tab.bom = bom;
-  }
   tab.stamp = result.stamp;
   view.markSaved(tab.buffer);
   refresh();
@@ -1297,8 +1251,6 @@ document.addEventListener("keydown", event => {
     pickTheme();
     return;
   }
-  // Ctrl+S in the form of a record saves the record (daten/formpanel.js), not the tab.
-  if (key === "s" && !event.shiftKey && event.target.closest?.("#daten-form")) return;
   const size = settings.get().fontSize;
   const actions = {
     "+": () => settings.update({ fontSize: size + 1 }),
@@ -1535,11 +1487,6 @@ async function main() {
       if (result.err) showError(result.err, result.detail, result.name);
     }, contextMenu: previewMenu,
     edit: editAt,
-    tableText: () => (active ? view.text(active.buffer) : ""),
-    changeTable,
-    changeColumns,
-    ask,
-    prompt,
   });
   $("viewmode").addEventListener("click", () => togglePreview());
   view.setMenuActions(editorMenuActions());
@@ -1558,17 +1505,6 @@ async function main() {
     deleted: pathGone,
     browse: path => browse(path),
     inspect: inspectSvg,
-    manage: datamanage.itemsFor,
-  });
-  datamanage.init({
-    rootPath: tree.rootPath,
-    reload: tree.reload,
-    reveal: tree.reveal,
-    open: async path => openResult(await backend.readFile(path)),
-    renamed: pathChanged,
-    deleted: pathGone,
-    openPaths: () => tabs.filter(tab => tab.path).map(tab => tab.path),
-    error: (code, detail, path) => showError(code, detail, path),
   });
   // The web view's own menu never opens over the tabs, and a right click leaves the focus where it is.
   $("tabs").addEventListener("contextmenu", event => event.preventDefault());
