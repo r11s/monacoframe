@@ -1,0 +1,26 @@
+{
+  "title": "Add remote",
+  "description": "Connects the project with a server (usually named origin). The address has no user name or password in it: log in with an SSH key or the credential manager of Git. TaskFrame keeps no passwords.",
+  "group": "Git/Settings",
+  "order": 6,
+  "command": ["git", "remote", "add", "{name}", "{url}"],
+  "fields": [
+    {
+      "name": "name",
+      "label": "Name",
+      "default": "origin",
+      "required": true,
+      "pattern": "[A-Za-z0-9][A-Za-z0-9._-]*"
+    },
+    {
+      "name": "url",
+      "label": "Address",
+      "required": true,
+      "placeholder": "https://github.com/user/project.git",
+      "pattern": "(https?://[^/@\\s]+/\\S+|ssh://(?:[A-Za-z0-9._-]+@)?[^/@:\\s]+(?::[0-9]+)?/\\S+|git@[A-Za-z0-9.-]+:\\S+)"
+    }
+  ],
+  "when": {
+    "exists": ".git"
+  }
+}

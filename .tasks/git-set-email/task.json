@@ -1,0 +1,22 @@
+{
+  "title": "Set e-mail",
+  "description": "The e-mail address in your commits (for GitHub the one of your account, or its no-reply address).",
+  "group": "Git/Settings",
+  "order": 4,
+  "command": ["git", "config", "--{scope}", "user.email", "{email}"],
+  "fields": [
+    {
+      "name": "scope",
+      "label": "For",
+      "type": "choice",
+      "options": ["local", "global"]
+    },
+    {
+      "name": "email",
+      "label": "E-mail",
+      "required": true,
+      "placeholder": "you@example.com",
+      "pattern": "[^@\\s]+@[^@\\s]+"
+    }
+  ]
+}

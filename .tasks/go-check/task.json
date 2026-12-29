@@ -1,0 +1,10 @@
+{
+  "title": "Check Go",
+  "description": "go vet, then go test. Stops at the first one that fails.",
+  "group": "Go",
+  "order": 0,
+  "steps": ["go-vet", "go-test"],
+  "when": {
+    "exists": "go.mod"
+  }
+}

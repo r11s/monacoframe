@@ -1,0 +1,10 @@
+{
+  "title": "go mod tidy",
+  "description": "Brings go.mod and go.sum in line with the imports of the code: adds what is missing, removes what is not used. It needs the network when a module is missing.",
+  "group": "Go",
+  "order": 5,
+  "command": ["go", "mod", "tidy"],
+  "when": {
+    "exists": "go.mod"
+  }
+}

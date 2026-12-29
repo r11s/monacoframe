@@ -1,0 +1,10 @@
+{
+  "title": "Save and push",
+  "description": "Add everything, commit it, and send the commit to the server.",
+  "group": "Git/Commit",
+  "order": 0,
+  "steps": ["git-add", "git-commit", "git-push"],
+  "when": {
+    "exists": ".git"
+  }
+}

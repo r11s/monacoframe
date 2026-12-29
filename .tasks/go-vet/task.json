@@ -1,0 +1,10 @@
+{
+  "title": "go vet",
+  "description": "Looks for mistakes in the Go code of the project.",
+  "group": "Go",
+  "order": 2,
+  "command": ["go", "vet", "./..."],
+  "when": {
+    "exists": "go.mod"
+  }
+}

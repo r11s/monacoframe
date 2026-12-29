@@ -1,0 +1,11 @@
+{
+  "title": "Ignored files",
+  "description": "The files that exist in the folder but that Git leaves alone because of .gitignore (not the folders it skips whole, like node_modules).",
+  "group": "Git/Status",
+  "order": 7,
+  "auto": true,
+  "command": ["git", "ls-files", "--others", "--ignored", "--exclude-standard", "--directory"],
+  "when": {
+    "exists": ".git"
+  }
+}

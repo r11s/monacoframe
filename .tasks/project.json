@@ -1,0 +1,26 @@
+{
+  "groups": [
+    {
+      "name": "Git",
+      "color": "#8250a8"
+    },
+    {
+      "name": "Git/Settings",
+      "collapsed": true
+    },
+    {
+      "name": "Git/Status",
+      "collapsed": true
+    },
+    {
+      "name": "Git/Commit"
+    },
+    {
+      "name": "Git/Branches"
+    },
+    {
+      "name": "Go",
+      "color": "#007c89"
+    }
+  ]
+}

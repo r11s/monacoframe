@@ -1,0 +1,11 @@
+{
+  "title": "gofmt",
+  "description": "Lists the Go files that are not formatted as gofmt wants. Nothing listed: all is well. It changes no file.",
+  "group": "Go",
+  "order": 1,
+  "auto": true,
+  "command": ["gofmt", "-l", "."],
+  "when": {
+    "exists": "go.mod"
+  }
+}

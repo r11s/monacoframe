@@ -1,0 +1,19 @@
+{
+  "title": "Commit",
+  "description": "Saves what was added as one commit. The message is made for you from the stardate, the time, the project and the branch; change it as you like. Nothing added: Git says so, and nothing happens.",
+  "group": "Git/Commit",
+  "order": 2,
+  "command": ["git", "commit", "-m", "{message}"],
+  "fields": [
+    {
+      "name": "message",
+      "label": "Message",
+      "required": true,
+      "placeholder": "What changed?",
+      "default": "Sternzeit {stardate} · {time} · {projectname} @ {branch}"
+    }
+  ],
+  "when": {
+    "exists": ".git"
+  }
+}

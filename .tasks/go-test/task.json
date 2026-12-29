@@ -1,0 +1,10 @@
+{
+  "title": "go test",
+  "description": "Runs the Go tests of the project (always again, never from the cache).",
+  "group": "Go",
+  "order": 3,
+  "command": ["go", "test", "-count=1", "./..."],
+  "when": {
+    "exists": "go.mod"
+  }
+}

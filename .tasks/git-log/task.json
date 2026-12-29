@@ -1,0 +1,11 @@
+{
+  "title": "Log",
+  "description": "The last 15 commits.",
+  "group": "Git/Status",
+  "order": 4,
+  "auto": true,
+  "command": ["git", "log", "--oneline", "--decorate", "-15"],
+  "when": {
+    "exists": ".git"
+  }
+}

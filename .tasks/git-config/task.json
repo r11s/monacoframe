@@ -1,0 +1,8 @@
+{
+  "title": "Show settings",
+  "description": "All settings that Git uses here, and the file each one comes from.",
+  "group": "Git/Settings",
+  "order": 2,
+  "auto": true,
+  "command": ["git", "config", "--list", "--show-origin"]
+}

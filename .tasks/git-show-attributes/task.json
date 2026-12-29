@@ -1,0 +1,14 @@
+{
+  "title": "Show .gitattributes",
+  "description": "The file that says how Git treats line endings and binary files.",
+  "group": "Git/Status",
+  "order": 6,
+  "auto": true,
+  "command": {
+    "windows": ["cmd", "/c", "type", ".gitattributes"],
+    "default": ["cat", ".gitattributes"]
+  },
+  "when": {
+    "exists": ".gitattributes"
+  }
+}

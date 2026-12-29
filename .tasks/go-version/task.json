@@ -1,0 +1,8 @@
+{
+  "title": "Go version",
+  "description": "The version of Go that runs here.",
+  "group": "Go",
+  "order": 6,
+  "auto": true,
+  "command": ["go", "version"]
+}

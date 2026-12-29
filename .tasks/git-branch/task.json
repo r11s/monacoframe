@@ -1,0 +1,11 @@
+{
+  "title": "Branches",
+  "description": "All branches; the one you are on has a star.",
+  "group": "Git/Branches",
+  "order": 1,
+  "auto": true,
+  "command": ["git", "branch", "-a", "-vv"],
+  "when": {
+    "exists": ".git"
+  }
+}

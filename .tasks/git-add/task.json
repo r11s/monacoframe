@@ -1,0 +1,18 @@
+{
+  "title": "Add",
+  "description": "Marks changes for the next commit. \".\" is everything in the project: new, changed and deleted files (what .gitignore names is left out). Or one file or folder.",
+  "group": "Git/Commit",
+  "order": 1,
+  "command": ["git", "add", "-v", "--", "{path}"],
+  "fields": [
+    {
+      "name": "path",
+      "label": "Path",
+      "default": ".",
+      "required": true
+    }
+  ],
+  "when": {
+    "exists": ".git"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "title": "Show .gitignore",
+  "description": "The file that says which files Git leaves alone.",
+  "group": "Git/Status",
+  "order": 5,
+  "auto": true,
+  "command": {
+    "windows": ["cmd", "/c", "type", ".gitignore"],
+    "default": ["cat", ".gitignore"]
+  },
+  "when": {
+    "exists": ".gitignore"
+  }
+}

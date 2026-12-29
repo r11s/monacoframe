@@ -1,0 +1,21 @@
+{
+  "title": "Set user name",
+  "description": "The name in your commits. \"local\" is for this project, \"global\" for all projects of this user.",
+  "group": "Git/Settings",
+  "order": 3,
+  "command": ["git", "config", "--{scope}", "user.name", "{name}"],
+  "fields": [
+    {
+      "name": "scope",
+      "label": "For",
+      "type": "choice",
+      "options": ["local", "global"]
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "required": true,
+      "placeholder": "Your Name"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "title": "Name branch main",
+  "description": "Renames the current branch to main, the name that GitHub expects. Nothing happens if it is called main already.",
+  "group": "Git/Branches",
+  "order": 5,
+  "command": [
+    "git",
+    "branch",
+    "-M",
+    "main"
+  ],
+  "when": {
+    "exists": ".git"
+  }
+}

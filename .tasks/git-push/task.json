@@ -1,0 +1,13 @@
+{
+  "title": "Push",
+  "description": "Sends the new commits of this branch to the server. If Git needs a login, its credential manager may open a window of its own: TaskFrame never sees or keeps the password. Git does not ask in the output window (there is nobody to answer): it stops with a message.",
+  "group": "Git/Commit",
+  "order": 3,
+  "command": ["git", "push"],
+  "env": {
+    "GIT_TERMINAL_PROMPT": "0"
+  },
+  "when": {
+    "exists": ".git"
+  }
+}

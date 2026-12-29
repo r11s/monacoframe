@@ -1,0 +1,11 @@
+{
+  "title": "Changes",
+  "description": "Which files changed since the last commit (the ones that are not added yet).",
+  "group": "Git/Status",
+  "order": 2,
+  "auto": true,
+  "command": ["git", "diff", "--stat"],
+  "when": {
+    "exists": ".git"
+  }
+}

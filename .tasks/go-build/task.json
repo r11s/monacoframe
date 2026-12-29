@@ -1,0 +1,10 @@
+{
+  "title": "go build",
+  "description": "Builds all packages to see that they compile. It writes no program: your own build task does that.",
+  "group": "Go",
+  "order": 4,
+  "command": ["go", "build", "./..."],
+  "when": {
+    "exists": "go.mod"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "title": "Save",
+  "description": "Add everything and commit it, with a message that you type.",
+  "group": "Git/Commit",
+  "order": 0,
+  "steps": ["git-add", "git-commit"]
+}

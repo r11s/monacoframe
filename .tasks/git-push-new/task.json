@@ -1,0 +1,13 @@
+{
+  "title": "Push new branch",
+  "description": "The first push of a branch that the server does not know yet: it sends the branch and remembers it for the next Push.",
+  "group": "Git/Commit",
+  "order": 4,
+  "command": ["git", "push", "--set-upstream", "origin", "HEAD"],
+  "env": {
+    "GIT_TERMINAL_PROMPT": "0"
+  },
+  "when": {
+    "exists": ".git"
+  }
+}

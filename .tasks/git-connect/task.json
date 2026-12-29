@@ -1,0 +1,15 @@
+{
+  "title": "Connect to GitHub",
+  "description": "The first connection with a server: adds the remote (type the address of the empty repository you made on GitHub), names the branch main and sends it. It locks itself when this worked, because the server is known then. If it stopped half way, run the steps one by one: Add remote is left over when the remote exists already.",
+  "group": "Git/Settings",
+  "order": 0,
+  "steps": [
+    "git-remote-add",
+    "git-branch-main",
+    "git-push-new"
+  ],
+  "when": {
+    "exists": ".git",
+    "missing": ".git/refs/remotes/origin"
+  }
+}
