@@ -1,10 +1,10 @@
 # release.yml: builds MonacoFrame for Windows, Linux and macOS and puts the packages in a GitHub release.
 #
 # How to make a release:
-#   1. Set the number in version.go (const version = "0.2.0"), commit, push.
+#   1. Set the number in cmd/monacoframe/version.go (const version = "0.2.0"), commit, push.
 #   2. git tag v0.2.0
 #      git push origin v0.2.0
-#   The tag must be "v" and the number of version.go, otherwise the workflow stops at once.
+#   The tag must be "v" and the number of cmd/monacoframe/version.go, otherwise the workflow stops at once.
 #   3. GitHub tests and builds on three machines (a few minutes), then the release appears under "Releases".
 #
 # Try it without a release: Actions > Release > "Run workflow". The packages are then only attached to the run
@@ -47,11 +47,11 @@ jobs:
         id: version
         shell: bash
         run: |
-          version=$(sed -n 's/^const version = "\(.*\)"/\1/p' version.go)
+          version=$(sed -n 's/^const version = "\(.*\)"/\1/p' cmd/monacoframe/version.go)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "MonacoFrame $version"
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "The tag $GITHUB_REF_NAME does not match version.go ($version)." >&2
+            echo "The tag $GITHUB_REF_NAME does not match cmd/monacoframe/version.go ($version)." >&2
             exit 1
           fi
 
@@ -64,14 +64,14 @@ jobs:
       - name: Test and build (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./test-and-build.ps1
+        run: ./scripts/test-and-build.ps1
 
       - name: Test and build (Linux, macOS)
         if: runner.os != 'Windows'
         run: |
           # Files committed from Windows have no execute bit
-          chmod +x ./*.sh
-          ./test-and-build.sh
+          chmod +x scripts/*.sh
+          scripts/test-and-build.sh
 
       - name: Package
         shell: bash
@@ -80,21 +80,21 @@ jobs:
           name="MonacoFrame-$version-${{ matrix.target }}"
           mkdir -p "dist/$name"
           # What every package has: the license texts, the README and the plugins (Help > Plugins > install from a folder).
-          cp -R LICENSE THIRD-PARTY-NOTICES.md README.md licenses plugins "dist/$name/"
+          cp -R LICENSE THIRD-PARTY-NOTICES.md README.md licenses optional-plugins "dist/$name/"
           case "${{ matrix.target }}" in
             windows-*)
-              cp monacoframe.exe install-windows.ps1 install-windows.cmd "dist/$name/"
+              cp monacoframe.exe scripts/install-windows.ps1 scripts/install-windows.cmd "dist/$name/"
               # No top folder in the ZIP: "Extract All" of Windows makes the folder from the name of the ZIP itself
               (cd "dist/$name" && 7z a -tzip "../$name.zip" * > /dev/null)
               ;;
             linux-*)
-              cp monacoframe install-linux.sh "dist/$name/"
+              cp monacoframe scripts/install-linux.sh icon/monacoframe.png "dist/$name/"
               chmod +x "dist/$name/monacoframe" "dist/$name/install-linux.sh"
               tar -C dist -czf "dist/$name.tar.gz" "$name"
               ;;
             macos-*)
               cp -R monacoframe.app "dist/$name/"
-              cp install-macos.sh "dist/$name/"
+              cp scripts/install-macos.sh "dist/$name/"
               chmod +x "dist/$name/install-macos.sh"
               ditto -c -k --keepParent "dist/$name" "dist/$name.zip"
               ;;
@@ -135,6 +135,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes=()
-          # A file RELEASE_NOTES.md in the repository is used as the text; without it GitHub writes one from the commits.
-          if [ -f RELEASE_NOTES.md ]; then notes=(--notes-file RELEASE_NOTES.md); else notes=(--generate-notes); fi
+          # A file docs/dev/RELEASE_NOTES.md in the repository is used as the text; without it GitHub writes one from the commits.
+          if [ -f docs/dev/RELEASE_NOTES.md ]; then notes=(--notes-file docs/dev/RELEASE_NOTES.md); else notes=(--generate-notes); fi
           gh release create "$GITHUB_REF_NAME" dist/* --title "MonacoFrame ${GITHUB_REF_NAME#v}" "${notes[@]}"

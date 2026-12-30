@@ -1,4 +1,4 @@
-// hex.go: a binary file is shown as hex and ASCII (frontend/js/hexview.js). The file is read in
+// hex.go: a binary file is shown as hex and ASCII (frontend/js/editor/hexview.js). The file is read in
 // sections, so that a large one is no problem.
 
 package files
@@ -11,7 +11,7 @@ import (
 	"monacoframe/internal/problem"
 )
 
-// So many bytes are shown at once. frontend/js/hexdump.js counts with the same size.
+// So many bytes are shown at once. frontend/js/editor/hexdump.js counts with the same size.
 const sectionSize = 64 << 10
 
 // Section is a part of a file.

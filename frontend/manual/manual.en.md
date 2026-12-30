@@ -366,7 +366,7 @@ code. A plugin that colors text brings program code (a JavaScript module): Monac
 plugins that you trust should be installed. If a plugin or one of its schemes has a mistake, the message bar says so at the start and **Help > Plugins …** shows
 the place; the rest still works.
 
-The plugin **Syntax colors like Vim** is in the folder `plugins/vim-syntax` of the MonacoFrame repository (6.6 MB, it is not part of the program). Install it with
+The plugin **Syntax colors like Vim** is in the folder `optional-plugins/vim-syntax` of the MonacoFrame repository (6.6 MB, it is not part of the program). Install it with
 **Help > Plugins … > Install from folder …**; switch it off or remove it and the editor goes back to the colors of Monaco.
 
 If the plugin **Vim color schemes** is missing, only the standard colors are there, and a setting that names a

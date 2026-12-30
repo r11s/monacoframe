@@ -10,7 +10,7 @@ import { build } from "esbuild";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { markdownCss, printCss } from "../frontend/js/previewlib.js";
+import { markdownCss, printCss } from "../frontend/js/preview/previewlib.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(here, "..", "frontend", "vendor", "markdown");

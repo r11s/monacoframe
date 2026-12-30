@@ -343,9 +343,9 @@ func TestInstallPluginWithCodeMistakes(t *testing.T) {
 	}
 }
 
-// The plugins in plugins/ (not part of the program) must be installable as they are.
+// The plugins in optional-plugins/ (not part of the program) must be installable as they are.
 func TestRepositoryPluginsInstall(t *testing.T) {
-	entries, err := os.ReadDir("../../plugins")
+	entries, err := os.ReadDir("../../optional-plugins")
 	if err != nil || len(entries) == 0 {
 		t.Fatalf("../../plugins: %v", err)
 	}
@@ -353,7 +353,7 @@ func TestRepositoryPluginsInstall(t *testing.T) {
 		if !entry.IsDir() {
 			continue
 		}
-		src := filepath.Join("../../plugins", entry.Name())
+		src := filepath.Join("../../optional-plugins", entry.Name())
 		dest := t.TempDir()
 		id, err := Install(src, dest)
 		if err != nil || id != entry.Name() {

@@ -1,6 +1,6 @@
 {
   "title": "Vim syntax engine",
-  "description": "npm run build-vim: makes the engine and the data of the plugin Syntax colors like Vim in plugins/vim-syntax/ from tools/vim/. To take a newer vim-semantic, run node tools/build-vim.mjs <folder> by hand.",
+  "description": "npm run build-vim: makes the engine and the data of the plugin Syntax colors like Vim in optional-plugins/vim-syntax/ from tools/vim/. To take a newer vim-semantic, run node tools/build-vim.mjs <folder> by hand.",
   "group": "Bundles",
   "order": 5,
   "command": [

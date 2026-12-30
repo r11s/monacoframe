@@ -78,5 +78,5 @@ func OpenURL(address string) error {
 	return nil
 }
 
-// SingleInstancePossible: can a second start of the program hand over to the first? (the program, main.go)
+// SingleInstancePossible: can a second start of the program hand over to the first? (the program, cmd/monacoframe/main.go)
 func SingleInstancePossible() bool { return true }

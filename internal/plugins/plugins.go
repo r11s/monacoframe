@@ -1,12 +1,12 @@
 // Package plugins reads, installs and serves the plugins of MonacoFrame. A plugin is a folder with a file plugin.json that says what the
-// plugin brings; this package finds the folders and reads them, the user interface (frontend/js/plugins.js) uses
+// plugin brings; this package finds the folders and reads them, the user interface (frontend/js/settings/plugins.js) uses
 // what is in them. Most plugins only give data (color schemes). A plugin that gives a "colorizer" brings a
 // JavaScript module as well: it runs in the window with the rights of the program, so installing one asks
 // the user first (see install.go), and the files of such a plugin are served to the window by files.go.
 //
 // Where plugins are:
 //
-//	bundled   frontend/plugins/<id>/ in the program (go:embed, see main.go): the plugins that come with
+//	bundled   frontend/plugins/<id>/ in the program (go:embed, see frontend/embed.go and internal/app/run.go): the plugins that come with
 //	          MonacoFrame, like vim-colors
 //	user      ~/.monacoframe/plugins/<id>/ : the plugins of the user. One with the id of a bundled plugin
 //	          replaces that one.
@@ -20,7 +20,7 @@
 // api is the version of this form (1). id is the name of the folder: lower case letters, digits and "-".
 // contributes lists the files of the plugin that the program uses:
 //
-//	"schemes"    a JSON file with color schemes (the form is in frontend/js/pluginparse.js)
+//	"schemes"    a JSON file with color schemes (the form is in frontend/js/settings/pluginparse.js)
 //	"colorizer"  a JavaScript module (.js) that colors the text with its own rules (the interface is in
 //	             frontend/js/syntaxcolor.js). The plugin may have more files, in sub folders, that the module
 //	             loads: they are copied when it is installed, and served as /plugins/<id>/<path>.

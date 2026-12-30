@@ -76,19 +76,19 @@ powershell -ExecutionPolicy Bypass -File .\install-windows.ps1</code></pre>
   <p>In PowerShell:</p>
   <pre><code>git clone https://github.com/r11s/monacoframe.git
 cd monacoframe
-.\build-windows.ps1</code></pre>
+.\scripts\build-windows.ps1</code></pre>
   <p>The first time, Go downloads the required modules and checks them against
     <code>go.sum</code>. The result is <code>monacoframe.exe</code> in the same
     folder. Close MonacoFrame first if it is running, otherwise the file cannot be
     written.</p>
   <p>If PowerShell refuses to run the script (execution policy), start it like this:</p>
-  <pre><code>powershell -ExecutionPolicy Bypass -File .\build-windows.ps1</code></pre>
+  <pre><code>powershell -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1</code></pre>
 
   <h2 id="install">Install</h2>
   <p>The build only makes <code>monacoframe.exe</code> in the <code>monacoframe</code>
     folder. The install script puts it in place for you, so that you do not have
     to start it from there. In PowerShell, in the <code>monacoframe</code> folder:</p>
-  <pre><code>.\install-windows.ps1</code></pre>
+  <pre><code>.\scripts\install-windows.ps1</code></pre>
   <p>The script asks for</p>
   <ol>
     <li>the folder (Enter takes <code>%LocalAppData%\Programs\MonacoFrame</code>, <code>q</code>
@@ -120,8 +120,8 @@ Remove-Item -Recurse -Force monacoframe</code></pre>
     Cancel. Choose Update.</p>
   <pre><code>cd monacoframe
 git pull
-.\build-windows.ps1
-.\install-windows.ps1</code></pre>
+.\scripts\build-windows.ps1
+.\scripts\install-windows.ps1</code></pre>
   <p>If you deleted the folder, go back to <a href="#build">Build</a> and clone the
     source again. The script asks Update as well.</p>
 
@@ -129,7 +129,7 @@ git pull
   <p>The install script also removes MonacoFrame: run it again and choose Remove. If you
     deleted the <code>monacoframe</code> folder, download only the script (nothing is built for
     this):</p>
-  <pre><code>irm https://raw.githubusercontent.com/r11s/monacoframe/main/install-windows.ps1 -OutFile install-windows.ps1
+  <pre><code>irm https://raw.githubusercontent.com/r11s/monacoframe/main/scripts/install-windows.ps1 -OutFile install-windows.ps1
 .\install-windows.ps1</code></pre>
 
   <h2>Settings</h2>

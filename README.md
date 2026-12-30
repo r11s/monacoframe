@@ -14,7 +14,7 @@ You need Go (1.26 or newer). Windows needs nothing else. Linux and macOS need a 
 Wails talks to the system's window library through C.
 
 - **Ubuntu 24.04 or newer:** `sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev`
-  (and `golang-1.26-go` if your `go` is older; `build-unix.sh` then finds `/usr/lib/go-1.26/bin/go` itself).
+  (and `golang-1.26-go` if your `go` is older; `scripts/build-unix.sh` then finds `/usr/lib/go-1.26/bin/go` itself).
   Ubuntu 22.04 has no WebKitGTK 6.0: `libgtk-3-dev libwebkit2gtk-4.1-dev` instead, the script builds with GTK 3 then.
 - **macOS:** the Xcode command line tools, `xcode-select --install`.
 
@@ -22,15 +22,15 @@ Wails talks to the system's window library through C.
     go test ./...      # tests of the Go code (all packages)
     npm test           # tests of the search, texts, settings and shortcuts (needs only Node)
     npm run test:browser   # the window in a browser (Chromium); needs npm install and npx playwright install chromium
-    ./build-unix.sh    # Linux  (macOS: ./build-macos.sh, Windows: .\build-windows.ps1)
+    scripts/build-unix.sh    # Linux  (macOS: scripts/build-macos.sh, Windows: .\scripts\build-windows.ps1)
 
-`.\test-and-build.ps1` (Windows) or `./test-and-build.sh` (Linux, macOS) runs `npm test`, `go vet` and `go test`, and builds only if all of
+`.\scripts\test-and-build.ps1` (Windows) or `scripts/test-and-build.sh` (Linux, macOS) runs `npm test`, `go vet` and `go test`, and builds only if all of
 them pass (`-TestsOnly` / `tests` and `-SkipTests` / `build` do one part).
 
 The editor (Monaco) is already in `frontend/vendor/monaco/`, so the build needs no npm.
 To update Monaco or change what is in it: `npm install` and `npm run build-monaco`.
 
-Tests, and what to try by hand in the real window: `TESTING.md`.
+Tests, and what to try by hand in the real window: `docs/dev/TESTING.md`.
 
 ## Install
 
@@ -66,12 +66,12 @@ Afterwards the source folder can be deleted.
 
 | System | Build | Install | What it does |
 | --- | --- | --- | --- |
-| Windows | `.\build-windows.ps1` | `.\install-windows.ps1` | copies `monacoframe.exe` to `%LocalAppData%\Programs\MonacoFrame`, Start menu entry, desktop shortcut on request |
-| Linux | `./build-unix.sh` | `sh install-linux.sh` | copies `monacoframe` to `~/.local/bin`, entry in the application menu with icon, desktop launcher on request |
-| macOS | `./build-macos.sh` | `sh install-macos.sh` | builds `monacoframe.app`, copies it to `~/Applications`, alias on the desktop on request |
+| Windows | `.\scripts\build-windows.ps1` | `.\scripts\install-windows.ps1` | copies `monacoframe.exe` to `%LocalAppData%\Programs\MonacoFrame`, Start menu entry, desktop shortcut on request |
+| Linux | `scripts/build-unix.sh` | `sh scripts/install-linux.sh` | copies `monacoframe` to `~/.local/bin`, entry in the application menu with icon, desktop launcher on request |
+| macOS | `scripts/build-macos.sh` | `sh scripts/install-macos.sh` | builds `monacoframe.app`, copies it to `~/Applications`, alias on the desktop on request |
 
 If PowerShell refuses to run the script (execution policy):
-`powershell -ExecutionPolicy Bypass -File .\install-windows.ps1`. A running MonacoFrame cannot be replaced; the
+`powershell -ExecutionPolicy Bypass -File .\scripts\install-windows.ps1`. A running MonacoFrame cannot be replaced; the
 script waits until you have closed it (it never closes it itself).
 
 ## Structure (MVC)
@@ -79,15 +79,29 @@ script waits until you have closed it (it never closes it itself).
 | Part | Files |
 | --- | --- |
 | Model: files, settings, session, plugins (no Wails) | `internal/` (see the map below) |
-| Controller: dialogs and calls from the window | `controller.go`, `windows.go`, `closing.go`, `launch.go`, `window.go`, `pluginservice.go`, `themes.go`, `page.go`, `hex.go`, `recent.go`, `webservice.go`, and in `frontend/js/`: `app.js` (starts `start.js`), `state.js`, `session.js`, `tabs.js`, `files.js`, `closing.js`, `folder.js`, `viewmode.js`, `previewglue.js`, `svg.js`, `browser.js`, `menubar.js`, `tabmenus.js`, `keys.js`, `appearance.js`, `appsettings.js`, `schemefiles.js`, `themes.js`, `pluginsui.js`, `message.js` (the list with a line for each is at the top of `app.js`; a module uses only lower ones, `npm test` checks that there are no cycles and no forgotten import) |
-| View: the page with Monaco | `frontend/index.html`, `style.css`, `js/view.js` |
+| Controller: dialogs and calls from the window | `internal/app/` (Go), `frontend/js/app/` (the parts of the window: tabs, files, closing, folder, menus, keys, settings; started by `frontend/js/app.js`) |
+| View: the page with Monaco | `frontend/index.html`, `style.css`, `js/editor/view.js` |
 
-`main.go` only connects the parts. `frontend/js/backend.js` is the only file that knows Wails.
+`cmd/monacoframe/` only connects the parts. `frontend/js/backend.js` is the only file that knows Wails.
+
+### Folders of the repository
+
+| Folder | What is in it |
+| --- | --- |
+| `cmd/monacoframe/` | the program: `main.go`, the version number (`version.go`), the icon (`icon_*.go`, `rsrc_windows_amd64.syso`) |
+| `internal/` | the Go code (map below) |
+| `frontend/` | the user interface that the program carries inside (`embed.go`): `index.html`, `style.css`, `js/`, `vendor/` (Monaco, Markdown), `manual/`, `plugins/` (the plugins that come with the program), `img/` |
+| `frontend/js/` | `app.js` (starts the window), `backend.js` (the calls to Go), `i18n.js` (texts); in folders: `app/` (the parts of the window), `editor/` (Monaco, hex view, pictures), `preview/` (Markdown and SVG view), `ui/` (menu, dialogs, tree, Quick Open), `settings/` (settings page, color schemes, plugins) |
+| `optional-plugins/` | plugins that are **not** part of the program (`vim-syntax`); install them with Help > Plugins |
+| `scripts/` | build, install and test-and-build scripts for Windows, Linux and macOS |
+| `tools/` | tools for the developer: making Monaco and the other bundles (`build-*.mjs`), the tests of the page (`test-*.mjs`, `browser/`), the data of the Vim plugin (`vim/`, `themes/`) |
+| `docs/` | the web site (GitHub Pages); `docs/dev/` has `TESTING.md` and `RELEASE_NOTES.md` |
+| `icon/`, `licenses/` | the icon of the program, the license texts of everything that is in the program |
 
 ### Map of the Go code
 
 The packages in `internal/` know nothing about Wails and can be read (and tested with `go test ./...`) one by one. The files
-in the top folder are the glue: `FileService` with the methods that the window calls, the dialogs, the windows and the menu.
+in `internal/app/` are the glue: `FileService` with the methods that the window calls, the dialogs, the windows and the menu.
 
 | Package | What it does |
 | --- | --- |
@@ -100,16 +114,17 @@ in the top folder are the glue: `FileService` with the methods that the window c
 | `internal/platform` | the things that differ by system: trash, show in the file manager, open a link, one program at a time |
 | `internal/web` | the small web server for View > Open in Browser (with the Markdown page in `assets/`) |
 
-| File in the top folder | What it does |
+| File | What it does |
 | --- | --- |
-| `main.go`, `version.go` | start, put the parts together, version and build time |
-| `controller.go` | `FileService`: the calls from the window and the dialogs, the answer type `Result` |
-| `windows.go`, `closing.go`, `launch.go`, `window.go` | the windows (one record for each), closing and quitting, the command line, size and place |
-| `pluginservice.go`, `themes.go`, `recent.go`, `page.go`, `hex.go` | the methods of `FileService` for plugins, color schemes, recent lists, HTML pages, the hex view |
-| `webservice.go` | connects the web server to the windows |
-| `appmenu_*.go`, `icon_*.go` | the menu of macOS, the icon |
+| `cmd/monacoframe/main.go`, `version.go` | start, put the parts together, version and build time |
+| `internal/app/run.go` | the program: service, windows of the last session, the Wails application |
+| `internal/app/controller.go` | `FileService`: the calls from the window and the dialogs, the answer type `Result` |
+| `internal/app/windows.go`, `closing.go`, `launch.go`, `window.go` | the windows (one record for each), closing and quitting, the command line, size and place |
+| `internal/app/pluginservice.go`, `themes.go`, `recent.go`, `page.go`, `hex.go` | the methods of `FileService` for plugins, color schemes, recent lists, HTML pages, the hex view |
+| `internal/app/webservice.go` | connects the web server to the windows |
+| `internal/app/appmenu_*.go`, `cmd/monacoframe/icon_*.go` | the menu of macOS, the icon |
 
-To read the program: `main.go` -> `controller.go` -> the package that the method calls.
+To read the program: `cmd/monacoframe/main.go` -> `internal/app/run.go` -> `controller.go` -> the package that the method calls.
 
 ## Menu bar
 
@@ -131,7 +146,7 @@ File tree: "Open Folder" (or a folder on the command line, `monacoframe C:\work\
 closes the open files first (one question about unsaved changes: Save All, Don't Save, Cancel; Cancel keeps everything as it is);
 the same folder again, or the first folder when none was open, leaves the tabs alone. If two open files have the same name
 (`main.go` in two folders) their tabs show the last folders of the path beside the name (`main.go  src`, `main.go  cmd`),
-as few as it takes to tell them apart (`frontend/js/tablabels.js`); the full path is in the tooltip. Click opens a
+as few as it takes to tell them apart (`frontend/js/ui/tablabels.js`); the full path is in the tooltip. Click opens a
 file in a tab; in the tree the arrow keys, Enter and Space work. `.git`, `node_modules`, `.svn`, `.hg` are
 not shown. The tree reads folders again when the window gets the focus and with the reload button.
 
@@ -143,10 +158,10 @@ deleting for good. Open tabs follow a rename or move; a file that is deleted clo
 a tab without a name. Cut and Copy work inside the tree (not with other programs), and there is one item at a time.
 **Edit > Format Document** (Shift+Alt+F, also in the context menu of the editor) formats a JSON file: every value on its own line,
 indented like the setting says (spaces or tabs), `{}` and `[]` when empty. Keys keep their order, strings and numbers are copied
-letter for letter, so only the white space changes (`frontend/js/jsonformat.js`, tested in `tools/test-logic.mjs`). A step of undo takes it back.
+letter for letter, so only the white space changes (`frontend/js/editor/jsonformat.js`, tested in `tools/test-logic.mjs`). A step of undo takes it back.
 Text that is no JSON stays as it is and the message bar names the place of the mistake (JSON with comments is not formatted).
 The Monaco of MonacoFrame has no language services (they would need workers and several MB), so there is no formatter for CSS,
-HTML or JavaScript. JSON is a language of its own here (`frontend/js/jsonlanguage.js`: colors, brackets, quotes) because it is one of the
+HTML or JavaScript. JSON is a language of its own here (`frontend/js/editor/jsonlanguage.js`: colors, brackets, quotes) because it is one of the
 services that were left out.
 Everything else is Monaco: Ctrl+F find,
 Ctrl+H replace, Alt+click or Ctrl+Alt+Up/Down more cursors, Ctrl+Z undo, and so on.
@@ -190,7 +205,7 @@ them apart. If the same file is open in two windows and one saves it, the other 
 - **The web server** (View > Open in Browser) has one site folder at a time: that of the window that opened a folder or used "Open in
   Browser" last. A page that is open in the browser from the folder of another window shows the other folder after a reload.
 
-How it works: `windows.go` keeps a record for every window (`winState`) and finds the window of a call (Wails puts it into the context of the call;
+How it works: `internal/app/windows.go` keeps a record for every window (`winState`) and finds the window of a call (Wails puts it into the context of the call;
 the methods of `FileService` that need it take `context.Context` first, the user interface does not pass it). An event for one window carries the
 name of the window (`WindowKey`), because Wails sends every event to all windows; `backend.js` lets only the matching ones through. The tests are
 in `windows_test.go` and `session_test.go`.
@@ -210,7 +225,7 @@ Without a folder it shows the start view (`#start` in `index.html`: a hint and t
 Folders); with a folder the place stays empty. **File > Close File** (Ctrl/Cmd+W) closes the tab that is shown and is off without a tab;
 **File > Close Folder** closes all files (one question about unsaved changes, as for another folder), empties the file tree
 (`tree.clearRoot()`) and tells the web server that there is no folder. Save and Save As do nothing without a tab. File > New File
-(Ctrl/Cmd+N) still makes an "Untitled" tab. The program then has no state in which `active` may not be empty: everything in `frontend/js`
+(Ctrl/Cmd+N) still makes an "Untitled" tab. The program then has no state in which `active` may not be empty: everything in `frontend/js/app/`
 that uses it asks first.
 
 A folder or file is noted when the user opens it (menu, tree, Quick Open, command line, a link in the view), not when the last session is
@@ -223,11 +238,11 @@ A file that is no text (it has zero bytes: programs, archives, documents) opens 
 
     00000000  25 50 44 46 2d 31 2e 37  0a 25 e2 e3 cf d3 0a 31  |%PDF-1.7.%.....1|
 
-Go reads 64 KB at a time (`hex.go`, `FileSection`), buttons move between the sections, so a file of any size opens at once.
+Go reads 64 KB at a time (`internal/app/hex.go`, `FileSection`), buttons move between the sections, so a file of any size opens at once.
 Control characters are red and the bytes from 80 on (umlauts, byte order mark, no-break space) orange, so that hidden characters
 stand out; both colors are checked for contrast like the others (`contrast.js`). **View > Hex View** shows any named file this way,
 also a text or a picture, and takes it back; a text with changes that are not saved shows the saved file, with a note. The bytes
-cannot be edited here. The lines are made by `frontend/js/hexdump.js` (tested with `npm test`), the window is `hexview.js`.
+cannot be edited here. The lines are made by `frontend/js/editor/hexdump.js` (tested with `npm test`), the window is `hexview.js`.
 
 ## View and source of Markdown and SVG
 
@@ -243,7 +258,7 @@ source. The setting belongs to the tab and is saved with the session. The place 
 - **HTML in Markdown:** a short list of safe tags and attributes stays (`<p align="center"><img …></p>`, `<details>`, tables, links,
   check boxes of task lists), the rest is removed: scripts, event attributes, styles, forms, frames (DOMPurify, `markdown.js`).
 - **SVG** is text (XML) and is edited as text. The view is an `<img>` with the file as a data address on a light check pattern, under a
-  strict content policy: nothing in the file runs or loads. `frontend/js/svgprofile.js` says what an SVG may contain (shapes, text,
+  strict content policy: nothing in the file runs or loads. `frontend/js/preview/svgprofile.js` says what an SVG may contain (shapes, text,
   gradients, filters, `<style>` that does not reach out, `<image>` with `data:image/…` only). When a file is opened or saved and contains
   scripts, event attributes, embedded HTML or web addresses, a message names them (editor data such as Inkscape's and animations give
   no message). Such a file gets a **\*** after its name in the tab (live, while you type) and in the file tree (checked in the
@@ -251,8 +266,8 @@ source. The setting belongs to the tab and is saved with the session. The place 
 - **HTML files** have no view: they are source (View > Open in Browser shows them with their scripts).
 
 Nothing in the page can run. The frame has no scripts (`sandbox`), the page gets a strict Content-Security-Policy (only what is
-in the page itself), and what would load or lead somewhere is removed (`frontend/js/page.js`). Style sheets, images and fonts beside the file
-are read by Go (`page.go`, only inside the opened folder or the folder of the file, only these file types, at most 5 MB each) and put
+in the page itself), and what would load or lead somewhere is removed (`frontend/js/preview/page.js`). Style sheets, images and fonts beside the file
+are read by Go (`internal/app/page.go`, only inside the opened folder or the folder of the file, only these file types, at most 5 MB each) and put
 into the page; pictures from the web are never loaded, their description is shown instead.
 Markdown is made by `marked` and cleaned by DOMPurify (`frontend/vendor/markdown/`, built by `npm run build-markdown`, see
 THIRD-PARTY-NOTICES.md); the pure parts are `previewlib.js`, `markdown.js` and `svgprofile.js` (tested with `npm test`), the frame is `preview.js`.
@@ -276,10 +291,10 @@ in the file tree) show a file in the browser of the system:
   lines wrap. On paper it is black on white; with a dark color scheme the syntax colors are left out too, a light scheme keeps them.
   The page is a copy: show it again after a change. The pages are in a temporary folder that is removed when MonacoFrame ends.
 
-The server is in the folder `internal/web/` (standard library only, tested with `go test ./internal/web`), connected by `webservice.go`. It listens on
+The server is in the folder `internal/web/` (standard library only, tested with `go test ./internal/web`), connected by `internal/app/webservice.go`. It listens on
 `127.0.0.1` only, answers only to the names `localhost`, `127.0.0.1` and `*.localhost` (against DNS rebinding), reads files and
 writes nothing; files and folders whose name starts with a dot (`.git`, `.env`) are never sent, and no link leads out of the folder.
-It is started by the first use and ends with MonacoFrame. The pages for printing are made by `frontend/js/export.js` and `preview.js`.
+It is started by the first use and ends with MonacoFrame. The pages for printing are made by `frontend/js/preview/export.js` and `preview.js`.
 
 ## Pictures
 
@@ -287,7 +302,7 @@ A file with the ending .png, .jpg, .jpeg, .jpe, .gif, .bmp, .ico, .webp, or .avi
 Open, command line, the session) but shows the picture instead of text: all of it in the window, never larger than it is;
 a click shows its real size (the window scrolls) and a second click goes back. A checkerboard shows the transparent
 parts. The status bar names the type, the size in pixels and the size of the file. A picture is not edited and cannot be
-saved. (SVG is text: see above.) Go reads the bytes (`image.go`, at most 32 MB), `frontend/js/imageview.js`
+saved. (SVG is text: see above.) Go reads the bytes (`image.go`, at most 32 MB), `frontend/js/editor/imageview.js`
 shows them; what the web view of the system cannot decode (a damaged file) gives a message and no tab.
 
 ## Manual
@@ -306,7 +321,7 @@ standard colors "MonacoFrame", the schemes of the user and the 34 of Vim togethe
 that is shown now (the key is shown at its entry). Up/Down show the theme at once on the whole window, Enter keeps it, Esc (or a click
 outside) brings back the old one. Typing searches ("desert"). A theme from the list of the other look changes the
 appearance setting too ("like the system" stays when the system shows that look already). The same choice is on the
-settings page (also sorted by name); the list is `frontend/js/picker.js`, what a choice sets is `frontend/js/themepick.js`.
+settings page (also sorted by name); the list is `frontend/js/ui/picker.js`, what a choice sets is `frontend/js/settings/themepick.js`.
 
 ## Own color schemes
 
@@ -370,7 +385,7 @@ at most 50 of each kind and 64 KB of each file. The settings (`settings.json`, `
 (`editor.background`, `editor.selectionBackground`, `editorLineNumber.foreground` ...). Such a scheme colors with Monaco's own rules, not with
 the ones of Vim, and brackets get Monaco's colors by depth. The names of the colors are in the documentation of Monaco and VS Code.
 
-Behind it: `internal/themes` (reads the folder, makes a file; `go test`), `frontend/js/schemeimport.js` (files <-> schemes, pure functions,
+Behind it: `internal/themes` (reads the folder, makes a file; `go test`), `frontend/js/settings/schemeimport.js` (files <-> schemes, pure functions,
 tested in `tools/test-logic.mjs`), `schemebuild.js` (colors and rules that this and `tools/build-schemes.mjs` share), `ownschemes.js` (loads
 them while the program runs; `schemes.js` has the list `own` and asks it in `find`, `ids`, `nameOf`).
 
@@ -386,7 +401,7 @@ a JavaScript module and more files; it runs in the window with the rights of the
 Later kinds of contributions (menus, commands) come with the plugins that need them.
 
 The third plugin is **vim-syntax**, "Syntax colors like Vim": the syntax rules of Vim (6.6 MB, the engine of vim-semantic and the data) are
-**not part of the program** (that is why the program is much smaller); the plugin is the folder `plugins/vim-syntax/` of this repository. Install it
+**not part of the program** (that is why the program is much smaller); the plugin is the folder `optional-plugins/vim-syntax/` of this repository. Install it
 with Help > Plugins > Install from folder … and choose that folder. Without it the setting "Syntax colors like Vim" does nothing and the editor
 keeps the colors of Monaco.
 
@@ -400,7 +415,7 @@ keeps the colors of Monaco.
 
 `api` is the version of this form (1), `id` is the name of the folder (lower case letters, digits, `-`), `contributes` lists the
 files of the plugin that are used: `schemes` is a JSON file `{ "schemes": [ { "id", "name", "type", "ui", "editor" } ] }`
-(the form is described in `frontend/js/pluginparse.js`; the ones of vim-colors are examples). A scheme with a mistake is left out
+(the form is described in `frontend/js/settings/pluginparse.js`; the ones of vim-colors are examples). A scheme with a mistake is left out
 with the reason, the others of the plugin are used. At most 30 plugins of each place, 200 schemes of a plugin, 2 MB for a file
 (plugin.json 16 KB); only the files that `plugin.json` names are read, and a name is a plain `.json` file name, never a path.
 The plugins are read when the program starts and again after every change below. **Help > Plugins …** lists them and
@@ -421,21 +436,21 @@ Without the plugin vim-colors only the standard colors "MonacoFrame" (and the ow
 that names a scheme that is gone is reset to the standard colors.
 
 **A plugin with a colorizer** has `"contributes": { "colorizer": "colorizer.js" }`: a JavaScript module (a plain `.js` file name) that
-MonacoFrame loads with `import()` when the plugin is on, and that gives `start(monaco, host)` (the form is in `frontend/js/vimcolor.js`).
+MonacoFrame loads with `import()` when the plugin is on, and that gives `start(monaco, host)` (the form is in `frontend/js/editor/vimcolor.js`).
 All files of the plugin are copied (at most 2000 files, 40 MB, 8 MB for one file, 6 folders deep; names with letters, digits and `._- `,
 no names that begin with a dot, no links), because the module loads more files (a Web Worker, data). Before that a question tells that
 the plugin brings program code, which runs with the rights of the program; the answer is "Install" or "Cancel". The files are served to the
 window as `/plugins/<id>/<path>` by `internal/plugins/files.go` from `~/.monacoframe/plugins` (`os.Root`: no way out of the folder, not by `..`, not by a link; only
 `GET` and `HEAD`). Only the first colorizer that is on and in order is used. If its module does not load, Help > Plugins … says why.
 
-Behind it: `internal/plugins/plugins.go` (finds and reads the folders), `install.go` (install, remove, switch off and on), `files.go` (the files of the plugins of the user for the window), `frontend/js/pluginparse.js` (checks the data, pure
+Behind it: `internal/plugins/plugins.go` (finds and reads the folders), `install.go` (install, remove, switch off and on), `files.go` (the files of the plugins of the user for the window), `frontend/js/settings/pluginparse.js` (checks the data, pure
 functions, tested in `tools/test-logic.mjs`), `plugins.js` (asks Go and hands the schemes to `schemes.js`), `vimcolor.js` (loads and uses the colorizer). `node tools/build-schemes.mjs`
 makes `frontend/plugins/vim-colors/` from the themes in `tools/themes/`.
 
 ## Contrast
 
 The colors of the schemes come from Vim, which does not care for our window (a chosen line in white letters on a white
-accent color). So `frontend/js/contrast.js` works out, from the colors of the scheme, the letters of a chosen line,
+accent color). So `frontend/js/ui/contrast.js` works out, from the colors of the scheme, the letters of a chosen line,
 the letters of an error message, and how far a dimmed text (hints, paths, key names) may fade; each is at least
 4.5:1, the WCAG limit for easy reading. `appearance.js` sets the results as `--accent-fg`, `--error-text` and `--dim`.
 `node tools/test-logic.mjs` checks this for every scheme. The colors of the *editor* (code, line numbers, comments)
@@ -448,7 +463,7 @@ the open folder appear, best match first. Up/Down choose, Enter opens, Esc close
 files of the open tabs come first. Without an open folder Ctrl+P asks for one first. The list is read again
 every time, so new files are found. `.git`, `node_modules` and the like are left out, as in the tree; links to
 folders are not followed; at most 20000 files are searched (the window says so if there are more).
-The search itself is `frontend/js/fuzzy.js`, tested with `node tools/test-fuzzy.mjs`.
+The search itself is `frontend/js/ui/fuzzy.js`, tested with `node tools/test-fuzzy.mjs`.
 
 ## Changed files
 
@@ -475,21 +490,21 @@ every piece of text the group Vim would give it (Comment, Constant, Statement ..
 tokens" in the colors of the scheme. It works for the 87 languages and formats that vim-semantic knows; the file type
 is detected as in Vim (by its name and content, so a file that is not saved yet has no Vim colors). Any other file keeps the
 colors of Monaco, which also happens when the setting "Syntax colors like Vim" (Editor) is off.
-This is the plugin **vim-syntax** (`plugins/vim-syntax/`, 6.6 MB; not part of the program, see Plugins; `colorizer.js` is its module). The engine is in `tools/vim/` and the data (6 MB) in `plugins/vim-syntax/`; `node tools/build-vim.mjs` makes `vim.js` and
+This is the plugin **vim-syntax** (`optional-plugins/vim-syntax/`, 6.6 MB; not part of the program, see Plugins; `colorizer.js` is its module). The engine is in `tools/vim/` and the data (6 MB) in `optional-plugins/vim-syntax/`; `node tools/build-vim.mjs` makes `vim.js` and
 `worker.js` from the engine (with the folder of a newer vim-semantic as argument it takes engine and data from there
 first). A file type is loaded when it is first needed. Vim's rules read a text from the top (what a line is depends on the lines before it), so only the
 part up to the end of the screen plus three pages is colored, and it grows as you scroll down. The engine runs in a Web
-Worker (`plugins/vim-syntax/worker.js`), so typing is not held up; where there is none, the page does the work itself.
+Worker (`optional-plugins/vim-syntax/worker.js`), so typing is not held up; where there is none, the page does the work itself.
 Limits: after a change only the lines it reaches are colored again (a few more above it), so typing in a large file stays
 fast (about 15 ms at most for 13000 lines of C, in the worker); texts of more than 100000 lines keep Monaco's colors, brackets are not colored by depth while the Vim coloring is on, and backgrounds (of Todo and Error, for example) are not shown.
 
 
 ## Icon
 
-The icon is in `icon/monacoframe.png` (macOS Dock, compiled in by `icon_darwin.go`) and `icon/monacoframe.ico`
-(Windows). Windows takes the icon of the `.exe` from `rsrc_windows_amd64.syso`, which `go build` picks up by
+The icon is in `icon/monacoframe.png` (macOS Dock, compiled in by `icon/embed.go`, used in `cmd/monacoframe/icon_darwin.go`) and `icon/monacoframe.ico`
+(Windows). Windows takes the icon of the `.exe` from `cmd/monacoframe/rsrc_windows_amd64.syso`, which `go build` picks up by
 itself. To make it again after changing the icon: `python3 tools/make_syso.py icon/monacoframe.ico
-rsrc_windows_amd64.syso` (or `windres`, see `icon/monacoframe.rc`).
+cmd/monacoframe/rsrc_windows_amd64.syso` (or `windres`, see `icon/monacoframe.rc`).
 
 ## Limits
 
@@ -497,5 +512,5 @@ Only UTF-8 files up to 20 MB. A file with mixed line endings gets one kind (Mona
 when saved.
 
 MonacoFrame is MIT licensed (`LICENSE`), except the color schemes of Vim (`frontend/plugins/vim-colors/`, `tools/themes/`), NetBeans Earth (`frontend/plugins/netbeans-earth/`, Apache-2.0) and the Vim coloring
-(`plugins/vim-syntax/`, `tools/vim/`): they come from Vim and are under the Vim license (`licenses/Vim-license.txt`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
+(`optional-plugins/vim-syntax/`, `tools/vim/`): they come from Vim and are under the Vim license (`licenses/Vim-license.txt`). Monaco is MIT licensed, see `frontend/vendor/monaco/LICENSE.txt`.
 All third-party components and their licenses are listed in `THIRD-PARTY-NOTICES.md` (texts in `licenses/`).

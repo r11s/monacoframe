@@ -7,8 +7,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const js = path.join(root, "frontend", "js");
-const colors = await import(pathToFileURL(path.join(js, "schemes.js")));
-const { parseSchemes } = await import(pathToFileURL(path.join(js, "pluginparse.js")));
+const colors = await import(pathToFileURL(path.join(js, "settings", "schemes.js")));
+const { parseSchemes } = await import(pathToFileURL(path.join(js, "settings", "pluginparse.js")));
 
 export const pluginFolder = path.join(root, "frontend", "plugins", "vim-colors");
 export const pluginsFolder = path.join(root, "frontend", "plugins");

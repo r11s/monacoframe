@@ -1,4 +1,4 @@
-// settings.go: the settings of the user (frontend/js/settings.js). Go only keeps
+// settings.go: the settings of the user (frontend/js/settings/settings.js). Go only keeps
 // them as one JSON text in settings.json, next to session.json; what is in it
 // is the business of the user interface.
 

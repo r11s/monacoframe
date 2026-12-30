@@ -1,7 +1,7 @@
 // vim-colorer.js: the work of the Vim coloring that needs the engine: the rules of a file type
 // and the list of the tokens of a text. It runs in a worker (vim-worker.js), and in the page
 // itself when the worker is not available (colorizer.js of the plugin). tools/build-vim.mjs bundles it with
-// the engine (tools/vim/, from vim-semantic) into plugins/vim-syntax/.
+// the engine (tools/vim/, from vim-semantic) into optional-plugins/vim-syntax/.
 //
 // "vim-faerben", "vim-scheme" and "vim-kolorierer" are faerben.js, scheme.json and kolorierer.js
 // in tools/vim/ (aliases of the build).

@@ -60,7 +60,7 @@
   <h2 id="build">Build</h2>
   <pre><code>git clone https://github.com/r11s/monacoframe.git
 cd monacoframe
-./build-macos.sh</code></pre>
+scripts/build-macos.sh</code></pre>
   <p>The first time, Go downloads the required modules and checks them against
     <code>go.sum</code>. The script makes the program <code>monacoframe</code> and the
     application <code>monacoframe.app</code>: the same program with its name and icon, for the Dock
@@ -68,7 +68,7 @@ cd monacoframe
 
   <h2 id="install">Install</h2>
   <p>In the <code>monacoframe</code> folder:</p>
-  <pre><code>sh install-macos.sh</code></pre>
+  <pre><code>sh scripts/install-macos.sh</code></pre>
   <p>The script asks what it needs to know. It installs for the current user only: it copies
     <code>monacoframe.app</code> to <code>~/Applications</code> and puts an alias on the desktop if
     you want one. If MonacoFrame is running, the script waits until you have closed it.</p>
@@ -89,13 +89,13 @@ rm -rf monacoframe</code></pre>
     asks: Update, Remove or Cancel. Choose Update.</p>
   <pre><code>cd monacoframe
 git pull
-./build-macos.sh
-sh install-macos.sh</code></pre>
+scripts/build-macos.sh
+sh scripts/install-macos.sh</code></pre>
 
   <h2 id="remove">Remove</h2>
-  <p>Run <code>sh install-macos.sh</code> again and choose Remove. If you deleted the folder,
+  <p>Run <code>sh scripts/install-macos.sh</code> again and choose Remove. If you deleted the folder,
     download only the script:</p>
-  <pre><code>curl -O https://raw.githubusercontent.com/r11s/monacoframe/main/install-macos.sh
+  <pre><code>curl -O https://raw.githubusercontent.com/r11s/monacoframe/main/scripts/install-macos.sh
 sh install-macos.sh</code></pre>
 
   <h2>Settings</h2>

@@ -1,7 +1,7 @@
 // web-md.js: the script of the page that the web server makes of a Markdown file (web/assets/md.js,
 // built by tools/build-markdown.mjs). The text is in the data block "source", which does not run. The
-// result is cleaned by DOMPurify as in the preview (frontend/js/markdown.js).
-import { render, makeSanitizer } from "../frontend/js/markdown.js";
+// result is cleaned by DOMPurify as in the preview (frontend/js/preview/markdown.js).
+import { render, makeSanitizer } from "../frontend/js/preview/markdown.js";
 import { DOMPurify } from "../frontend/vendor/markdown/marked.js";
 
 const out = document.getElementById("out");

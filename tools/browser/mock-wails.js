@@ -78,7 +78,7 @@ s.handlers = {
   CancelClose: () => null,
   OpenURL: () => ({ err: "" }),
 };
-const short = name => name.replace("main.FileService.", "").replace("main.WebService.", "");
+const short = name => name.replace(/^.*\.(FileService|WebService)\./, "");
 // Wails sends JSON: the record of a call is a copy, so that later changes of the arguments do not reach it.
 export const Call = { ByName: async (name, ...args) => { s.calls.push(JSON.parse(JSON.stringify([short(name), ...args]))); const h = s.handlers[short(name)]; return h ? h(...args) : null; } };
 export const Events = { On(name, fn) { (s.listeners[name] ||= []).push(fn); } };

@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const js = path.join(root, "frontend", "js");
 const { texts, t, setLanguage } = await import(pathToFileURL(path.join(js, "i18n.js")));
-const settings = await import(pathToFileURL(path.join(js, "settings.js")));
+const settings = await import(pathToFileURL(path.join(js, "settings", "settings.js")));
 let checks = 0;
 const ok = (value, message) => { assert.ok(value, message); checks++; };
 const eq = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks++; };
@@ -26,7 +26,8 @@ for (const key of Object.keys(texts.de)) {
 
 // Every text that the code asks for with t("name") exists.
 const used = new Set();
-for (const file of readdirSync(js).filter(name => name.endsWith(".js"))) {
+const jsFiles = readdirSync(js, { recursive: true }).map(name => name.split(path.sep).join("/")).filter(name => name.endsWith(".js")).sort();
+for (const file of jsFiles) {
   const source = readFileSync(path.join(js, file), "utf8");
   for (const m of source.matchAll(/\bt\("([A-Za-z0-9_]+)"\s*[,)]/g)) used.add(m[1]);
 }
@@ -34,9 +35,11 @@ ok(used.size > 50, "found the texts the code uses");
 // The modules: every one imports what it uses from the others (a missing import only shows when that line runs),
 // and no module imports from one that imports it back (a module may only use the ones that are lower in app.js).
 {
-  const files = readdirSync(js).filter(name => name.endsWith(".js"));
+  const files = jsFiles;
   const sources = new Map(files.map(file => [file, readFileSync(path.join(js, file), "utf8")]));
-  const namespaced = new Set([...sources.values()].flatMap(source => [...source.matchAll(/^import \* as \w+ from "\.\/([\w.-]+)";/gm)].map(m => m[1])));
+  // The module that an import names, as a path below frontend/js ("app/tabs.js").
+  const target = (file, spec) => path.posix.normalize(path.posix.join(path.posix.dirname(file), spec));
+  const namespaced = new Set([...sources].flatMap(([file, source]) => [...source.matchAll(/^import \* as \w+ from "(\.[^"]+)";/gm)].map(m => target(file, m[1]))));
   const offers = new Map();
   for (const [file, source] of sources) {
     if (namespaced.has(file)) continue; // used as name.function: no import of single names to forget
@@ -64,7 +67,19 @@ ok(used.size > 50, "found the texts the code uses");
     }
   }
   // No cycles between the modules.
-  const edges = new Map([...sources].map(([file, source]) => [file, [...source.matchAll(/^import [^;]*? from "\.\/([\w.-]+)";/gm)].map(m => m[1])]));
+  const edges = new Map([...sources].map(([file, source]) => [file, [...source.matchAll(/^import [^;]*? from "(\.[^"]+)";/gm)].map(m => target(file, m[1])).filter(name => sources.has(name))]));
+  // The folders: app/ and start (app.js) use the others; the others never import from app/ or app.js.
+  for (const [file, list] of edges) {
+    if (file.startsWith("app/") || file === "app.js") continue;
+    for (const name of list) ok(!name.startsWith("app/") && name !== "app.js", `${file} imports ${name}: only app/ may use app/`);
+  }
+  // Every import names a file that is there.
+  for (const [file, source] of sources) {
+    for (const m of source.matchAll(/^(?:import|export) [^;]*? from "(\.[^"]+)";/gm)) {
+      if (m[1].includes("vendor/")) continue;
+      ok(sources.has(target(file, m[1])), `${file} imports ${m[1]}, which is not there`);
+    }
+  }
   const state = new Map(); // 1: on the way, 2: done
   const walk = (file, way) => {
     if (state.get(file) === 2) return;
@@ -158,7 +173,7 @@ eq(normalize({ wordWrap: "on" }).wordWrap, "on");
 eq(normalize({ wordWrap: true }).wordWrap, defaults.wordWrap);
 eq(normalize({ minimap: false }).minimap, false);
 eq(normalize({ minimap: "false" }).minimap, defaults.minimap, "a switch must be a real boolean");
-const fonts = await import(pathToFileURL(path.join(js, "fonts.js")));
+const fonts = await import(pathToFileURL(path.join(js, "settings", "fonts.js")));
 // The line height is in percent of the font size.
 const lineHeight = settings.schema.find(item => item.key === "lineHeight");
 eq([lineHeight.min, lineHeight.max, defaults.lineHeight], [100, 250, 150], "line height: range and default");
@@ -167,7 +182,7 @@ eq(normalize({ lineHeight: 999 }).lineHeight, 250, "line height: at most 250");
 eq(normalize({ lineHeight: "175" }).lineHeight, 175, "line height: a number as text");
 eq(normalize({ lineHeight: "wide" }).lineHeight, 150, "line height: no number, the default");
 
-// Which windows come back at the start (launch.go reads the same setting from settings.json).
+// Which windows come back at the start (internal/app/launch.go reads the same setting from settings.json).
 eq(defaults.restoreWindows, "all", "restoreWindows: default is all");
 for (const value of ["all", "last", "none"]) eq(normalize({ restoreWindows: value }).restoreWindows, value, "restoreWindows: " + value);
 eq(normalize({ restoreWindows: "some" }).restoreWindows, "all", "restoreWindows: unknown value, the default");
@@ -201,7 +216,7 @@ for (const item of settings.schema) {
 
 // ---------- Color schemes (the plugin vim-colors, made by tools/build-schemes.mjs; schemes.js) ----------
 
-const colors = await import(pathToFileURL(path.join(js, "schemes.js")));
+const colors = await import(pathToFileURL(path.join(js, "settings", "schemes.js")));
 const loader = await import(pathToFileURL(path.join(root, "tools", "load-plugin-schemes.mjs")));
 eq(colors.schemes.length, 0, "without plugins there are no schemes but the standard one");
 eq(colors.ids("dark"), [colors.standard], "the standard colors are always there");
@@ -241,7 +256,7 @@ ok(colors.nameOf("desert") === "desert" && colors.nameOf(colors.standard) === "M
 const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
 const withPlatform = async (platform, userAgent, tag) => {
   Object.defineProperty(globalThis, "navigator", { value: { platform, userAgent, language: "de" }, configurable: true });
-  return import(pathToFileURL(path.join(js, "menu.js")) + "?" + tag);
+  return import(pathToFileURL(path.join(js, "ui", "menu.js")) + "?" + tag);
 };
 
 const pc = await withPlatform("Win32", "Windows", "pc");
@@ -271,7 +286,7 @@ eq(mac.shortcut("Mod+K Mod+T"), "⌘K ⌘T");
 
 // ---------- Plugins (pluginparse.js) ----------
 {
-  const pp = await import(pathToFileURL(path.join(js, "pluginparse.js")));
+  const pp = await import(pathToFileURL(path.join(js, "settings", "pluginparse.js")));
   const good = () => { const x = JSON.parse(JSON.stringify(colors.schemes[0])); delete x.plugin; return x; };
   const file = list => JSON.stringify({ schemes: list });
   const one = mutate => { const x = good(); x.id = "mine"; mutate(x); return pp.parseScheme(x, colors.standard); };
@@ -337,7 +352,7 @@ eq(mac.shortcut("Mod+K Mod+T"), "⌘K ⌘T");
 
 // ---------- Format Document (jsonformat.js) ----------
 {
-  const { formatJson } = await import(pathToFileURL(path.join(js, "jsonformat.js")));
+  const { formatJson } = await import(pathToFileURL(path.join(js, "editor", "jsonformat.js")));
   eq(formatJson('{"a":1,"b":[1,2,{"c":null}],"d":{},"e":[]}\n').text,
     '{\n  "a": 1,\n  "b": [\n    1,\n    2,\n    {\n      "c": null\n    }\n  ],\n  "d": {},\n  "e": []\n}\n');
   eq(formatJson('[1, "x"]', "\t").text, '[\n\t1,\n\t"x"\n]', "tabs");
@@ -359,13 +374,13 @@ eq(mac.shortcut("Mod+K Mod+T"), "⌘K ⌘T");
   ok(formatJson("[".repeat(500)).error.includes("deeply"), "nested too deeply is an error, not a crash");
   ok(formatJson("[".repeat(150) + "]".repeat(150)).text.startsWith("[\n"), "deep, but within the limit");
   // The language of JSON files (jsonlanguage.js).
-  const lang = await import(pathToFileURL(path.join(js, "jsonlanguage.js")));
+  const lang = await import(pathToFileURL(path.join(js, "editor", "jsonlanguage.js")));
   ok(lang.extensions.includes(".json") && lang.extensions.every(e => e.startsWith(".")), "extensions");
 }
 
 // ---------- The plugins that come with the program ----------
 {
-  const { contrast } = await import(pathToFileURL(path.join(js, "schemebuild.js")));
+  const { contrast } = await import(pathToFileURL(path.join(js, "settings", "schemebuild.js")));
   const all = loader.bundled();
   eq(all.problems, { "vim-colors": [], "netbeans-earth": [] }, "no problem in any bundled plugin");
   const folders = readdirSync(loader.pluginsFolder, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
@@ -394,8 +409,8 @@ eq(mac.shortcut("Mod+K Mod+T"), "⌘K ⌘T");
 
 // ---------- Color theme list ----------
 
-const themepick = await import(pathToFileURL(path.join(js, "themepick.js")));
-const schemes = await import(pathToFileURL(path.join(js, "schemes.js")));
+const themepick = await import(pathToFileURL(path.join(js, "settings", "themepick.js")));
+const schemes = await import(pathToFileURL(path.join(js, "settings", "schemes.js")));
 const lightItems = themepick.items("light");
 const darkItems = themepick.items("dark");
 eq(lightItems.map(item => item.id), schemes.ids("light"));
@@ -425,9 +440,9 @@ eq(themepick.patch(dark, { theme: "system" }, false), { schemeDark: "desert", th
 
 // ---------- Color schemes of the user (schemeimport.js, schemebuild.js) ----------
 
-const si = await import(pathToFileURL(path.join(js, "schemeimport.js")));
-const sb = await import(pathToFileURL(path.join(js, "schemebuild.js")));
-const sch = await import(pathToFileURL(path.join(js, "schemes.js")));
+const si = await import(pathToFileURL(path.join(js, "settings", "schemeimport.js")));
+const sb = await import(pathToFileURL(path.join(js, "settings", "schemebuild.js")));
+const sch = await import(pathToFileURL(path.join(js, "settings", "schemes.js")));
 {
   eq(sb.opaque("#AABBCCDD"), "#aabbcc");
   eq(sb.mix("#000000", "#ffffff", 0.5), "#808080");
@@ -587,7 +602,7 @@ const sch = await import(pathToFileURL(path.join(js, "schemes.js")));
 // ---------- Manual (frontend/manual/manual.<language>.md, Help > Manual) ----------
 
 {
-  const { slug, render } = await import(pathToFileURL(path.join(js, "markdown.js")));
+  const { slug, render } = await import(pathToFileURL(path.join(js, "preview", "markdown.js")));
   const outline = {};
   for (const lang of ["en", "de"]) {
     const text = readFileSync(path.join(root, "frontend", "manual", `manual.${lang}.md`), "utf8");
@@ -616,7 +631,7 @@ const sch = await import(pathToFileURL(path.join(js, "schemes.js")));
 
 // ---------- Links of a page in the browser (previewlib.js liveLinks) ----------
 {
-  const { liveLinks } = await import(pathToFileURL(path.join(js, "previewlib.js")));
+  const { liveLinks } = await import(pathToFileURL(path.join(js, "preview", "previewlib.js")));
   const page = '<a rel="noopener noreferrer" title="#x" data-link="" data-href="#x">a</a><a title="u" data-link="" data-href="https://example.org/?a=1&amp;b=2">b</a><a data-link="" data-href="other.md">c</a><p>data-href="#no"</p>';
   const out = liveLinks(page);
   ok(out.includes('title="#x" href="#x">a'), "a link inside the page");
@@ -627,7 +642,7 @@ const sch = await import(pathToFileURL(path.join(js, "schemes.js")));
 
 // ---------- Pictures ----------
 
-const picture = await import(pathToFileURL(path.join(js, "picture.js")));
+const picture = await import(pathToFileURL(path.join(js, "editor", "picture.js")));
 eq(picture.typeName("image/png"), "PNG");
 eq(picture.typeName("image/jpeg"), "JPEG");
 eq(picture.typeName("image/x-icon"), "ICO");
@@ -649,7 +664,7 @@ eq([...new Uint8Array(await blob.arrayBuffer())], [1, 2, 3, 250]);
 
 // ---------- Hex view ----------
 
-const hexdump = await import(pathToFileURL(path.join(js, "hexdump.js")));
+const hexdump = await import(pathToFileURL(path.join(js, "editor", "hexdump.js")));
 const stripTags = html => html.replace(/<[^>]*>/g, "").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 const pdf = Uint8Array.from([..."%PDF-1.7"].map(c => c.charCodeAt(0)).concat([0x0a, 0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a, 0x31]));
 eq(stripTags(hexdump.lines(pdf, 0, 8)), "00000000  25 50 44 46 2d 31 2e 37  0a 25 e2 e3 cf d3 0a 31  |%PDF-1.7.%.....1|");
@@ -678,7 +693,7 @@ eq(Number(goSource.match(/const sectionSize = (\d+) << 10/)[1]) * 1024, hexdump.
 
 // ---------- Contrast ----------
 
-const contrast = await import(pathToFileURL(path.join(js, "contrast.js")));
+const contrast = await import(pathToFileURL(path.join(js, "ui", "contrast.js")));
 const rgbOf = contrast.parse;
 eq(rgbOf("#fff"), [255, 255, 255]);
 eq(rgbOf("#0066B8"), [0, 102, 184]);
@@ -722,7 +737,7 @@ for (const [name, c] of sets) {
 
 // ---------- Preview (previewlib.js, markdown.js) ----------
 
-const pv = await import(pathToFileURL(path.join(js, "previewlib.js")));
+const pv = await import(pathToFileURL(path.join(js, "preview", "previewlib.js")));
 for (const [name, kind] of [["a.md", "markdown"], ["A.MARKDOWN", "markdown"], ["x.mkd", "markdown"], ["p.html", ""], ["p.HTM", ""], ["p.xhtml", ""], ["logo.svg", "svg"], ["LOGO.SVG", "svg"], ["a.svgz", ""], ["a.txt", ""], ["md", ""], ["a.md.bak", ""], ["", ""], [undefined, ""]]) {
   eq(pv.kindOf(name), kind, `kindOf(${name})`);
 }
@@ -747,7 +762,7 @@ ok(previewCss.includes("background: #101010") && previewCss.includes("16px") && 
 ok(pv.printCss.includes("@media print") && pv.printCss.includes("#fff"), "print rules");
 ok(pv.markdownCss({ bg: "#fff", fg: "#000", bar: "#eee", line: "#ccc", link: "#00f" }, 999).includes("40px"), "font size is limited");
 
-const md = await import(pathToFileURL(path.join(js, "markdown.js")));
+const md = await import(pathToFileURL(path.join(js, "preview", "markdown.js")));
 {
   const html = md.render("# Titel!\n\nText [l](a.md) ![b](p.png)\n\n<script>alert(1)</script>\n\n## Über uns\n\n## Über uns\n\n```\ncode\n```\n");
   ok(html.includes('<h1 id="titel">Titel!</h1>'), "heading with id");
@@ -794,7 +809,7 @@ eq(md.slug("Hallo Welt!", new Map()), "hallo-welt");
 
 // ---------- SVG (svgprofile.js, previewlib.js) ----------
 
-const sv = await import(pathToFileURL(path.join(js, "svgprofile.js")));
+const sv = await import(pathToFileURL(path.join(js, "preview", "svgprofile.js")));
 {
   const logo = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg
@@ -857,8 +872,8 @@ const sv = await import(pathToFileURL(path.join(js, "svgprofile.js")));
 
 // ---------- Page for printing (export.js) ----------
 
-const ex = await import(pathToFileURL(path.join(js, "export.js")));
-const tablabels = await import(pathToFileURL(path.join(js, "tablabels.js")));
+const ex = await import(pathToFileURL(path.join(js, "preview", "export.js")));
+const tablabels = await import(pathToFileURL(path.join(js, "ui", "tablabels.js")));
 {
   const h = tablabels.hints;
   eq(h([]), [], "no tabs");

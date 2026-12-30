@@ -1,4 +1,4 @@
-// Tests of the Vim coloring (plugins/vim-syntax): node tools/test-vim.mjs
+// Tests of the Vim coloring (optional-plugins/vim-syntax): node tools/test-vim.mjs
 // The engine (tools/vim/) and its data are those of vim-semantic; this checks that the bundle works in
 // MonacoFrame (without Node's fs) and that the colors of a scheme reach every group it gives.
 import assert from "node:assert/strict";
@@ -7,10 +7,10 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const vendor = path.join(root, "plugins", "vim-syntax");
+const vendor = path.join(root, "optional-plugins", "vim-syntax");
 const vim = await import(pathToFileURL(path.join(vendor, "vim.js")));
 const { vimColors } = await import(pathToFileURL(path.join(root, "tools", "load-plugin-schemes.mjs")));
-const { schemes } = await import(pathToFileURL(path.join(root, "frontend", "js", "schemes.js")));
+const { schemes } = await import(pathToFileURL(path.join(root, "frontend", "js", "settings", "schemes.js")));
 vimColors(); // the schemes are a plugin: loaded like the program does it
 let checks = 0;
 const ok = (value, message) => { assert.ok(value, message); checks++; };

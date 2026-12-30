@@ -69,14 +69,14 @@ sh install-linux.sh</code></pre>
   <h2 id="build">Build</h2>
   <pre><code>git clone https://github.com/r11s/monacoframe.git
 cd monacoframe
-./build-unix.sh</code></pre>
+scripts/build-unix.sh</code></pre>
   <p>The first time, Go downloads the required modules and checks them against
     <code>go.sum</code>. The result is the program <code>monacoframe</code> in the same
     folder. If a package is missing, the script says which one to install.</p>
 
   <h2 id="install">Install</h2>
   <p>In the <code>monacoframe</code> folder:</p>
-  <pre><code>sh install-linux.sh</code></pre>
+  <pre><code>sh scripts/install-linux.sh</code></pre>
   <p>The script asks what it needs to know. It installs for the current user only (no root):
     it copies <code>monacoframe</code> to <code>~/.local/bin</code>, adds an entry with the
     icon to the application menu, and puts a launcher on the desktop if you want one.
@@ -98,13 +98,13 @@ rm -rf monacoframe</code></pre>
     asks: Update, Remove or Cancel. Choose Update.</p>
   <pre><code>cd monacoframe
 git pull
-./build-unix.sh
-sh install-linux.sh</code></pre>
+scripts/build-unix.sh
+sh scripts/install-linux.sh</code></pre>
 
   <h2 id="remove">Remove</h2>
-  <p>Run <code>sh install-linux.sh</code> again and choose Remove. If you deleted the folder,
+  <p>Run <code>sh scripts/install-linux.sh</code> again and choose Remove. If you deleted the folder,
     download only the script:</p>
-  <pre><code>curl -O https://raw.githubusercontent.com/r11s/monacoframe/main/install-linux.sh
+  <pre><code>curl -O https://raw.githubusercontent.com/r11s/monacoframe/main/scripts/install-linux.sh
 sh install-linux.sh</code></pre>
 
   <h2>Settings</h2>

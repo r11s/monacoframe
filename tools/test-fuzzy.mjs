@@ -1,11 +1,11 @@
-// Tests of frontend/js/fuzzy.js:  node tools/test-fuzzy.mjs
+// Tests of frontend/js/ui/fuzzy.js:  node tools/test-fuzzy.mjs
 import assert from "node:assert/strict";
-import { match, search } from "../frontend/js/fuzzy.js";
+import { match, search } from "../frontend/js/ui/fuzzy.js";
 
 const files = [
   "README.md", "controller.go", "model.go", "model_test.go", "main.go", "session.go", "settings.go",
   "frontend/index.html", "frontend/style.css", "frontend/js/app.js", "frontend/js/backend.js",
-  "frontend/js/view.js", "frontend/js/settings.js", "frontend/js/quickopen.js",
+  "frontend/js/editor/view.js", "frontend/js/settings/settings.js", "frontend/js/ui/quickopen.js",
   "frontend/vendor/monaco/monaco.js", "icon/monacoframe.png", "tools/build-monaco.mjs",
 ];
 const top = (q, n = 1) => search(q, files, n).map(r => r.path);
@@ -24,14 +24,14 @@ assert.deepEqual(top("model_t"), ["model_test.go"]);
 assert.deepEqual(top("app"), ["frontend/js/app.js"]);
 assert.deepEqual(top("fjs", 3).includes("frontend/js/app.js"), true);
 assert.deepEqual(top("settings"), ["settings.go"]);
-assert.deepEqual(top("quick"), ["frontend/js/quickopen.js"]);
+assert.deepEqual(top("quick"), ["frontend/js/ui/quickopen.js"]);
 assert.deepEqual(top("readme"), ["README.md"]);
 assert.deepEqual(top("style"), ["frontend/style.css"]);
-assert.deepEqual(top("view"), ["frontend/js/view.js"]);
+assert.deepEqual(top("view"), ["frontend/js/editor/view.js"]);
 assert.deepEqual(top("mf"), ["icon/monacoframe.png"]);
 
 // A folder in the query narrows down
-assert.deepEqual(top("js/set"), ["frontend/js/settings.js"]);
+assert.deepEqual(top("js/set"), ["frontend/js/settings/settings.js"]);
 assert.deepEqual(top("go/set"), []);
 
 // Highlighted letters are really the letters of the query

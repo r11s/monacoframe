@@ -4,12 +4,12 @@
 Go links a *.syso file next to the Go files into the program; it holds the icon
 of the .exe. This does what
 
-    windres -O coff -F pe-x86-64 -o rsrc_windows_amd64.syso monacoframe.rc
+    windres -O coff -F pe-x86-64 -o cmd/monacoframe/rsrc_windows_amd64.syso monacoframe.rc
 
 does (monacoframe.rc: `3 ICON "monacoframe.ico"`), without windres. Wails looks
 for the icon under the number 3.
 
-    python3 tools/make_syso.py icon/monacoframe.ico rsrc_windows_amd64.syso
+    python3 tools/make_syso.py icon/monacoframe.ico cmd/monacoframe/rsrc_windows_amd64.syso
 """
 import struct
 import sys

@@ -1,4 +1,4 @@
-// build-vim.mjs: makes the engine and the data of the plugin "Syntax colors like Vim" in plugins/vim-syntax/: the engine of
+// build-vim.mjs: makes the engine and the data of the plugin "Syntax colors like Vim" in optional-plugins/vim-syntax/: the engine of
 // vim-semantic (https://github.com/r11s/vim-semantic) and the rules of Vim's syntax files.
 //
 //   node tools/build-vim.mjs                        bundles the engine in tools/vim/
@@ -8,7 +8,7 @@
 // (colors again only what a change reaches), erkennen.js and dateitypen.json (the file type, as in
 // Vim) and scheme.json (the groups of Vim). The first form needs nothing else. The second is for
 // a newer vim-semantic: it copies those files into tools/vim/ and writes the data again.
-// It makes in plugins/vim-syntax/
+// It makes in optional-plugins/vim-syntax/
 //   vim.js        the engine and the coloring itself (vim-colorer.js)
 //   worker.js     the same coloring as a Web Worker (vim-worker.js), so that typing is
 //                 never held up
@@ -24,7 +24,7 @@ import path from "node:path";
 const from = process.argv[2];
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(here, "vim");
-const out = path.join(here, "..", "plugins", "vim-syntax");
+const out = path.join(here, "..", "optional-plugins", "vim-syntax");
 
 if (from) {
   // An update: the engine and the data of a newer vim-semantic (one with kolorierer.js).

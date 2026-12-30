@@ -1,5 +1,5 @@
 // image.go: pictures. A file with the ending of a picture is not opened in the editor: the
-// user interface shows it (frontend/js/imageview.js). Go only reads the bytes.
+// user interface shows it (frontend/js/editor/imageview.js). Go only reads the bytes.
 
 package files
 
@@ -17,7 +17,7 @@ import (
 var maxImage int64 = 32 << 20
 
 // The endings of the pictures that the web view of every system shows, with their types. SVG is not here: it is
-// text, and opens as text, with a rendered view that can be switched (frontend/js/preview.js, svgprofile.js).
+// text, and opens as text, with a rendered view that can be switched (frontend/js/preview/preview.js, svgprofile.js).
 var imageTypes = map[string]string{
 	".png":  "image/png",
 	".jpg":  "image/jpeg",

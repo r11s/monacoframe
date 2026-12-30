@@ -1,12 +1,12 @@
 // backend.js: the only file that knows Wails. All calls to the Go program and
-// all events from it go through here (the Go side is controller.go and internal/).
+// all events from it go through here (the Go side is internal/app and the rest of internal/).
 
 import { Call, Events } from "/wails/runtime.js";
 
-const files = "main.FileService.";
+const files = "monacoframe/internal/app.FileService.";
 
 // The files named on the command line. The answers of all calls are objects
-// { path, name, text, bom, err, detail, cancelled } (see controller.go); this
+// { path, name, text, bom, err, detail, cancelled } (see internal/app/controller.go); this
 // one gives a list of them.
 export const startFiles = () => Call.ByName(files + "StartFiles");
 // Shows the dialog of the system and reads the chosen file.
@@ -87,13 +87,13 @@ const mine = fn => event => {
 };
 // The window wants to close: the user interface decides (unsaved changes).
 export const onClosing = fn => Events.On("app:closing", mine(fn));
-// "About MonacoFrame" in the menu bar of macOS (appmenu_darwin.go): the user interface shows its own dialog.
+// "About MonacoFrame" in the menu bar of macOS (internal/app/appmenu_darwin.go): the user interface shows its own dialog.
 export const onAbout = fn => Events.On("app:about", mine(fn));
 // Another window saved the settings: { } they are to be read again (loadSettings).
 export const onSettingsChanged = fn => Events.On("settings:changed", () => fn());
 // Plugins were installed, removed, switched on or off (in any window, this one too): read them again.
 export const onPluginsChanged = fn => Events.On("plugins:changed", () => fn());
-// How this window is closed: { windows, quitting, later } (see controller.go, windows.go).
+// How this window is closed: { windows, quitting, later } (see internal/app/controller.go, internal/app/windows.go).
 export const closeInfo = () => Call.ByName(files + "CloseInfo");
 // The window ends, after the user interface has settled unsaved changes. The last window ends the
 // program; while the program is quitting the next window is asked. Go does not ask again.
@@ -110,10 +110,10 @@ export const openFolderInNewWindow = () => Call.ByName(files + "OpenFolderInNewW
 export const openFolderWindow = path => Call.ByName(files + "OpenFolderWindow", path);
 // The title of the window (the page title alone does not change it).
 export const setTitle = text => Call.ByName(files + "SetTitle", text);
-// A file that a page refers to (page.go): { path, type, data (Base64), err }. folder: the opened folder.
+// A file that a page refers to (internal/app/page.go): { path, type, data (Base64), err }. folder: the opened folder.
 export const pageResource = (doc, base, ref, folder) => Call.ByName(files + "PageResource", doc, base, ref, folder);
-// The web server and the browser (webservice.go).
-const web = "main.WebService.";
+// The web server and the browser (internal/app/webservice.go).
+const web = "monacoframe/internal/app.WebService.";
 // Tells the folder of the file tree ("" when there is none): the web server (View > Open in Browser)
 // and the check "this folder is open in another window" use it.
 export const setFolder = path => Call.ByName(files + "SetFolder", path);
@@ -123,5 +123,5 @@ export const openInBrowser = path => Call.ByName(web + "OpenInBrowser", path);
 export const showPage = (source, name, html) => Call.ByName(web + "ShowPage", source, name, html);
 // Shows a web address in the browser of the system.
 export const openURL = url => Call.ByName(files + "OpenURL", url);
-// A part of a file for the hex view (hex.go): { offset, size, data (Base64), err, detail }.
+// A part of a file for the hex view (internal/app/hex.go): { offset, size, data (Base64), err, detail }.
 export const fileSection = (path, offset) => Call.ByName(files + "FileSection", path, offset);

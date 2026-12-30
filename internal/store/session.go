@@ -1,7 +1,7 @@
 // Package store is what MonacoFrame remembers between two runs, in files in the folder for the settings of the user:
 //
 //	session.go   which windows there were, where each one was, and what its user interface was showing. The user
-//	             interface part (folder, tabs, cursors ...) is opaque to Go: it is JSON that frontend/js/session.js
+//	             interface part (folder, tabs, cursors ...) is opaque to Go: it is JSON that frontend/js/app/session.js
 //	             writes and reads. Only Go knows where the file lives.
 //	settings.go  the settings (also JSON of the user interface)
 //	recent.go    the folders and files opened last

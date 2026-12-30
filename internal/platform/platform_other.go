@@ -103,7 +103,7 @@ func OpenURL(address string) error {
 	return nil
 }
 
-// SingleInstancePossible: can a second start of the program hand over to the first? (the program, main.go)
+// SingleInstancePossible: can a second start of the program hand over to the first? (the program, cmd/monacoframe/main.go)
 // On Linux that goes over the session bus of the desktop; without one, or when the variable
 // MONACOFRAME_NO_SINGLE_INSTANCE is set (a sandbox may refuse the name), every start is a program
 // of its own.

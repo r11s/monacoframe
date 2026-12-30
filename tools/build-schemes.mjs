@@ -7,7 +7,7 @@
 //
 // tools/themes/ has a copy of the themes. The result is part of the repository, so the program
 // needs neither this nor vim-semantic. The plugin is loaded by the program like any other plugin
-// (internal/plugins, frontend/js/plugins.js); the form of schemes.json is checked by frontend/js/pluginparse.js.
+// (internal/plugins, frontend/js/settings/plugins.js); the form of schemes.json is checked by frontend/js/settings/pluginparse.js.
 // For each scheme the file has
 //   ui      the colors of the window around the editor (tabs, side bar, dialogs): the
 //           variables of style.css
@@ -17,7 +17,7 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { opaque, contrast, rulesOf, bracketColors, windowColors, colorPrefixes } from "../frontend/js/schemebuild.js";
+import { opaque, contrast, rulesOf, bracketColors, windowColors, colorPrefixes } from "../frontend/js/settings/schemebuild.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const from = process.argv[2] || path.join(here, "themes");

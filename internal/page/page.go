@@ -1,4 +1,4 @@
-// Package page is what the rendered view of a Markdown file needs from Go (frontend/js/page.js). The page is shown
+// Package page is what the rendered view of a Markdown file needs from Go (frontend/js/preview/page.js). The page is shown
 // in a closed frame that cannot load anything itself, so the user interface asks for the style sheets, images and
 // fonts that lie beside the file and puts them into the page. A link to the web goes to the browser of the system;
 // this package says which addresses may go there. It also makes the address of a file for the browser.

@@ -11,7 +11,7 @@
 import { readFile, writeFile, mkdir, copyFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { opaque, bracketColors, windowColors, colorPrefixes } from "../frontend/js/schemebuild.js";
+import { opaque, bracketColors, windowColors, colorPrefixes } from "../frontend/js/settings/schemebuild.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const source = path.join(here, "plugin-sources", "netbeans-earth");

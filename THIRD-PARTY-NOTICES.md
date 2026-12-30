@@ -101,7 +101,7 @@ Author and license of each scheme, as the header of its Vim file says:
 
 Where "not named in the file" stands, the header names no license. The headers are quoted in full in `LIZENZEN.md` of vim-semantic.
 
-## Syntax colors like Vim (the plugin `plugins/vim-syntax/`, not part of the program)
+## Syntax colors like Vim (the plugin `optional-plugins/vim-syntax/`, not part of the program)
 
 The setting "Syntax colors like Vim" (an experiment) colors the code with the syntax rules of Vim, as gVim shows it.
 All of it comes from [vim-semantic](https://github.com/r11s/vim-semantic) (the author's own project), made into this
@@ -138,7 +138,7 @@ original repositories of further files have licenses of their own that the files
 
 ## Program icon
 
-The program icon (`icon/`, and `rsrc_windows_amd64.syso` which is built from it) is the author's own work: the
+The program icon (`icon/`, and `cmd/monacoframe/rsrc_windows_amd64.syso` which is built from it) is the author's own work: the
 idea and the prompt are his, the picture was generated with Microsoft Copilot (microsoft.ai), and the icon files
 were made from it. Microsoft does not claim ownership of images created with Copilot; the use follows the terms
 of that service. No other license is stated for it, so the license of the repository (`LICENSE`) applies.
