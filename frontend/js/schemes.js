@@ -2,7 +2,7 @@
 // style.css and Monaco's "vs" and "vs-dark"; the other ones come from plugins (the plugin vim-colors
 // brings the color schemes of Vim: frontend/plugins/vim-colors) and from the files of the user.
 //
-// ui      the colors of the window around the editor: the variables of style.css (app.js sets them)
+// ui      the colors of the window around the editor: the variables of style.css (appearance.js sets them)
 // editor  for Monaco: monaco.editor.defineTheme (view.js). semantic: the colors of Vim's groups
 
 // The scheme that MonacoFrame has had from the start: no entry here, the colors are in style.css

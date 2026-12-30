@@ -1,0 +1,10 @@
+{
+  "title": "Install test browser",
+  "description": "Downloads Chromium for the tests of the window (about 150 MB). Run \"Install packages\" first. It can not be seen whether the browser is there already: running it again only checks.",
+  "group": "Bundles",
+  "order": 1,
+  "command": ["npx", "playwright", "install", "chromium"],
+  "when": {
+    "exists": "node_modules/playwright"
+  }
+}

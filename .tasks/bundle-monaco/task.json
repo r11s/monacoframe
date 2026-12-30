@@ -2,8 +2,12 @@
   "title": "Bundle Monaco",
   "description": "npm run build-monaco: puts Monaco together into frontend/vendor/monaco/. Needed only to update Monaco or to change what is in it. The result is part of the repository.",
   "group": "Bundles",
-  "order": 1,
-  "command": ["npm", "run", "build-monaco"],
+  "order": 2,
+  "command": [
+    "npm",
+    "run",
+    "build-monaco"
+  ],
   "when": {
     "exists": "node_modules/esbuild"
   }

@@ -1,4 +1,4 @@
-// view.js: the editor itself (Monaco) and nothing else. app.js tells it what to
+// view.js: the editor itself (Monaco) and nothing else. the other modules tell it what to
 // show and listens to what happens in it. Wails is not known here.
 //
 // A buffer is one open text: its Monaco model, where the cursor and the scroll
@@ -85,7 +85,7 @@ export function goToLine(line) {
   editor.focus();
 }
 
-// The entries that app.js adds to the context menu of the editor. items: [{ id, label, when, run }]; "when"
+// The entries that menubar.js adds to the context menu of the editor. items: [{ id, label, when, run }]; "when"
 // names a condition (setCondition) under which the entry is there. Called again when the language changes.
 let menuActions = [];
 const conditions = {};
@@ -108,7 +108,7 @@ export function setCondition(name, value) {
 }
 
 // chord(run): Ctrl+K Ctrl+T (Cmd on macOS) in the editor calls run. Monaco keeps Ctrl+K for its own
-// two-key commands, so this has to be one of them; outside the editor app.js listens itself.
+// two-key commands, so this has to be one of them; outside the editor keys.js listens itself.
 export function chord(run) {
   const { KeyMod, KeyCode } = monaco;
   editor.addCommand(KeyMod.chord(KeyMod.CtrlCmd | KeyCode.KeyK, KeyMod.CtrlCmd | KeyCode.KeyT), run);

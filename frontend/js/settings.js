@@ -1,6 +1,6 @@
 // settings.js: the settings of the user and their page. The settings are one
 // object; Go keeps it as JSON in settings.json (backend.js). Every change is
-// told to the listener at once (app.js applies and saves it).
+// told to the listener at once (appsettings.js applies and saves it).
 //
 // The page is like the settings of VS Code: it lies over the editor, with its own
 // tab. At the top a search box, at the left the categories, then each setting with

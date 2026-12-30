@@ -21,6 +21,7 @@ Wails talks to the system's window library through C.
     go mod tidy        # once: downloads Wails and writes go.sum
     go test ./...      # tests of the Go code (all packages)
     npm test           # tests of the search, texts, settings and shortcuts (needs only Node)
+    npm run test:browser   # the window in a browser (Chromium); needs npm install and npx playwright install chromium
     ./build-unix.sh    # Linux  (macOS: ./build-macos.sh, Windows: .\build-windows.ps1)
 
 `.\test-and-build.ps1` (Windows) or `./test-and-build.sh` (Linux, macOS) runs `npm test`, `go vet` and `go test`, and builds only if all of
@@ -78,7 +79,7 @@ script waits until you have closed it (it never closes it itself).
 | Part | Files |
 | --- | --- |
 | Model: files, settings, session, plugins (no Wails) | `internal/` (see the map below) |
-| Controller: dialogs and calls from the window | `controller.go`, `windows.go`, `closing.go`, `launch.go`, `window.go`, `pluginservice.go`, `themes.go`, `page.go`, `hex.go`, `recent.go`, `webservice.go`, `frontend/js/app.js` |
+| Controller: dialogs and calls from the window | `controller.go`, `windows.go`, `closing.go`, `launch.go`, `window.go`, `pluginservice.go`, `themes.go`, `page.go`, `hex.go`, `recent.go`, `webservice.go`, and in `frontend/js/`: `app.js` (starts `start.js`), `state.js`, `session.js`, `tabs.js`, `files.js`, `closing.js`, `folder.js`, `viewmode.js`, `previewglue.js`, `svg.js`, `browser.js`, `menubar.js`, `tabmenus.js`, `keys.js`, `appearance.js`, `appsettings.js`, `schemefiles.js`, `themes.js`, `pluginsui.js`, `message.js` (the list with a line for each is at the top of `app.js`; a module uses only lower ones, `npm test` checks that there are no cycles and no forgotten import) |
 | View: the page with Monaco | `frontend/index.html`, `style.css`, `js/view.js` |
 
 `main.go` only connects the parts. `frontend/js/backend.js` is the only file that knows Wails.
@@ -209,7 +210,7 @@ Without a folder it shows the start view (`#start` in `index.html`: a hint and t
 Folders); with a folder the place stays empty. **File > Close File** (Ctrl/Cmd+W) closes the tab that is shown and is off without a tab;
 **File > Close Folder** closes all files (one question about unsaved changes, as for another folder), empties the file tree
 (`tree.clearRoot()`) and tells the web server that there is no folder. Save and Save As do nothing without a tab. File > New File
-(Ctrl/Cmd+N) still makes an "Untitled" tab. The program then has no state in which `active` may not be empty: everything in `app.js`
+(Ctrl/Cmd+N) still makes an "Untitled" tab. The program then has no state in which `active` may not be empty: everything in `frontend/js`
 that uses it asks first.
 
 A folder or file is noted when the user opens it (menu, tree, Quick Open, command line, a link in the view), not when the last session is
@@ -436,7 +437,7 @@ makes `frontend/plugins/vim-colors/` from the themes in `tools/themes/`.
 The colors of the schemes come from Vim, which does not care for our window (a chosen line in white letters on a white
 accent color). So `frontend/js/contrast.js` works out, from the colors of the scheme, the letters of a chosen line,
 the letters of an error message, and how far a dimmed text (hints, paths, key names) may fade; each is at least
-4.5:1, the WCAG limit for easy reading. `app.js` sets the results as `--accent-fg`, `--error-text` and `--dim`.
+4.5:1, the WCAG limit for easy reading. `appearance.js` sets the results as `--accent-fg`, `--error-text` and `--dim`.
 `node tools/test-logic.mjs` checks this for every scheme. The colors of the *editor* (code, line numbers, comments)
 are left as Vim has them.
 

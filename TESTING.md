@@ -6,9 +6,28 @@
     node tools/test-fuzzy.mjs      # the search of Quick Open
     node tools/test-logic.mjs      # texts, settings, shortcuts
 
+    npm run test:browser           # the window in Chromium, with a stand-in for Wails
+
 The Go tests need only Go. The Node tests need only Node (no `npm install`).
 `test-logic.mjs` also checks that German and English have the same texts, that every text the code asks for
 exists, and that every error code of `internal/problem` (and the plugin errors) has a text.
+
+The tests of the window (`tools/browser/`) run the real page with the real Monaco in Chromium. Playwright is not needed for anything
+else: `npm install`, then `npx playwright install chromium` (about 150 MB; in TaskFrame the tasks "Install packages" and
+"Install test browser"). `mock-wails.js` takes the place of Go: it keeps the files in a virtual folder (`s.fs`) and
+records every call (`__s.calls`), so a test can check what the window asked and what it wrote. Each `*.test.mjs` opens
+pages with `openPage()` and drives them like a user (keys, clicks); the files run side by side:
+
+| File | What it checks |
+| --- | --- |
+| `start` | the start view, Go is told that the window is ready |
+| `files` | files of the command line, tabs, editing, saving (with the stamp), the file changed meanwhile, closing with the question, New, Save As, Open |
+| `folder` | the file tree, Quick Open, the session that comes back and is written again, the folder dialog |
+| `closing` | Go asks to close the window: one question, Save All, Don't Save, Cancel, events of other windows |
+| `preview` | rendered view of Markdown and SVG, the switch to the source, SVG with a script |
+| `settings` | stored settings, a damaged file, font size keys, the page of the settings, changes from another window |
+| `menu` | the menu bar, File > New File |
+| `tabmenu` | the context menu of a tab, the list of color themes, Help > Plugins |
 
 What no automatic test covers is everything that needs the real window. That is this list. Go through it
 after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Mark what you did not try.

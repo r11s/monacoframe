@@ -1,6 +1,6 @@
 // imageview.js: shows a picture in the place of the editor. A click switches between "fit"
 // (all of the picture in the window, never larger than it is) and its real size (the window scrolls).
-// app.js knows when a tab with a picture is shown.
+// tabs.js knows when a tab with a picture is shown.
 
 import { toBlob, typeName, sizeText } from "./picture.js";
 

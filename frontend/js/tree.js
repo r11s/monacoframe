@@ -273,7 +273,7 @@ function render(scroll = false) {
   inspectSoon();
 }
 
-// The files that are shown and not checked yet are handed to app.js (inspect(path) answers with mark()).
+// The files that are shown and not checked yet are handed to folder.js and svg.js (inspect(path) answers with mark()).
 let inspectTimer = 0;
 function inspectSoon() {
   clearTimeout(inspectTimer);

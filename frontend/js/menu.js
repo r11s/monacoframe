@@ -1,4 +1,4 @@
-// menu.js: the menu bar. It knows nothing about files or the editor: app.js says
+// menu.js: the menu bar. It knows nothing about files or the editor: menubar.js says
 // what the menus contain (build) and what happens afterwards (done).
 //
 // A menu is { id, label, items }, label with a "&" before the letter for Alt

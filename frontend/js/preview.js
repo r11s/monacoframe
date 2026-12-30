@@ -1,5 +1,5 @@
 // preview.js: the rendered view of a Markdown or SVG file. It takes the place of the editor in the tab (the tab
-// switches between the two, app.js). app.js says what to show (show, update); this file knows the frame and what
+// switches between the two, viewmode.js). previewglue.js says what to show (show, update); this file knows the frame and what
 // happens when a link is clicked.
 //
 // The page is in an <iframe sandbox="allow-same-origin"> without scripts (index.html): nothing in the file

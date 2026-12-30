@@ -3,7 +3,7 @@
 // is easy to read, 1 is no difference at all.
 //
 // The colors of the schemes come from Vim and are not made for our window: a chosen line in white
-// letters on a white accent, or an error message that is hardly seen. app.js asks derive() for the
+// letters on a white accent, or an error message that is hardly seen. appearance.js asks derive() for the
 // colors that are safe and sets them as variables of style.css (--accent-fg, --error-text, --dim).
 
 export const GOOD = 4.5;

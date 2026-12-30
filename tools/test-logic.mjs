@@ -31,6 +31,53 @@ for (const file of readdirSync(js).filter(name => name.endsWith(".js"))) {
   for (const m of source.matchAll(/\bt\("([A-Za-z0-9_]+)"\s*[,)]/g)) used.add(m[1]);
 }
 ok(used.size > 50, "found the texts the code uses");
+// The modules: every one imports what it uses from the others (a missing import only shows when that line runs),
+// and no module imports from one that imports it back (a module may only use the ones that are lower in app.js).
+{
+  const files = readdirSync(js).filter(name => name.endsWith(".js"));
+  const sources = new Map(files.map(file => [file, readFileSync(path.join(js, file), "utf8")]));
+  const namespaced = new Set([...sources.values()].flatMap(source => [...source.matchAll(/^import \* as \w+ from "\.\/([\w.-]+)";/gm)].map(m => m[1])));
+  const offers = new Map();
+  for (const [file, source] of sources) {
+    if (namespaced.has(file)) continue; // used as name.function: no import of single names to forget
+    for (const m of source.matchAll(/^export (?:async )?(?:function|const|let|class) ([\w$]+)/gm)) offers.set(m[1], [...(offers.get(m[1]) ?? []), file]);
+  }
+  const bare = source => source
+    .replace(/^import [^;]*;$/gm, "")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/[^\n]*/g, "")
+    .replace(/"(?:\\.|[^"\\\n])*"/g, '""')
+    .replace(/'(?:\\.|[^'\\\n])*'/g, "''")
+    .replace(/`(?:\\.|[^`\\])*`/g, m => [...m.matchAll(/\$\{([^}]*)\}/g)].map(x => x[1]).join(" ; "));
+  for (const [file, source] of sources) {
+    const code = bare(source);
+    const imported = new Set([...source.matchAll(/^import \{([^}]*)\}/gm)].flatMap(m => m[1].split(",").map(x => x.trim().split(" as ").pop())));
+    for (const [name, where] of offers) {
+      if (where.includes(file) || imported.has(name)) continue;
+      const pattern = name === "$" ? "(?<![\\w$.])\\$\\(" : `(?<![\\w$.\\\\-])${name}(?![\\w$-])(?!\\s*:(?!:))`;
+      const uses = new RegExp(pattern).test(code) || (name !== "$" && new RegExp(`\\.\\.\\.${name}\\b`).test(code));
+      // A parameter or a local variable of that name is not the import.
+      const local = new RegExp(`(?:\\b(?:const|let|var)\\s+(?:\\{[^}]*)?\\b${name}\\b|\\([^()]*\\b${name}\\b[^()]*\\)\\s*=>|(?<![\\w$.])${name}\\s*=>|\\bfunction\\s*\\w*\\([^)]*\\b${name}\\b)`).test(code);
+      const own = new RegExp(`^(?:export )?(?:async )?(?:function|const|let) ${name.replace(/[$]/g, "\\$&")}(?![\\w$])`, "m").test(code);
+      const method = new RegExp(`[{,]\\s*(?:async\\s+)?${name.replace(/[$]/g, "\\$&")}\\s*\\([^)]*\\)\\s*\\{`).test(code); // { open() {} }
+      ok(!uses || local || own || method, `${file} uses ${name} (from ${where.join(", ")}) without importing it`);
+    }
+  }
+  // No cycles between the modules.
+  const edges = new Map([...sources].map(([file, source]) => [file, [...source.matchAll(/^import [^;]*? from "\.\/([\w.-]+)";/gm)].map(m => m[1])]));
+  const state = new Map(); // 1: on the way, 2: done
+  const walk = (file, way) => {
+    if (state.get(file) === 2) return;
+    ok(state.get(file) !== 1, `cycle between modules: ${[...way.slice(way.indexOf(file)), file].join(" > ")}`);
+    if (state.get(file) === 1) return;
+    state.set(file, 1);
+    for (const next of edges.get(file) ?? []) walk(next, [...way, file]);
+    state.set(file, 2);
+  };
+  for (const file of files) walk(file, []);
+  ok(!sources.get("app.js").includes("let "), "app.js only starts the window");
+}
+
 for (const key of used) ok(key in texts.de, `t("${key}") is used but missing`);
 
 // Texts that the code chooses at run time (the names are not written out as t("name")).
@@ -648,7 +695,7 @@ eq(contrast.dimFloor("#ffffff", ["#ffffff"]), 1, "nothing to see: no dimming");
 const gray = contrast.dimFloor("#000000", ["#ffffff"]);
 ok(gray > 0.5 && gray < 0.6, "black on white: about #767676 is the lightest gray that is readable");
 
-// The colors of every scheme (and of style.css) give readable text for all that app.js derives.
+// The colors of every scheme (and of style.css) give readable text for all that appearance.js derives.
 const css = readFileSync(path.join(root, "frontend", "style.css"), "utf8");
 const cssColors = block => Object.fromEntries([...block.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{3,6});/gi)].map(m => [m[1], m[2]]));
 const lightCss = cssColors(css.match(/:root\s*\{([^}]*)\}/)[1]);

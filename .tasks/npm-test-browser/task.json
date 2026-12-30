@@ -1,0 +1,10 @@
+{
+  "title": "Tests of the window",
+  "description": "The window in a real browser (Chromium) with a stand-in for Wails. Needs Playwright: Install packages, then Install test browser. Locked until Playwright is there.",
+  "group": "Check",
+  "order": 4,
+  "command": ["npm", "run", "test:browser"],
+  "when": {
+    "exists": "node_modules/playwright"
+  }
+}

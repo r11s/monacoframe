@@ -1,0 +1,10 @@
+{
+  "title": "Check everything + window",
+  "description": "Like \"Check everything\", and then the tests of the window in a browser. Locked until Playwright is installed (group Bundles).",
+  "group": "Check",
+  "order": 1,
+  "steps": ["go-vet", "go-test", "npm-test", "npm-test-browser"],
+  "when": {
+    "exists": "node_modules/playwright"
+  }
+}

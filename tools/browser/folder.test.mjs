@@ -1,0 +1,68 @@
+// The folder, the file tree, Quick Open and the session that is remembered.
+import { openPage, same, ok, is, noErrors } from "./lib.mjs";
+
+const files = {
+  "/proj/readme.md": "# Hi\n",
+  "/proj/src/main.go": "package main\n",
+  "/proj/src/util.go": "package main\n// util\n",
+  "/proj/docs/guide.txt": "guide\n",
+};
+const rows = h => h.page.evaluate(() => [...document.querySelectorAll("#tree .row")].map(e => (e.classList.contains("dir") ? (e.classList.contains("open") ? "- " : "+ ") : "  ") + e.querySelector(".row-name").textContent));
+
+export default async function (ctx) {
+  // A folder of the command line fills the tree: folders first, closed.
+  let h = await openPage(ctx, { files, startFolder: "/proj" });
+  same(await rows(h), ["+ docs", "+ src", "  readme.md"], "tree of the folder");
+  is(await h.text("#side-title"), "proj");
+  ok(!(await h.visible("#start")), "no start view with a folder");
+  is((await h.state()).title, "proj", "title names the folder");
+  same((await h.state()).recent, [{ kind: "folder", path: "/proj" }], "folder is noted as recent");
+
+  // Opening a folder in the tree and a file in it.
+  await h.page.click("#tree .row:has-text('src')");
+  await h.settle(300);
+  same(await rows(h), ["+ docs", "- src", "  main.go", "  util.go", "  readme.md"], "src is open");
+  await h.page.click("#tree .row:has-text('main.go')");
+  await h.settle(300);
+  same((await h.tabs()).map(t => t.name), ["main.go"], "file opened from the tree");
+  is(await h.shown(), "package main\n");
+  is((await h.state()).title, "main.go - proj");
+  noErrors(h);
+  await h.close();
+
+  // Quick Open finds a file by a part of its path.
+  h = await openPage(ctx, { files, startFolder: "/proj" });
+  await h.key("Control+p", 300);
+  ok(await h.visible("#quick"), "Quick Open is open");
+  await h.page.keyboard.type("utgo");
+  await h.settle(300);
+  const items = await h.page.evaluate(() => [...document.querySelectorAll("#quick-list li")].map(e => e.textContent));
+  ok(items.length >= 1 && items[0].includes("util.go"), "util.go first: " + JSON.stringify(items));
+  await h.key("Enter", 400);
+  same((await h.tabs()).map(t => t.name), ["util.go"], "opened by Quick Open");
+  noErrors(h);
+  await h.close();
+
+  // The session: tabs, cursor, the active tab and the folder come back; a file that is gone is left out.
+  h = await openPage(ctx, { files, session: { version: 1, folder: "/proj", side: { visible: true, width: 260 },
+    tabs: [{ path: "/proj/readme.md", line: 1, column: 1 }, { path: "/proj/src/util.go", line: 2, column: 4 }, { path: "/proj/gone.txt", line: 1, column: 1 }],
+    active: "/proj/readme.md" } });
+  same(await h.tabs(), [{ name: "readme.md", active: true, dirty: false }, { name: "util.go", active: false, dirty: false }], "tabs of the session");
+  is(await h.text("#side-title"), "proj");
+  noErrors(h);
+  // Saved again after a change: opening another tab and waiting for the write.
+  await h.click("#tabs .tab:nth-child(2)");
+  await h.page.waitForTimeout(1500);
+  const saved = JSON.parse((await h.state()).session);
+  is(saved.active, "/proj/src/util.go", "the session names the active tab");
+  same(saved.tabs.map(t => t.path), ["/proj/readme.md", "/proj/src/util.go"], "gone files are not remembered");
+  is(saved.folder, "/proj");
+  await h.close();
+
+  // The folder dialog, and closing the folder.
+  h = await openPage(ctx, { files, mock: "s.dialogFolder = '/proj';" });
+  await h.click("#start-folder", 400);
+  same(await rows(h), ["+ docs", "+ src", "  readme.md"], "folder from the dialog");
+  noErrors(h);
+  await h.close();
+}

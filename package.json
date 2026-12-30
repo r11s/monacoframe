@@ -8,12 +8,14 @@
     "build-markdown": "node tools/build-markdown.mjs",
     "test": "node tools/test-fuzzy.mjs && node tools/test-logic.mjs && node tools/test-vim.mjs",
     "build-schemes": "node tools/build-schemes.mjs",
-    "build-vim": "node tools/build-vim.mjs"
+    "build-vim": "node tools/build-vim.mjs",
+    "test:browser": "node tools/browser/run.mjs"
   },
   "devDependencies": {
     "dompurify": "3.4.17",
     "esbuild": "^0.28.0",
     "marked": "14.0.0",
-    "monaco-editor": "0.58.0"
+    "monaco-editor": "0.58.0",
+    "playwright": "^1.63.0"
   }
 }

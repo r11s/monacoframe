@@ -1,0 +1,34 @@
+// schemefiles.js: the color schemes of the user (~/.monacoframe/themes): read again after a change.
+
+import * as colors from "./schemes.js";
+import * as ownschemes from "./ownschemes.js";
+import * as settings from "./settings.js";
+import { applyAppearance } from "./appearance.js";
+import { showError } from "./message.js";
+import { isWindows } from "./state.js";
+
+// The first problem of the files, with the place (vim/name.json) and how many more there are.
+export function showSchemeProblems(problems) {
+  const first = problems[0];
+  const more = problems.length > 1 ? ` (+${problems.length - 1})` : "";
+  showError("badTheme", `${first.kind}/${first.file}: ${first.message}${more}`);
+}
+
+// reloadSchemes reads the files again and uses them: what a changed file looks like, a scheme that
+// is gone is replaced by the standard colors. The page of the settings lists the new names.
+export async function reloadSchemes() {
+  const { problems } = await ownschemes.reload();
+  const s = settings.get();
+  const gone = {};
+  if (s.schemeLight !== colors.standard && !colors.find(s.schemeLight)) gone.schemeLight = colors.standard;
+  if (s.schemeDark !== colors.standard && !colors.find(s.schemeDark)) gone.schemeDark = colors.standard;
+  if (Object.keys(gone).length) settings.update(gone);
+  else applyAppearance(s);
+  settings.retranslate();
+  if (problems.length) showSchemeProblems(problems);
+}
+
+// A file of the color schemes of the user was saved: the scheme is read again and shows at once.
+export const schemeFileSaved = path => {
+  if (ownschemes.isThemeFile(path, isWindows)) reloadSchemes();
+};
