@@ -10,7 +10,7 @@
 //	View        frontend/            the page with Monaco (editor/view.js), the tabs and
 //	                                 the file tree (ui/tree.js)
 //
-// internal/app is the program with several windows (windows.go, closing.go, launch.go,
+// internal/app is the program with several windows (windowSet: windows.go, closing.go, launch.go,
 // window.go); its other files are the methods of FileService for one topic each (plugins,
 // color schemes, recent lists, pages, hex view). This package only puts the parts together:
 // the version, the user interface, the icon. The README has a map of all packages.

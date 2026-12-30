@@ -4,7 +4,9 @@
 // the call, see windowOf); an event that is meant for one window carries the name of the window
 // (events reach all windows).
 //
-// Closing and quitting are in closing.go, the start of the program in launch.go.
+// windowSet (below) is everything the program knows about its windows: the list, the session that is kept in a file,
+// the placing, and (closing.go) closing and quitting. FileService only passes the calls of the windows on to it
+// (windowservice.go). Closing and quitting are in closing.go, the start of the program in launch.go.
 //
 // Closing: the close button closes one window. The window asks about its unsaved changes first
 // (the user interface does that), then CloseWindow ends it. Quit (File > Quit, Cmd+Q) goes
@@ -15,6 +17,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"os"
 	"path/filepath"
@@ -53,7 +56,7 @@ type winState struct {
 	allowClose atomic.Bool // the user interface said: close now
 	placed     sync.Once   // the window is put where it was, once
 
-	// protected by FileService.mu:
+	// protected by windowSet.mu:
 	folder      string      // the folder in the file tree, "" for none
 	startFolder string      // the folder this window is to show at its start (command line, "in new window")
 	startFiles  []string    // the files it is to open at its start
@@ -92,8 +95,30 @@ func sameFolderPath(a, b string) bool {
 	return errA == nil && errB == nil && os.SameFile(oa, ob)
 }
 
+// folderListener is told which folder each window shows (the web server needs it for View > Open in Browser) and
+// when a window has closed.
+type folderListener interface {
+	setWindowFolder(id uint, path string)
+	forgetWindow(id uint)
+}
+
+// windowSet is the windows of the program with the session. Its methods lock mu themselves; the ones that say
+// "the caller holds mu" do not.
+type windowSet struct {
+	app         *application.App
+	sessionFile string         // where the session is kept, "" for nowhere
+	folders     folderListener // nil for none
+
+	mu        sync.Mutex
+	session   store.Session   // the last one, from the file
+	windows   []*winState     // the windows that are open, the oldest first
+	quitting  bool            // the program is to end: the windows are asked one after the other
+	asked     map[string]bool // the windows that were asked while quitting
+	forceQuit atomic.Bool     // the program ends now, Go does not ask again
+}
+
 // createWindow opens a window for the record.
-func (s *FileService) createWindow(rec store.WindowRecord, folder string, paths []string) *winState {
+func (s *windowSet) createWindow(rec store.WindowRecord, folder string, paths []string) *winState {
 	options := application.WebviewWindowOptions{
 		Title:     "MonacoFrame",
 		Width:     standardWidth,
@@ -146,21 +171,21 @@ func (s *FileService) createWindow(rec store.WindowRecord, folder string, paths 
 }
 
 // windowGone is called when a window has closed.
-func (s *FileService) windowGone(ws *winState) {
+func (s *windowSet) windowGone(ws *winState) {
 	s.mu.Lock()
 	s.windows = slices.DeleteFunc(s.windows, func(other *winState) bool { return other == ws })
 	if ws.timer != nil {
 		ws.timer.Stop()
 	}
 	s.mu.Unlock()
-	if s.web != nil {
-		s.web.forgetWindow(ws.win.ID())
+	if s.folders != nil {
+		s.folders.forgetWindow(ws.win.ID())
 	}
 }
 
 // find is the record of the window in the session, nil if there is none (a window that was closed
 // on purpose has none). The caller holds mu. The pointer is good until the next change of the list.
-func (s *FileService) find(id string) *store.WindowRecord {
+func (s *windowSet) find(id string) *store.WindowRecord {
 	for i := range s.session.Windows {
 		if s.session.Windows[i].ID == id {
 			return &s.session.Windows[i]
@@ -170,7 +195,7 @@ func (s *FileService) find(id string) *store.WindowRecord {
 }
 
 // record is the record of the window in the session; it is made if there is none. The caller holds mu.
-func (s *FileService) record(id string) *store.WindowRecord {
+func (s *windowSet) record(id string) *store.WindowRecord {
 	if rec := s.find(id); rec != nil {
 		return rec
 	}
@@ -179,7 +204,7 @@ func (s *FileService) record(id string) *store.WindowRecord {
 }
 
 // windowOf finds the window that made a call.
-func (s *FileService) windowOf(ctx context.Context) *winState {
+func (s *windowSet) windowOf(ctx context.Context) *winState {
 	id := windowID(ctx)
 	// A window that has just been made may not be in the list yet.
 	for try := 0; try < 20; try++ {
@@ -209,7 +234,7 @@ func (s *FileService) windowOf(ctx context.Context) *winState {
 }
 
 // currentWindow is the window that has the focus, or the first one.
-func (s *FileService) currentWindow() *winState {
+func (s *windowSet) currentWindow() *winState {
 	var id uint
 	if cur := s.app.Window.Current(); cur != nil {
 		id = cur.ID()
@@ -230,7 +255,7 @@ func (s *FileService) currentWindow() *winState {
 }
 
 // currentKey is the name of the window in front, "" if there is none.
-func (s *FileService) currentKey() string {
+func (s *windowSet) currentKey() string {
 	if ws := s.currentWindow(); ws != nil {
 		return ws.id
 	}
@@ -238,7 +263,7 @@ func (s *FileService) currentKey() string {
 }
 
 // windowWithFolder is the window that shows this folder, nil if there is none.
-func (s *FileService) windowWithFolder(path string) *winState {
+func (s *windowSet) windowWithFolder(path string) *winState {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, ws := range s.windows {
@@ -250,7 +275,7 @@ func (s *FileService) windowWithFolder(path string) *winState {
 }
 
 // markSeen notes that the window was used just now.
-func (s *FileService) markSeen(ws *winState) {
+func (s *windowSet) markSeen(ws *winState) {
 	s.mu.Lock()
 	if !ws.closing { // a window that was closed on purpose must not come back
 		s.record(ws.id).Seen = time.Now().UnixMilli()
@@ -261,18 +286,18 @@ func (s *FileService) markSeen(ws *winState) {
 
 // openWindow opens a window of its own; from is the window it comes from (it gives size and place).
 // A window that shows folder is used if there is one.
-func (s *FileService) openWindow(from *winState, folder string, paths []string) Result {
+func (s *windowSet) openWindow(from *winState, folder string, paths []string) error {
 	if folder != "" && len(paths) == 0 {
 		if ws := s.windowWithFolder(folder); ws != nil {
 			ws.bringToFront()
-			return Result{Path: folder, Name: filepath.Base(folder)}
+			return nil
 		}
 	}
 	s.mu.Lock()
 	full := len(s.windows) >= store.MaxWindows
 	s.mu.Unlock()
 	if full {
-		return Result{Err: errTooManyWindows, Detail: strconv.Itoa(store.MaxWindows)}
+		return problem.New(errTooManyWindows, strconv.Itoa(store.MaxWindows))
 	}
 	rec := store.WindowRecord{ID: store.NewID(), Seen: time.Now().UnixMilli()}
 	if from != nil {
@@ -282,80 +307,56 @@ func (s *FileService) openWindow(from *winState, folder string, paths []string) 
 		}
 	}
 	s.createWindow(rec, folder, paths)
-	return Result{Path: folder, Name: filepath.Base(folder)}
+	return nil
 }
 
-// NewWindow opens another window, without a folder.
-func (s *FileService) NewWindow(ctx context.Context) Result {
-	return s.openWindow(s.windowOf(ctx), "", nil)
-}
-
-// OpenFolderInNewWindow lets the user choose a folder and shows it in a window of its own. If a
-// window shows it already, that one comes to the front.
-func (s *FileService) OpenFolderInNewWindow(ctx context.Context) Result {
-	from := s.windowOf(ctx)
-	path, err := s.app.Dialog.OpenFile().
-		CanChooseFiles(false).
-		CanChooseDirectories(true).
-		AttachToWindow(from.win).
-		SetTitle("MonacoFrame").
-		SetDirectory(s.dir()).
-		PromptForSingleSelection()
-	if cancelled(path, err) {
-		return Result{Cancelled: true}
-	}
-	if err != nil {
-		return fail(err, "")
-	}
-	abs, _ := filepath.Abs(path)
-	s.rememberDir(abs)
-	return s.openWindow(from, abs, nil)
-}
-
-// OpenFolderWindow shows a folder (from the list of recent folders) in a window of its own.
-func (s *FileService) OpenFolderWindow(ctx context.Context, path string) Result {
-	abs, err := filepath.Abs(path)
-	if err != nil {
-		return fail(err, filepath.Base(path))
-	}
-	info, err := os.Stat(abs)
-	if err != nil {
-		return fail(err, filepath.Base(abs))
-	}
-	if !info.IsDir() {
-		return fail(problem.New(errNotFolder, abs), filepath.Base(abs))
-	}
-	s.rememberDir(abs)
-	return s.openWindow(s.windowOf(ctx), abs, nil)
-}
-
-// SetFolder tells the folder of the file tree of the window, "" when there is none. The web server
-// (View > Open in Browser) and the check "this folder is open already" need it.
-func (s *FileService) SetFolder(ctx context.Context, path string) {
-	ws := s.windowOf(ctx)
-	if ws == nil {
-		return
-	}
+// setFolder notes the folder of the file tree of a window ("" when there is none).
+func (s *windowSet) setFolder(ws *winState, path string) {
 	s.mu.Lock()
 	ws.folder = path
 	s.mu.Unlock()
-	if s.web != nil {
-		s.web.setWindowFolder(ws.win.ID(), path)
+	if s.folders != nil {
+		s.folders.setWindowFolder(ws.win.ID(), path)
 	}
 }
 
-// WindowKey is the name of the window. Events for one window carry it.
-func (s *FileService) WindowKey(ctx context.Context) string {
-	if ws := s.windowOf(ctx); ws != nil {
-		return ws.id
+// startFiles and startFolder are what the window is to open at its start.
+func (s *windowSet) startFiles(ws *winState) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(ws.startFiles)
+}
+
+func (s *windowSet) startFolder(ws *winState) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return ws.startFolder
+}
+
+// ui is the part of the session that belongs to the user interface of the window, as JSON ("" if there is none).
+func (s *windowSet) ui(ws *winState) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return string(s.record(ws.id).UI)
+}
+
+// setUI keeps that part (false: the window was closed on purpose, it must not come back).
+func (s *windowSet) setUI(ws *winState, ui string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if ws.closing {
+		return false
 	}
-	return ""
+	rec := s.record(ws.id)
+	rec.UI = json.RawMessage(ui)
+	rec.Seen = time.Now().UnixMilli()
+	return true
 }
 
 // --- Placing and remembering the windows ---
 
 // placeWindow puts the window where it was, if that is still on a screen.
-func (s *FileService) placeWindow(ws *winState) {
+func (s *windowSet) placeWindow(ws *winState) {
 	saved := ws.initial
 	if !store.Usable(saved) {
 		return
@@ -380,7 +381,7 @@ func (s *FileService) placeWindow(ws *winState) {
 // windowMoved is called when a window moved or changed its size. A moment later the places are
 // written, so a crash does not lose them. It only uses what the window memory already knows
 // (last), never the window itself.
-func (s *FileService) windowMoved(ws *winState) {
+func (s *windowSet) windowMoved(ws *winState) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if ws.timer != nil {
@@ -393,7 +394,7 @@ func (s *FileService) windowMoved(ws *winState) {
 var writeMu sync.Mutex
 
 // write puts the session into its file, with the windows as they were last.
-func (s *FileService) write() {
+func (s *windowSet) write() {
 	s.mu.Lock()
 	for _, ws := range s.windows {
 		if rec := s.find(ws.id); rec != nil {
@@ -414,7 +415,7 @@ func (s *FileService) write() {
 
 // shutdown is called by Wails at the very end, on every way out of the program. It writes the
 // places of the windows as they were last.
-func (s *FileService) shutdown() {
+func (s *windowSet) shutdown() {
 	s.mu.Lock()
 	for _, ws := range s.windows {
 		if ws.timer != nil {

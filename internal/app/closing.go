@@ -3,7 +3,6 @@
 package app
 
 import (
-	"context"
 	"slices"
 	"time"
 
@@ -17,8 +16,8 @@ type CloseInfo struct {
 	Later    bool `json:"later"`    // ... and this is not the first window that is asked
 }
 
-// CloseInfo says how the window is closed.
-func (s *FileService) CloseInfo(ctx context.Context) CloseInfo {
+// closeInfo says how the windows are closed now.
+func (s *windowSet) closeInfo() CloseInfo {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	info := CloseInfo{Quitting: s.quitting, Later: s.quitting && len(s.asked) > 1}
@@ -30,15 +29,8 @@ func (s *FileService) CloseInfo(ctx context.Context) CloseInfo {
 	return info
 }
 
-// QuitAll starts the end of the whole program (File > Quit): every window is asked, one after the other,
-// beginning with this one.
-func (s *FileService) QuitAll(ctx context.Context) {
-	s.startQuit(s.windowOf(ctx))
-}
-
-// CancelClose is called by a window whose user said "Cancel" to the question about closing: a
-// quit that is under way ends.
-func (s *FileService) CancelClose() {
+// cancelClose ends a quit that is under way (a window whose user said "Cancel" to the question about closing).
+func (s *windowSet) cancelClose() {
 	s.mu.Lock()
 	s.quitting = false
 	s.asked = nil
@@ -46,7 +38,7 @@ func (s *FileService) CancelClose() {
 }
 
 // startQuit begins the end of the program, with window first (nil: the one in front).
-func (s *FileService) startQuit(first *winState) {
+func (s *windowSet) startQuit(first *winState) {
 	s.mu.Lock()
 	s.quitting = true
 	s.asked = map[string]bool{}
@@ -55,7 +47,7 @@ func (s *FileService) startQuit(first *winState) {
 }
 
 // askNext asks the next window to close. If there is none the program ends.
-func (s *FileService) askNext(prefer *winState) {
+func (s *windowSet) askNext(prefer *winState) {
 	if prefer == nil {
 		prefer = s.currentWindow()
 	}
@@ -87,7 +79,7 @@ func (s *FileService) askNext(prefer *winState) {
 
 // shouldQuit is asked when the whole program is to end from outside of the windows (Cmd+Q and the
 // Dock on macOS). The user interfaces ask about unsaved changes first.
-func (s *FileService) shouldQuit() bool {
+func (s *windowSet) shouldQuit() bool {
 	if s.forceQuit.Load() {
 		return true
 	}
@@ -104,13 +96,9 @@ func (s *FileService) shouldQuit() bool {
 	return false
 }
 
-// CloseWindow ends the window, after its user interface has settled unsaved changes. The last
+// closeWindow ends the window, after its user interface has settled unsaved changes. The last
 // window ends the program. While the program is quitting, the next window is asked.
-func (s *FileService) CloseWindow(ctx context.Context) {
-	ws := s.windowOf(ctx)
-	if ws == nil {
-		return
-	}
+func (s *windowSet) closeWindow(ws *winState) {
 	ws.allowClose.Store(true)
 	ws.memory.note()
 	s.mu.Lock()

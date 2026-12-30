@@ -20,7 +20,7 @@ func (s *FileService) PluginFiles() plugins.Listing {
 // The answer has the id of the plugin in Name; Cancelled if the dialog was closed.
 func (s *FileService) InstallPlugin(ctx context.Context, kind string) Result {
 	dialog := s.app.Dialog.OpenFile().
-		AttachToWindow(s.windowOf(ctx).win).
+		AttachToWindow(s.windows.windowOf(ctx).win).
 		SetTitle("MonacoFrame").
 		SetDirectory(s.dir())
 	if kind == "zip" {

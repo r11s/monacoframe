@@ -24,14 +24,15 @@ type Config struct {
 
 // Run builds the program and runs it until the last window is closed.
 func Run(config Config) error {
-	service := &FileService{version: config.Version, sessionFile: store.SessionPath(), settingsFile: store.SettingsPath(), recentFile: store.RecentPath(), themesDir: themes.Path(), pluginsDir: plugins.Path(), pluginsFile: plugins.StatePath()}
+	service := &FileService{version: config.Version, settingsFile: store.SettingsPath(), recentFile: store.RecentPath(), themesDir: themes.Path(), pluginsDir: plugins.Path(), pluginsFile: plugins.StatePath()}
 	if bundled, err := fs.Sub(config.Assets, "plugins"); err == nil {
 		service.bundled = bundled
 	}
-	service.session = store.LoadSession(service.sessionFile)
+	windows := &windowSet{sessionFile: store.SessionPath(), session: store.LoadSession(store.SessionPath())}
+	service.windows = windows
 
 	webService := newWebService()
-	service.web = webService
+	windows.folders = webService
 
 	options := application.Options{
 		Name:     "MonacoFrame",
@@ -42,9 +43,9 @@ func Run(config Config) error {
 		},
 		// Quitting from outside the windows (Cmd+Q on macOS) goes through the user
 		// interfaces too: they ask about unsaved changes.
-		ShouldQuit: service.shouldQuit,
+		ShouldQuit: windows.shouldQuit,
 		OnShutdown: func() {
-			service.shutdown()
+			windows.shutdown()
 			webService.close()
 		},
 	}
@@ -57,16 +58,17 @@ func Run(config Config) error {
 				if len(data.Args) > 0 {
 					data.Args = data.Args[1:] // the first is the name of the program
 				}
-				service.secondLaunch(data.Args, data.WorkingDir)
+				windows.secondLaunch(data.Args, data.WorkingDir)
 			},
 		}
 	}
 	app := application.New(options)
 	service.app = app
+	windows.app = app
 
 	// The windows of the last session (as the setting says), and what the command line names.
 	folder, started := splitArgs(os.Args[1:], "")
-	service.startWindows(store.RestoreMode(store.LoadSettings(service.settingsFile)), folder, started)
+	windows.startWindows(store.RestoreMode(store.LoadSettings(service.settingsFile)), folder, started)
 	setAppMenu(app, service) // the menu bar of macOS; nothing on other systems
 
 	return app.Run()

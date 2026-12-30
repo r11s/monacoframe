@@ -119,8 +119,8 @@ in `internal/app/` are the glue: `FileService` with the methods that the window 
 | `cmd/monacoframe/main.go`, `version.go` | start, put the parts together, version and build time |
 | `internal/app/run.go` | the program: service, windows of the last session, the Wails application |
 | `internal/app/controller.go` | `FileService`: the calls from the window and the dialogs, the answer type `Result` |
-| `internal/app/windows.go`, `closing.go`, `launch.go`, `window.go` | the windows (one record for each), closing and quitting, the command line, size and place |
-| `internal/app/pluginservice.go`, `themes.go`, `recent.go`, `page.go`, `hex.go` | the methods of `FileService` for plugins, color schemes, recent lists, HTML pages, the hex view |
+| `internal/app/windowservice.go` | the methods of `FileService` about the window (new window, folder, session, closing): they only pass the call on to `windowSet` |
+| `internal/app/windows.go`, `closing.go`, `launch.go`, `window.go` | `windowSet`: the windows (one record for each), the session file, closing and quitting, the command line, size and place; tested without a window (`windowset_test.go`) |
 | `internal/app/webservice.go` | connects the web server to the windows |
 | `internal/app/appmenu_*.go`, `cmd/monacoframe/icon_*.go` | the menu of macOS, the icon |
 
@@ -205,7 +205,7 @@ them apart. If the same file is open in two windows and one saves it, the other 
 - **The web server** (View > Open in Browser) has one site folder at a time: that of the window that opened a folder or used "Open in
   Browser" last. A page that is open in the browser from the folder of another window shows the other folder after a reload.
 
-How it works: `internal/app/windows.go` keeps a record for every window (`winState`) and finds the window of a call (Wails puts it into the context of the call;
+How it works: `windowSet` (`internal/app/windows.go`) keeps a record for every window (`winState`) and finds the window of a call (Wails puts it into the context of the call;
 the methods of `FileService` that need it take `context.Context` first, the user interface does not pass it). An event for one window carries the
 name of the window (`WindowKey`), because Wails sends every event to all windows; `backend.js` lets only the matching ones through. The tests are
 in `windows_test.go` and `session_test.go`.

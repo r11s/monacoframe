@@ -42,7 +42,7 @@ func splitArgs(args []string, wd string) (folder string, paths []string) {
 
 // startWindows opens the windows of the start: those of the last session as the setting says, or
 // one empty window. The folder and files of the command line go to the window that was used last.
-func (s *FileService) startWindows(mode, folder string, paths []string) {
+func (s *windowSet) startWindows(mode, folder string, paths []string) {
 	s.mu.Lock()
 	records := store.ToRestore(s.session.Windows, mode)
 	if len(records) == 0 {
@@ -67,7 +67,7 @@ func (s *FileService) startWindows(mode, folder string, paths []string) {
 
 // secondLaunch is called when the program is started again while it runs: what the command line
 // names is opened in a window of this program.
-func (s *FileService) secondLaunch(args []string, wd string) {
+func (s *windowSet) secondLaunch(args []string, wd string) {
 	folder, paths := splitArgs(args, wd)
 	if folder == "" && len(paths) == 0 {
 		if ws := s.currentWindow(); ws != nil {
@@ -75,7 +75,7 @@ func (s *FileService) secondLaunch(args []string, wd string) {
 		}
 		return
 	}
-	if result := s.openWindow(s.currentWindow(), folder, paths); result.Err != "" {
-		log.Print("second launch: ", result.Err)
+	if err := s.openWindow(s.currentWindow(), folder, paths); err != nil {
+		log.Print("second launch: ", err)
 	}
 }

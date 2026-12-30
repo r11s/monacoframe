@@ -23,7 +23,7 @@ func setAppMenu(app *application.App, service *FileService) {
 	program := menu.AddSubmenu("MonacoFrame")
 	// The dialog is part of the window, so the user interface opens it: the one in front.
 	program.Add("About MonacoFrame").OnClick(func(*application.Context) {
-		app.Event.Emit("app:about", service.currentKey())
+		app.Event.Emit("app:about", service.windows.currentKey())
 	})
 	program.AddSeparator()
 	program.AddRole(application.ServicesMenu)
