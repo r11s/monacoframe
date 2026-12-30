@@ -8,7 +8,6 @@
 
 import { kindOf as previewKind } from "../preview/previewlib.js";
 import { t } from "../i18n.js";
-import * as tree from "../ui/tree.js";
 
 export const state = {
   tabs: [],
@@ -49,9 +48,6 @@ export const canBrowse = tab => !!tab && !!tab.path && !tab.binary && kindOf(tab
 export const switchLabel = tab => t(tab && tab.source !== true ? "mViewSource" : "mViewRendered");
 
 export const samePath = (a, b) => (isWindows ? a.toLowerCase() === b.toLowerCase() : a === b);
-
-// The path of a file relative to the folder of the file tree (the separators of the system), or null.
-export const relativePath = path => tree.relative(path);
 
 export const sameFolder = (a, b) => {
   const clean = path => path.replace(/[\\/]+$/, "");

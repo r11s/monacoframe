@@ -18,9 +18,10 @@
 //   ui/                   menu bar, dialogs, context menu, file tree, Quick Open, help, small helpers
 //   settings/             the settings and their page, color schemes, plugins
 //
-// The folders editor/, preview/, ui/ and settings/ know nothing of app/. A module in app/ imports only from the ones
-// that are lower in the list above: there are no cycles (tools/test-logic.mjs checks it); the tab bar gets what it
-// needs from above through tabbar (app/tabs.js).
+// The folders editor/, preview/, ui/ and settings/ know nothing of app/ and nothing of Go: app/start.js gives them
+// what they need when it starts them (init). Only app/ imports backend.js. A module in app/ imports only from the ones
+// that are lower in the list above: there are no cycles (tools/test-logic.mjs checks all of this); the tab bar gets
+// what it needs from above through tabbar (app/tabs.js).
 
 import { main } from "./app/start.js";
 

@@ -1,6 +1,6 @@
 // tree.js: the file tree in the side bar. It shows one folder (the root) with
 // its subfolders, which are read when they are opened first. Go lists the
-// folders and does the work on files (backend.js); the context menu (right click, or the menu key)
+// folders and does the work on files (through the operations of init); the context menu (right click, or the menu key)
 // makes, renames, copies, moves and deletes files and folders, as in VS Code.
 //
 // Keys when the tree has the focus: Up and Down move, Right opens a folder (or
@@ -9,7 +9,6 @@
 // copy and paste (Cmd on macOS), Shift+Alt+C copies the path, Shift+Alt+R shows the item in the
 // file manager.
 
-import * as backend from "../backend.js";
 import { ask } from "./dialog.js";
 import { copyText } from "./clipboard.js";
 import * as popup from "./contextmenu.js";
@@ -21,6 +20,7 @@ const same = (a, b) => (isWindows ? a.toLowerCase() === b.toLowerCase() : a === 
 const sep = isWindows ? "\\" : "/";
 
 let element = null;
+let fileOps = null;         // what Go does with files, see init
 // open(path): a file is chosen. error(code, detail, name): show an error. renamed(old, new): an item
 // has another path (renamed or moved), so the tabs follow. deleted(path): an item is gone.
 let listeners = { open() {}, error() {}, renamed() {}, deleted() {}, inspect() {} };
@@ -43,9 +43,11 @@ const MAX_INSPECT = 200;    // at most so many files per drawing
 const markKey = path => (isWindows ? path.toLowerCase() : path);
 const inspectable = entry => !entry.dir && /\.svg$/i.test(entry.name);
 
-// init: listeners = { open(path), error(code, detail, name), renamed(old, new), deleted(path) }.
-export function init(el, handlers) {
+// init: operations = what Go does with files { listDir, rename, createFile, createFolder, move, copy, trash, remove, reveal }
+// (app/start.js gives them from backend.js); listeners = { open(path), error(code, detail, name), renamed(old, new), deleted(path) }.
+export function init(el, handlers, operations) {
   element = el;
+  fileOps = operations;
   listeners = { ...listeners, ...handlers };
   element.addEventListener("keydown", onKey);
   element.addEventListener("contextmenu", onContext);
@@ -110,7 +112,7 @@ export function mark(path, marked) {
 export async function reload() {
   if (!root || edit) return;
   const paths = [root.path, ...expanded];
-  const results = await Promise.all(paths.map(path => backend.listDir(path)));
+  const results = await Promise.all(paths.map(path => fileOps.listDir(path)));
   if (edit) return;
   let changed = false;
   results.forEach((result, i) => {
@@ -149,7 +151,7 @@ export async function reveal(path) {
 }
 
 async function load(path) {
-  const result = await backend.listDir(path);
+  const result = await fileOps.listDir(path);
   if (result.err) {
     listeners.error(result.err, result.detail, path);
     lists.set(path, []);
@@ -383,8 +385,8 @@ async function commit(state) {
     return;
   }
   let result;
-  if (state.kind === "rename") result = await backend.rename(state.path, name);
-  else result = await (state.kind === "file" ? backend.createFile : backend.createFolder)(state.dir, name);
+  if (state.kind === "rename") result = await fileOps.rename(state.path, name);
+  else result = await (state.kind === "file" ? fileOps.createFile : fileOps.createFolder)(state.dir, name);
   if (edit !== state) return;
   if (result.err) {
     state.error = t("err_" + result.err, result.detail || name);
@@ -408,7 +410,7 @@ function copy(entry) { clip = { path: entry.path, cut: false }; render(); }
 async function paste(dir) {
   if (!clip) return;
   const { path, cut: moving } = clip;
-  const result = moving ? await backend.move(path, dir) : await backend.copy(path, dir);
+  const result = moving ? await fileOps.move(path, dir) : await fileOps.copy(path, dir);
   if (result.err) {
     fail(result);
     return;
@@ -435,7 +437,7 @@ async function remove(entry) {
     element.focus();
     return;
   }
-  let result = await backend.trash(entry.path);
+  let result = await fileOps.trash(entry.path);
   if (result.err === "noTrash") {
     const choice = await ask(t("askDeleteForGood", entry.name), [
       { id: "delete", label: t("deleteForGood") },
@@ -445,7 +447,7 @@ async function remove(entry) {
       element.focus();
       return;
     }
-    result = await backend.remove(entry.path);
+    result = await fileOps.remove(entry.path);
   }
   if (result.err) {
     fail(result);
@@ -458,7 +460,7 @@ async function remove(entry) {
 }
 
 async function showInManager(path) {
-  const result = await backend.reveal(path);
+  const result = await fileOps.reveal(path);
   if (result.err) fail(result);
 }
 

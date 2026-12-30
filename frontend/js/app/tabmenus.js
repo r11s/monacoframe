@@ -10,7 +10,7 @@ import { openInBrowser, showAsHtml } from "./browser.js";
 import { closeMany, closeTab } from "./closing.js";
 import { revealInTree } from "./folder.js";
 import { showError } from "./message.js";
-import { canBrowse, kindOf, relativePath, state, switchLabel, viewKindOf } from "./state.js";
+import { canBrowse, kindOf, state, switchLabel, viewKindOf } from "./state.js";
 import { cleanSvgTab } from "./svg.js";
 import { show } from "./tabs.js";
 import { togglePreview } from "./viewmode.js";
@@ -35,7 +35,7 @@ export function previewMenu(x, y) {
 export function tabMenu(tab) {
   const index = state.tabs.indexOf(tab);
   const named = !!tab.path;
-  const inFolder = named && relativePath(tab.path) !== null;
+  const inFolder = named && tree.relative(tab.path) !== null;
   return [
     { label: t("cmClose"), keys: "Mod+W", run: () => closeTab(tab) },
     { label: t("cmCloseOthers"), disabled: state.tabs.length < 2, run: () => closeMany(state.tabs.filter(x => x !== tab)) },
@@ -44,7 +44,7 @@ export function tabMenu(tab) {
     { label: t("cmCloseAll"), run: () => closeMany([...state.tabs]) },
     "-",
     { label: t("cmCopyPath"), keys: "Shift+Alt+C", disabled: !named, run: () => copyText(tab.path) },
-    { label: t("cmCopyRelative"), disabled: !inFolder, run: () => copyText(relativePath(tab.path)) },
+    { label: t("cmCopyRelative"), disabled: !inFolder, run: () => copyText(tree.relative(tab.path)) },
     "-",
     { label: tree.revealLabel(), keys: tree.revealKeys, disabled: !named, run: async () => {
       const result = await backend.reveal(tab.path);

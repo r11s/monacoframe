@@ -6,7 +6,6 @@
 // can run. "allow-same-origin" only lets us reach into the frame from here (links, scrolling, keys).
 // What is allowed into the page is in page.js (Markdown); an SVG is shown by an <img> (previewlib.js: svgPage).
 
-import * as backend from "../backend.js";
 import * as popup from "../ui/contextmenu.js";
 import { t } from "../i18n.js";
 import { prepare } from "./page.js";
@@ -20,6 +19,7 @@ const frame = document.getElementById("preview-frame");
 const sanitizer = makeSanitizer(DOMPurify);
 const DELAY = 200;       // ms after the last keystroke
 let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {}, edit: () => {} };
+let pageResource = async () => ({ err: "internal" }); // reads a file that a page refers to (Go), see init
 let request = null;      // what is shown (the last show or update)
 let shown = "";          // "markdown" or "svg": what the frame holds now (or is about to)
 let loaded = false;      // the page of the frame is loaded (only then can its text be replaced in place)
@@ -31,6 +31,7 @@ let timer = 0;
 // openWeb for a web address, contextMenu for a right click in the page (x, y in the window), edit for a double
 // click on a block of Markdown (the tab goes back to the source, at that line).
 export function init(options) {
+  pageResource = options.pageResource;
   hooks = { ...hooks, ...options };
   // Every page that is loaded gets the listeners, however many pages were started before it: a page that was
   // replaced while it loaded must not be left without them.
@@ -146,7 +147,7 @@ const escapeText = text => String(text).replace(/[&<>"]/g, ch => ({ "&": "&amp;"
 // never loaded: they are shown by their description.
 export async function makePage(req, options = {}) {
   if (req.kind === "svg") return { page: svgPage(req.text, req.alt || ""), css: svgCss };
-  const resource = (doc, base, ref) => backend.pageResource(doc, base, ref, req.folder || "").then(r => (r.err ? null : r));
+  const resource = (doc, base, ref) => pageResource(doc, base, ref, req.folder || "").then(r => (r.err ? null : r));
   const css = markdownCss(req.colors, req.fontSize) + (options.print ? printCss : "");
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeText(options.title || "")}</title>` +
     `<style>${css}</style></head><body>${render(req.text, sanitizer)}</body></html>`;

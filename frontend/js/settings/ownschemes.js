@@ -2,10 +2,10 @@
 // (through Go, backend.js), turns them into schemes (schemeimport.js) and gives them to schemes.js,
 // so that the list of themes, the settings and the editor see them like the built-in ones.
 
-import * as backend from "../backend.js";
 import { own, setOwn } from "./schemes.js";
 import { parseFile, idOf, inFolder } from "./schemeimport.js";
 
+let readFolder = async () => null; // reads the folder (Go), see init
 let dir = "";   // the folder of the schemes (also if it is not there yet)
 let files = []; // the files of the last reading: { kind, file, path, ... }
 
@@ -20,10 +20,15 @@ export const isThemeFile = (path, windows) => inFolder(dir, path, windows);
 // reload reads the folder again (a scheme whose base is in a plugin that is switched off is left out, without a problem). A file that cannot be used keeps the last good version of its scheme
 // (if there was one); that is a problem to tell the user: { kind, file, message }.
 // The answer is { problems, cut }.
+// init says where the folder is read from: a function that gives { dir, files, err } (Go, see app/start.js).
+export function init(read) {
+  readFolder = read;
+}
+
 export async function reload() {
   let result = null;
   try {
-    result = await backend.themeFiles();
+    result = await readFolder();
   } catch {
     result = null;
   }

@@ -2,7 +2,6 @@
 // 64 KB at a time (Go: internal/app/hex.go), with buttons to move between them. The lines come from hexdump.js.
 // What is shown is the file on the disk, also for a tab with changes that are not saved yet.
 
-import * as backend from "../backend.js";
 import { t } from "../i18n.js";
 import { SECTION, sectionCount, lines, addressWidth } from "./hexdump.js";
 import { sizeText } from "./picture.js";
@@ -18,10 +17,12 @@ let tab = null;      // the tab that is shown: its section is tab.hexOffset
 let size = 0;        // of the file
 let modified = false;
 let report = () => {};
+let fileSection = async () => ({ err: "internal" }); // reads a section of a file (Go), see init
 let token = 0;       // the newest request: an older answer is dropped
 
 // init(onError): onError(code, detail, name) shows a message.
-export function init(onError) {
+export function init(onError, readSection) {
+  fileSection = readSection;
   report = onError;
   nav.addEventListener("mousedown", event => event.preventDefault());
   nav.addEventListener("click", event => {
@@ -66,7 +67,7 @@ function label(binary) {
 async function load(offset) {
   const mine = ++token;
   const current = tab;
-  const answer = await backend.fileSection(current.path, offset);
+  const answer = await fileSection(current.path, offset);
   if (mine !== token || tab !== current) return;
   if (answer.err) {
     pre.textContent = "";

@@ -69,6 +69,8 @@ export async function main() {
   tabbar.menu = tabMenu;
   initKeys();
   await backend.windowKey(); // before the events: they name the window they are for
+  plugins.init(backend.pluginFiles);
+  ownschemes.init(backend.themeFiles);
   await plugins.load(); // before the settings: they may name a scheme of a plugin
   await useColorizer(); // and the colors of the editor may need the plugin that colors text
   const schemeProblems = (await ownschemes.reload()).problems; // before the settings: they may name one of them
@@ -93,12 +95,13 @@ export async function main() {
       if (result.err) showError(result.err, result.detail, result.name);
     }, contextMenu: previewMenu,
     edit: editAt,
+    pageResource: backend.pageResource,
   });
   $("viewmode").addEventListener("click", () => togglePreview());
   view.setMenuActions(editorMenuActions());
   view.chord(() => pickTheme());
   view.formatKey(formatDocument);
-  hexview.init((code, detail, name) => showError(code, detail, name));
+  hexview.init((code, detail, name) => showError(code, detail, name), backend.fileSection);
   applyAppearance(settings.get());
   darkQuery.addEventListener("change", () => {
     if (settings.get().theme === "system") applyAppearance(settings.get());
@@ -111,6 +114,9 @@ export async function main() {
     deleted: pathGone,
     browse: path => browse(path),
     inspect: inspectSvg,
+  }, {
+    listDir: backend.listDir, rename: backend.rename, createFile: backend.createFile, createFolder: backend.createFolder,
+    move: backend.move, copy: backend.copy, trash: backend.trash, remove: backend.remove, reveal: backend.reveal,
   });
   // The web view's own menu never opens over the tabs, and a right click leaves the focus where it is.
   $("tabs").addEventListener("contextmenu", event => event.preventDefault());

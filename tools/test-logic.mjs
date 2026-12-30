@@ -73,6 +73,12 @@ ok(used.size > 50, "found the texts the code uses");
     if (file.startsWith("app/") || file === "app.js") continue;
     for (const name of list) ok(!name.startsWith("app/") && name !== "app.js", `${file} imports ${name}: only app/ may use app/`);
   }
+  // Only app/ talks to Go (backend.js). The other folders get what they need from app/start.js (init), so that they
+  // can be run and tested without Go.
+  for (const [file, list] of edges) {
+    if (file.startsWith("app/") || file === "app.js" || file === "backend.js") continue;
+    ok(!list.includes("backend.js"), `${file} imports backend.js: only app/ may talk to Go`);
+  }
   // Every import names a file that is there.
   for (const [file, source] of sources) {
     for (const m of source.matchAll(/^(?:import|export) [^;]*? from "(\.[^"]+)";/gm)) {

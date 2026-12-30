@@ -3,10 +3,10 @@
 // color schemes go to schemes.js, so that the list of themes, the settings and the editor see them. Read once,
 // when the program starts, before the settings (they may name a scheme of a plugin).
 
-import * as backend from "../backend.js";
 import { standard, setPlugin, setOff } from "./schemes.js";
 import { parseSchemes } from "./pluginparse.js";
 
+let readPlugins = async () => null; // reads the plugins (Go), see init
 let list = [];  // what is shown in Help > Plugins
 let dir = "";   // the folder of the plugins of the user (it may not exist)
 
@@ -41,10 +41,15 @@ export function summary() {
 
 // load asks for the plugins and uses them (it can be called again: what a plugin gave before is replaced).
 // A plugin with a problem is listed with it and gives what it can; one that is switched off gives nothing.
+// init says where the plugins are read from: a function that gives { dir, plugins, err } (Go, see app/start.js).
+export function init(read) {
+  readPlugins = read;
+}
+
 export async function load() {
   let result = null;
   try {
-    result = await backend.pluginFiles();
+    result = await readPlugins();
   } catch {
     result = null;
   }
