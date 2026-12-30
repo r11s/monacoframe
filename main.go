@@ -3,15 +3,17 @@
 //
 // The program follows the MVC pattern:
 //
-//	Model       model.go             reads and writes text files, lists folders
+//	Model       internal/...         reads and writes files, keeps the settings and
+//	                                 the session, finds the plugins (no Wails here)
 //	Controller  controller.go        the dialogs, and the calls from the window
 //	            frontend/js/app.js   what happens on buttons and keys
 //	View        frontend/            the page with Monaco (view.js), the tabs and
 //	                                 the file tree (tree.js)
 //
-// session.go and window.go remember between two runs where the windows were and
-// what they showed; windows.go is the program with several windows. main.go only
-// puts the parts together.
+// windows.go, closing.go, launch.go and window.go are the program with several
+// windows; the other files in this folder are the methods of FileService for one
+// topic each (plugins, color schemes, recent lists, pages, hex view). main.go only
+// puts the parts together. The README has a map of all packages.
 package main
 
 import (
@@ -20,6 +22,11 @@ import (
 	"os"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"monacoframe/internal/platform"
+	"monacoframe/internal/plugins"
+	"monacoframe/internal/store"
+	"monacoframe/internal/themes"
 )
 
 // assets is the folder frontend/ with the user interface, built into the
@@ -30,50 +37,50 @@ import (
 var assets embed.FS
 
 func main() {
-	files := &FileService{sessionFile: sessionPath(), settingsFile: settingsPath(), recentFile: recentPath(), themesDir: themesPath(), pluginsDir: pluginsPath(), pluginsFile: pluginsStatePath()}
+	service := &FileService{sessionFile: store.SessionPath(), settingsFile: store.SettingsPath(), recentFile: store.RecentPath(), themesDir: themes.Path(), pluginsDir: plugins.Path(), pluginsFile: plugins.StatePath()}
 	if bundled, err := fs.Sub(assets, "frontend/plugins"); err == nil {
-		files.bundled = bundled
+		service.bundled = bundled
 	}
-	files.session = loadSession(files.sessionFile)
+	service.session = store.LoadSession(service.sessionFile)
 
 	webService := newWebService()
-	files.web = webService
+	service.web = webService
 
 	options := application.Options{
 		Name:     "MonacoFrame",
 		Icon:     appIcon, // Dock icon on macOS, see icon_darwin.go
-		Services: []application.Service{application.NewService(files), application.NewService(webService)},
+		Services: []application.Service{application.NewService(service), application.NewService(webService)},
 		Assets: application.AssetOptions{
-			Handler: pluginFileHandler(files.pluginsDir, application.AssetFileServerFS(assets)),
+			Handler: plugins.Handler(service.pluginsDir, application.AssetFileServerFS(assets)),
 		},
 		// Quitting from outside the windows (Cmd+Q on macOS) goes through the user
 		// interfaces too: they ask about unsaved changes.
-		ShouldQuit: files.shouldQuit,
+		ShouldQuit: service.shouldQuit,
 		OnShutdown: func() {
-			files.shutdown()
+			service.shutdown()
 			webService.close()
 		},
 	}
 	// Starting the program again while it runs opens a window in the running one. Where the system
 	// cannot do that (no session bus on Linux), every start is a program of its own.
-	if singleInstancePossible() {
+	if platform.SingleInstancePossible() {
 		options.SingleInstance = &application.SingleInstanceOptions{
 			UniqueID: "io.github.r11s.monacoframe",
 			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
 				if len(data.Args) > 0 {
 					data.Args = data.Args[1:] // the first is the name of the program
 				}
-				files.secondLaunch(data.Args, data.WorkingDir)
+				service.secondLaunch(data.Args, data.WorkingDir)
 			},
 		}
 	}
 	app := application.New(options)
-	files.app = app
+	service.app = app
 
 	// The windows of the last session (as the setting says), and what the command line names.
 	folder, started := splitArgs(os.Args[1:], "")
-	files.startWindows(restoreMode(loadSettings(files.settingsFile)), folder, started)
-	setAppMenu(app, files) // the menu bar of macOS; nothing on other systems
+	service.startWindows(store.RestoreMode(store.LoadSettings(service.settingsFile)), folder, started)
+	setAppMenu(app, service) // the menu bar of macOS; nothing on other systems
 
 	if err := app.Run(); err != nil {
 		panic(err)

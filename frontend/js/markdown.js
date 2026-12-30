@@ -1,5 +1,5 @@
 // markdown.js: Markdown to HTML, for the preview (preview.js) and for the page that the web server
-// makes of a Markdown file (web/, the same code is bundled into web/assets/md.js by
+// makes of a Markdown file (internal/web/, the same code is bundled into internal/web/assets/md.js by
 // tools/build-markdown.mjs). `marked` (frontend/vendor/markdown/marked.js) does the work.
 //
 // HTML in the text: without a sanitizer it is shown as text. With one (makeSanitizer, DOMPurify) a

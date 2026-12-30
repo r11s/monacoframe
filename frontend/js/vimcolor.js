@@ -1,4 +1,4 @@
-// vimcolor.js: the place where a plugin that colors text (a "colorizer", see plugins.go) is joined to the editor. Today
+// vimcolor.js: the place where a plugin that colors text (a "colorizer", see internal/plugins) is joined to the editor. Today
 // that is the plugin "Syntax colors like Vim" (plugins/vim-syntax/ in the repository, not part of the program: it is
 // installed in Help > Plugins). MonacoFrame itself knows nothing of Vim's rules; it only knows this form:
 //

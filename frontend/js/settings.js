@@ -31,7 +31,7 @@ export const schema = [
   { key: "schemeLight", cat: "general", kind: "select", get options() { return ids("light"); }, value: standard, label: schemeLabel },
   { key: "schemeDark", cat: "general", kind: "select", get options() { return ids("dark"); }, value: standard, label: schemeLabel },
   { key: "language", cat: "general", kind: "select", options: ["auto", "de", "en"], value: "auto" },
-  // Which windows come back at the start: all that were open, the one used last, none (windows.go reads it).
+  // Which windows come back at the start: all that were open, the one used last, none (launch.go reads it).
   { key: "restoreWindows", cat: "general", kind: "select", options: ["all", "last", "none"], value: "all" },
   { key: "fontSize", cat: "editor", kind: "number", min: 8, max: 40, value: 14 },
   // A font of the list or an own name (fonts.js); empty: the default fonts.

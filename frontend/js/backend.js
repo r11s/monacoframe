@@ -1,5 +1,5 @@
 // backend.js: the only file that knows Wails. All calls to the Go program and
-// all events from it go through here (the Go side is controller.go).
+// all events from it go through here (the Go side is controller.go and internal/).
 
 import { Call, Events } from "/wails/runtime.js";
 
@@ -54,16 +54,16 @@ export const saveSession = json => Call.ByName(files + "SaveSession", json);
 // keeping them.
 export const loadSettings = () => Call.ByName(files + "LoadSettings");
 export const saveSettings = json => Call.ByName(files + "SaveSettings", json);
-// The folders and files opened last (recent.go): [{ kind: "folder" | "file", path }], the newest first,
+// The folders and files opened last (internal/store/recent.go): [{ kind: "folder" | "file", path }], the newest first,
 // without those that are gone. NoteRecent adds one, ClearRecent empties the list.
 export const recent = () => Call.ByName(files + "Recent");
 export const noteRecent = (kind, path) => Call.ByName(files + "NoteRecent", kind, path);
 export const clearRecent = () => Call.ByName(files + "ClearRecent");
-// The color schemes of the user (themes.go): { dir, files: [{ kind, file, path, text, err, detail }], cut, err }.
+// The color schemes of the user (internal/themes): { dir, files: [{ kind, file, path, text, err, detail }], cut, err }.
 // CreateTheme makes a new file (kind "vim" or "monaco", file ends in .json); it never replaces one.
 export const themeFiles = () => Call.ByName(files + "ThemeFiles");
 export const createTheme = (kind, file, text) => Call.ByName(files + "CreateTheme", kind, file, text);
-// The plugins (plugins.go): { dir, plugins: [{ id, name, version, description, license, source, dir, schemes (the text),
+// The plugins (internal/plugins): { dir, plugins: [{ id, name, version, description, license, source, dir, schemes (the text),
 // err, detail }], cut }.
 export const pluginFiles = () => Call.ByName(files + "PluginFiles");
 // Install a plugin: the user chooses a folder (kind "folder") or a .zip file (kind "zip"); the answer has the id in

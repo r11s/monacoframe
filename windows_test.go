@@ -5,11 +5,13 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"monacoframe/internal/store"
 )
 
 func TestCascade(t *testing.T) {
-	got := cascade(windowState{X: 100, Y: 50, Width: 900, Height: 600, Maximised: true})
-	want := windowState{X: 100 + cascadeStep, Y: 50 + cascadeStep, Width: 900, Height: 600}
+	got := cascade(store.WindowState{X: 100, Y: 50, Width: 900, Height: 600, Maximised: true})
+	want := store.WindowState{X: 100 + cascadeStep, Y: 50 + cascadeStep, Width: 900, Height: 600}
 	if got != want {
 		t.Errorf("cascade: %+v, want %+v", got, want)
 	}

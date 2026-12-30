@@ -1,0 +1,7 @@
+{
+  "title": "Check and build",
+  "description": "The three checks, and when they all pass the build. Close MonacoFrame first. The MonacoFrame that is open keeps the old version until you start it again.",
+  "group": "Build",
+  "order": 0,
+  "steps": ["go-vet", "go-test", "npm-test", "build"]
+}

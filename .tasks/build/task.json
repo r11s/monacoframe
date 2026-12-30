@@ -1,0 +1,24 @@
+{
+  "title": "Build",
+  "description": "Builds monacoframe for this system (build-windows.ps1, build-macos.sh or build-unix.sh). Close MonacoFrame first, otherwise the file cannot be written. The MonacoFrame that is open keeps the old version until you start it again.",
+  "group": "Build",
+  "order": 1,
+  "command": {
+    "windows": [
+      "powershell",
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      "{project}/build-windows.ps1"
+    ],
+    "darwin": [
+      "sh",
+      "{project}/build-macos.sh"
+    ],
+    "default": [
+      "sh",
+      "{project}/build-unix.sh"
+    ]
+  }
+}

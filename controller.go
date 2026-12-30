@@ -23,6 +23,11 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"monacoframe/internal/files"
+	"monacoframe/internal/platform"
+	"monacoframe/internal/problem"
+	"monacoframe/internal/store"
 )
 
 // Result is the answer of all methods of FileService.
@@ -31,7 +36,7 @@ type Result struct {
 	Name      string `json:"name"`
 	Text      string `json:"text"`
 	BOM       bool   `json:"bom"`
-	Stamp     string `json:"stamp"`     // which content the file has (see Document)
+	Stamp     string `json:"stamp"`     // which content the file has (see files.Document)
 	Binary    bool   `json:"binary"`    // the file is no text: the interface shows it as hex (hex.go)
 	Size      int64  `json:"size"`      // the size of a binary file
 	Image     string `json:"image"`     // a picture (image.go): its bytes as base64, then Text is empty
@@ -60,7 +65,7 @@ type FileService struct {
 	bundled      fs.FS  // the plugins that come with the program (frontend/plugins), nil for none
 
 	// all protected by mu
-	session   Session         // the last one, from the file
+	session   store.Session   // the last one, from the file
 	windows   []*winState     // the windows that are open, the oldest first
 	quitting  bool            // the program is to end: the windows are asked one after the other
 	asked     map[string]bool // the windows that were asked while quitting
@@ -69,7 +74,7 @@ type FileService struct {
 
 // fail turns an error into a Result.
 func fail(err error, name string) Result {
-	var ce *CodeError
+	var ce *problem.Error
 	if errors.As(err, &ce) {
 		return Result{Err: ce.Code, Detail: ce.Detail, Name: name}
 	}
@@ -77,24 +82,24 @@ func fail(err error, name string) Result {
 	return Result{Err: "system", Detail: err.Error(), Name: name}
 }
 
-func fromDocument(doc Document) Result {
+func fromDocument(doc files.Document) Result {
 	return Result{Path: doc.Path, Name: doc.Name, Text: doc.Text, BOM: doc.BOM, Stamp: doc.Stamp}
 }
 
 // read reads a file for the user interface: a picture (by its ending) as bytes, anything else as text.
 func (s *FileService) read(path string) Result {
-	if imageMime(path) != "" {
-		pic, err := readPicture(path)
+	if files.ImageMime(path) != "" {
+		pic, err := files.ReadPicture(path)
 		if err != nil {
 			return fail(err, filepath.Base(path))
 		}
 		s.remember(pic.Path)
 		return Result{Path: pic.Path, Name: pic.Name, Mime: pic.Mime, Image: base64.StdEncoding.EncodeToString(pic.Data)}
 	}
-	doc, err := readDocument(path)
+	doc, err := files.ReadDocument(path)
 	if err != nil {
-		var ce *CodeError
-		if errors.As(err, &ce) && ce.Code == errBinary {
+		var ce *problem.Error
+		if errors.As(err, &ce) && ce.Code == problem.Binary {
 			result := binaryResult(path)
 			if result.Err == "" {
 				s.remember(result.Path)
@@ -116,9 +121,9 @@ func (s *FileService) StartFiles(ctx context.Context) []Result {
 		return results
 	}
 	s.mu.Lock()
-	files := slices.Clone(ws.startFiles)
+	paths := slices.Clone(ws.startFiles)
 	s.mu.Unlock()
-	for _, path := range files {
+	for _, path := range paths {
 		results = append(results, s.read(path))
 	}
 	return results
@@ -162,17 +167,17 @@ func (s *FileService) OpenFolderDialog(ctx context.Context) Result {
 
 // ListResult is the answer of ListDir.
 type ListResult struct {
-	Entries []Entry `json:"entries"`
-	Err     string  `json:"err"`
-	Detail  string  `json:"detail"`
+	Entries []files.Entry `json:"entries"`
+	Err     string        `json:"err"`
+	Detail  string        `json:"detail"`
 }
 
 // ListDir lists a folder for the file tree.
 func (s *FileService) ListDir(path string) ListResult {
-	entries, err := listDirectory(path)
+	entries, err := files.ListDirectory(path)
 	if err != nil {
 		failed := fail(err, filepath.Base(path))
-		return ListResult{Entries: []Entry{}, Err: failed.Err, Detail: failed.Detail}
+		return ListResult{Entries: []files.Entry{}, Err: failed.Err, Detail: failed.Detail}
 	}
 	return ListResult{Entries: entries}
 }
@@ -180,19 +185,19 @@ func (s *FileService) ListDir(path string) ListResult {
 // FilesResult is the answer of ListFiles.
 type FilesResult struct {
 	Files  []string `json:"files"` // relative to the folder, "/" as separator
-	Cut    bool     `json:"cut"`   // the folder has more files than maxFiles
+	Cut    bool     `json:"cut"`   // the folder has more files than files.MaxFiles
 	Err    string   `json:"err"`
 	Detail string   `json:"detail"`
 }
 
 // ListFiles lists all files below a folder for Quick Open.
 func (s *FileService) ListFiles(root string) FilesResult {
-	files, cut, err := listFiles(root, maxFiles)
+	list, cut, err := files.ListFiles(root, files.MaxFiles)
 	if err != nil {
 		failed := fail(err, filepath.Base(root))
 		return FilesResult{Files: []string{}, Err: failed.Err, Detail: failed.Detail}
 	}
-	return FilesResult{Files: files, Cut: cut}
+	return FilesResult{Files: list, Cut: cut}
 }
 
 // The context menu of the file tree. Each of these gives a Result: Path is the path of the new
@@ -200,7 +205,7 @@ func (s *FileService) ListFiles(root string) FilesResult {
 
 // CreateFile makes an empty file in a folder.
 func (s *FileService) CreateFile(dir, name string) Result {
-	path, err := createFile(dir, name)
+	path, err := files.CreateFile(dir, name)
 	if err != nil {
 		return fail(err, name)
 	}
@@ -209,7 +214,7 @@ func (s *FileService) CreateFile(dir, name string) Result {
 
 // CreateFolder makes a folder in a folder.
 func (s *FileService) CreateFolder(dir, name string) Result {
-	path, err := createFolder(dir, name)
+	path, err := files.CreateFolder(dir, name)
 	if err != nil {
 		return fail(err, name)
 	}
@@ -218,7 +223,7 @@ func (s *FileService) CreateFolder(dir, name string) Result {
 
 // Rename gives a file or folder another name.
 func (s *FileService) Rename(path, name string) Result {
-	target, err := renamePath(path, name)
+	target, err := files.RenamePath(path, name)
 	if err != nil {
 		return fail(err, name)
 	}
@@ -227,7 +232,7 @@ func (s *FileService) Rename(path, name string) Result {
 
 // Copy copies a file or folder into a folder.
 func (s *FileService) Copy(path, dir string) Result {
-	target, err := copyInto(path, dir)
+	target, err := files.CopyInto(path, dir)
 	if err != nil {
 		return fail(err, filepath.Base(path))
 	}
@@ -236,17 +241,17 @@ func (s *FileService) Copy(path, dir string) Result {
 
 // Move moves a file or folder into a folder.
 func (s *FileService) Move(path, dir string) Result {
-	target, err := moveInto(path, dir)
+	target, err := files.MoveInto(path, dir)
 	if err != nil {
 		return fail(err, filepath.Base(path))
 	}
 	return Result{Path: target, Name: filepath.Base(target)}
 }
 
-// Trash puts a file or folder into the trash of the system. If that does not work the error is
+// Trash puts a file or folder into the platform.Trash of the system. If that does not work the error is
 // "noTrash" and the user interface asks whether to delete it for good (Delete).
 func (s *FileService) Trash(path string) Result {
-	if err := moveToTrash(path); err != nil {
+	if err := files.MoveToTrash(path); err != nil {
 		return fail(err, filepath.Base(path))
 	}
 	return Result{Path: path, Name: filepath.Base(path)}
@@ -254,7 +259,7 @@ func (s *FileService) Trash(path string) Result {
 
 // Delete deletes a file or folder for good.
 func (s *FileService) Delete(path string) Result {
-	if err := removePath(path); err != nil {
+	if err := files.RemovePath(path); err != nil {
 		return fail(err, filepath.Base(path))
 	}
 	return Result{Path: path, Name: filepath.Base(path)}
@@ -262,7 +267,7 @@ func (s *FileService) Delete(path string) Result {
 
 // Reveal shows a file or folder in the file manager of the system.
 func (s *FileService) Reveal(path string) Result {
-	if err := reveal(path); err != nil {
+	if err := platform.Reveal(path); err != nil {
 		return fail(err, filepath.Base(path))
 	}
 	return Result{Path: path, Name: filepath.Base(path)}
@@ -296,13 +301,13 @@ func (s *FileService) OpenDialog(ctx context.Context) Result {
 // nothing is written and the error is "changed". An empty stamp skips the
 // check (the user decided to overwrite).
 func (s *FileService) Save(path, text string, withBOM bool, stamp string) Result {
-	if err := checkUnchanged(path, stamp); err != nil {
+	if err := files.CheckUnchanged(path, stamp); err != nil {
 		return fail(err, filepath.Base(path))
 	}
-	if err := writeDocument(path, text, withBOM); err != nil {
+	if err := files.WriteDocument(path, text, withBOM); err != nil {
 		return fail(err, filepath.Base(path))
 	}
-	return Result{Path: path, Name: filepath.Base(path), Stamp: stampOf(encodeText(text, withBOM))}
+	return Result{Path: path, Name: filepath.Base(path), Stamp: files.StampOf(files.EncodeText(text, withBOM))}
 }
 
 // SaveAs lets the user choose a name and writes the text there. name is the
@@ -322,12 +327,12 @@ func (s *FileService) SaveAs(ctx context.Context, name, text string, withBOM boo
 	if err != nil {
 		return fail(err, name)
 	}
-	if err := writeDocument(path, text, withBOM); err != nil {
+	if err := files.WriteDocument(path, text, withBOM); err != nil {
 		return fail(err, filepath.Base(path))
 	}
 	s.remember(path)
 	abs, _ := filepath.Abs(path)
-	return Result{Path: abs, Name: filepath.Base(abs), Stamp: stampOf(encodeText(text, withBOM))}
+	return Result{Path: abs, Name: filepath.Base(abs), Stamp: files.StampOf(files.EncodeText(text, withBOM))}
 }
 
 // SetTitle sets the title of the window.
@@ -354,7 +359,7 @@ func (s *FileService) LoadSession(ctx context.Context) string {
 // SaveSession keeps the part of the session that belongs to the user interface of this window,
 // together with the places of all windows.
 func (s *FileService) SaveSession(ctx context.Context, ui string) {
-	if len(ui) > maxSessionUI || !json.Valid([]byte(ui)) {
+	if len(ui) > store.MaxSessionUI || !json.Valid([]byte(ui)) {
 		return
 	}
 	ws := s.windowOf(ctx)
@@ -377,11 +382,11 @@ func (s *FileService) SaveSession(ctx context.Context, ui string) {
 
 // LoadSettings gives the settings of the user as JSON text ("" if there are
 // none yet).
-func (s *FileService) LoadSettings() string { return loadSettings(s.settingsFile) }
+func (s *FileService) LoadSettings() string { return store.LoadSettings(s.settingsFile) }
 
 // SaveSettings keeps the settings (a JSON text).
 func (s *FileService) SaveSettings(text string) {
-	if err := saveSettings(s.settingsFile, text); err != nil {
+	if err := store.SaveSettings(s.settingsFile, text); err != nil {
 		log.Print(err)
 		return
 	}
@@ -407,12 +412,6 @@ func cancelled(path string, err error) bool {
 		return strings.Contains(strings.ToLower(err.Error()), "cancel")
 	}
 	return path == ""
-}
-
-// isFolder: does the path name an existing folder?
-func isFolder(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.IsDir()
 }
 
 // remember keeps the folder for the next dialog.

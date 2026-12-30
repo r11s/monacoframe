@@ -1,5 +1,18 @@
 {
+  "name": "MonacoFrame",
   "groups": [
+    {
+      "name": "Check",
+      "color": "#2e8b6f"
+    },
+    {
+      "name": "Build",
+      "color": "#a35a17"
+    },
+    {
+      "name": "Bundles",
+      "collapsed": true
+    },
     {
       "name": "Git",
       "color": "#8250a8"

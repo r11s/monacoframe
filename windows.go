@@ -4,6 +4,8 @@
 // the call, see windowOf); an event that is meant for one window carries the name of the window
 // (events reach all windows).
 //
+// Closing and quitting are in closing.go, the start of the program in launch.go.
+//
 // Closing: the close button closes one window. The window asks about its unsaved changes first
 // (the user interface does that), then CloseWindow ends it. Quit (File > Quit, Cmd+Q) goes
 // through all windows, one after the other, and keeps all of them in the session. The last window
@@ -26,6 +28,9 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+
+	"monacoframe/internal/problem"
+	"monacoframe/internal/store"
 )
 
 // cascadeStep is how far a new window lies from the one it was opened from.
@@ -34,7 +39,7 @@ const cascadeStep = 36
 // errors of the windows (texts: err_<code> in i18n.js)
 const (
 	errNotFolder      = "notFolder"      // the path is no folder
-	errTooManyWindows = "tooManyWindows" // maxWindows windows are open
+	errTooManyWindows = "tooManyWindows" // store.MaxWindows windows are open
 )
 
 // winState is a window with what Go knows about it.
@@ -42,7 +47,7 @@ type winState struct {
 	id      string // the name in the session, and the name the user interface knows
 	win     *application.WebviewWindow
 	memory  *windowMemory
-	initial *windowState // where it is put when the user interface starts, nil: where the system put it
+	initial *store.WindowState // where it is put when the user interface starts, nil: where the system put it
 
 	ready      atomic.Bool // the user interface is running and answers on closing
 	allowClose atomic.Bool // the user interface said: close now
@@ -66,37 +71,11 @@ func (ws *winState) bringToFront() {
 }
 
 // cascade is where a window lies that is opened from a window with this state.
-func cascade(from windowState) windowState {
+func cascade(from store.WindowState) store.WindowState {
 	from.X += cascadeStep
 	from.Y += cascadeStep
 	from.Maximised = false
 	return from
-}
-
-// splitArgs sorts the arguments of the command line: the first folder is the one to show, all
-// files are to be opened. Relative paths are taken from the folder wd (the current one if wd is
-// empty).
-func splitArgs(args []string, wd string) (folder string, files []string) {
-	for _, arg := range args {
-		if arg == "" || strings.HasPrefix(arg, "-psn_") { // macOS adds one when a program is started from the Finder
-			continue
-		}
-		path := arg
-		if wd != "" && !filepath.IsAbs(path) {
-			path = filepath.Join(wd, path)
-		}
-		if abs, err := filepath.Abs(path); err == nil {
-			path = abs
-		}
-		if isFolder(path) {
-			if folder == "" {
-				folder = path
-			}
-			continue
-		}
-		files = append(files, path)
-	}
-	return folder, files
 }
 
 // sameFolderPath: do both paths name the same folder?
@@ -113,54 +92,29 @@ func sameFolderPath(a, b string) bool {
 	return errA == nil && errB == nil && os.SameFile(oa, ob)
 }
 
-// startWindows opens the windows of the start: those of the last session as the setting says, or
-// one empty window. The folder and files of the command line go to the window that was used last.
-func (s *FileService) startWindows(mode, folder string, files []string) {
-	s.mu.Lock()
-	records := toRestore(s.session.Windows, mode)
-	if len(records) == 0 {
-		records = []WindowRecord{{ID: newID()}}
-	}
-	// The windows that do not come back are forgotten.
-	s.session.Windows = slices.Clone(records)
-	s.mu.Unlock()
-
-	target := -1
-	if folder != "" || len(files) > 0 {
-		target = newest(records)
-	}
-	for i, rec := range records {
-		if i == target {
-			s.createWindow(rec, folder, files)
-		} else {
-			s.createWindow(rec, "", nil)
-		}
-	}
-}
-
 // createWindow opens a window for the record.
-func (s *FileService) createWindow(rec WindowRecord, folder string, files []string) *winState {
+func (s *FileService) createWindow(rec store.WindowRecord, folder string, paths []string) *winState {
 	options := application.WebviewWindowOptions{
 		Title:     "MonacoFrame",
 		Width:     standardWidth,
 		Height:    standardHeight,
-		MinWidth:  minWidth,
-		MinHeight: minHeight,
+		MinWidth:  store.MinWidth,
+		MinHeight: store.MinHeight,
 		URL:       "/",
 	}
 	// The window as it was when closed. If it is not on any screen now, placeWindow puts it right.
-	if usable(rec.Window) {
+	if store.Usable(rec.Window) {
 		options.InitialPosition = application.WindowXY
 		options.X, options.Y = rec.Window.X, rec.Window.Y
 		options.Width, options.Height = rec.Window.Width, rec.Window.Height
 	}
-	ws := &winState{id: rec.ID, initial: rec.Window, startFolder: folder, startFiles: files}
+	ws := &winState{id: rec.ID, initial: rec.Window, startFolder: folder, startFiles: paths}
 	// The window is known to the program before it exists for the system: its user interface asks
 	// for it as soon as it runs.
 	win := s.app.Window.NewWithOptions(options)
 	ws.win = win
-	ws.memory = &windowMemory{win: win, minW: minWidth, minH: minHeight}
-	if usable(rec.Window) {
+	ws.memory = &windowMemory{win: win, minW: store.MinWidth, minH: store.MinHeight}
+	if store.Usable(rec.Window) {
 		ws.memory.load(*rec.Window)
 	}
 	s.mu.Lock()
@@ -206,7 +160,7 @@ func (s *FileService) windowGone(ws *winState) {
 
 // find is the record of the window in the session, nil if there is none (a window that was closed
 // on purpose has none). The caller holds mu. The pointer is good until the next change of the list.
-func (s *FileService) find(id string) *WindowRecord {
+func (s *FileService) find(id string) *store.WindowRecord {
 	for i := range s.session.Windows {
 		if s.session.Windows[i].ID == id {
 			return &s.session.Windows[i]
@@ -216,11 +170,11 @@ func (s *FileService) find(id string) *WindowRecord {
 }
 
 // record is the record of the window in the session; it is made if there is none. The caller holds mu.
-func (s *FileService) record(id string) *WindowRecord {
+func (s *FileService) record(id string) *store.WindowRecord {
 	if rec := s.find(id); rec != nil {
 		return rec
 	}
-	s.session.Windows = append(s.session.Windows, WindowRecord{ID: id})
+	s.session.Windows = append(s.session.Windows, store.WindowRecord{ID: id})
 	return &s.session.Windows[len(s.session.Windows)-1]
 }
 
@@ -307,27 +261,27 @@ func (s *FileService) markSeen(ws *winState) {
 
 // openWindow opens a window of its own; from is the window it comes from (it gives size and place).
 // A window that shows folder is used if there is one.
-func (s *FileService) openWindow(from *winState, folder string, files []string) Result {
-	if folder != "" && len(files) == 0 {
+func (s *FileService) openWindow(from *winState, folder string, paths []string) Result {
+	if folder != "" && len(paths) == 0 {
 		if ws := s.windowWithFolder(folder); ws != nil {
 			ws.bringToFront()
 			return Result{Path: folder, Name: filepath.Base(folder)}
 		}
 	}
 	s.mu.Lock()
-	full := len(s.windows) >= maxWindows
+	full := len(s.windows) >= store.MaxWindows
 	s.mu.Unlock()
 	if full {
-		return Result{Err: errTooManyWindows, Detail: strconv.Itoa(maxWindows)}
+		return Result{Err: errTooManyWindows, Detail: strconv.Itoa(store.MaxWindows)}
 	}
-	rec := WindowRecord{ID: newID(), Seen: time.Now().UnixMilli()}
+	rec := store.WindowRecord{ID: store.NewID(), Seen: time.Now().UnixMilli()}
 	if from != nil {
-		if state, known := from.memory.current(); known && usable(&state) {
+		if state, known := from.memory.current(); known && store.Usable(&state) {
 			placed := cascade(state)
 			rec.Window = &placed
 		}
 	}
-	s.createWindow(rec, folder, files)
+	s.createWindow(rec, folder, paths)
 	return Result{Path: folder, Name: filepath.Base(folder)}
 }
 
@@ -369,25 +323,10 @@ func (s *FileService) OpenFolderWindow(ctx context.Context, path string) Result 
 		return fail(err, filepath.Base(abs))
 	}
 	if !info.IsDir() {
-		return fail(&CodeError{errNotFolder, abs}, filepath.Base(abs))
+		return fail(problem.New(errNotFolder, abs), filepath.Base(abs))
 	}
 	s.rememberDir(abs)
 	return s.openWindow(s.windowOf(ctx), abs, nil)
-}
-
-// secondLaunch is called when the program is started again while it runs: what the command line
-// names is opened in a window of this program.
-func (s *FileService) secondLaunch(args []string, wd string) {
-	folder, files := splitArgs(args, wd)
-	if folder == "" && len(files) == 0 {
-		if ws := s.currentWindow(); ws != nil {
-			ws.bringToFront()
-		}
-		return
-	}
-	if result := s.openWindow(s.currentWindow(), folder, files); result.Err != "" {
-		log.Print("second launch: ", result.Err)
-	}
 }
 
 // SetFolder tells the folder of the file tree of the window, "" when there is none. The web server
@@ -418,7 +357,7 @@ func (s *FileService) WindowKey(ctx context.Context) string {
 // placeWindow puts the window where it was, if that is still on a screen.
 func (s *FileService) placeWindow(ws *winState) {
 	saved := ws.initial
-	if !usable(saved) {
+	if !store.Usable(saved) {
 		return
 	}
 	var areas []application.Rect
@@ -464,11 +403,11 @@ func (s *FileService) write() {
 			}
 		}
 	}
-	snapshot := Session{Windows: slices.Clone(s.session.Windows)}
+	snapshot := store.Session{Windows: slices.Clone(s.session.Windows)}
 	s.mu.Unlock()
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	if err := saveSession(s.sessionFile, snapshot); err != nil {
+	if err := store.SaveSession(s.sessionFile, snapshot); err != nil {
 		log.Print(err)
 	}
 }
@@ -484,143 +423,4 @@ func (s *FileService) shutdown() {
 	}
 	s.mu.Unlock()
 	s.write()
-}
-
-// --- Closing and quitting ---
-
-// CloseInfo is the answer of CloseInfo: what the user interface needs to ask the right question.
-type CloseInfo struct {
-	Windows  int  `json:"windows"`  // how many windows are open
-	Quitting bool `json:"quitting"` // the whole program is to end (all windows close one after the other)
-	Later    bool `json:"later"`    // ... and this is not the first window that is asked
-}
-
-// CloseInfo says how the window is closed.
-func (s *FileService) CloseInfo(ctx context.Context) CloseInfo {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	info := CloseInfo{Quitting: s.quitting, Later: s.quitting && len(s.asked) > 1}
-	for _, ws := range s.windows {
-		if !ws.closing {
-			info.Windows++
-		}
-	}
-	return info
-}
-
-// QuitAll starts the end of the whole program (File > Quit): every window is asked, one after the other,
-// beginning with this one.
-func (s *FileService) QuitAll(ctx context.Context) {
-	s.startQuit(s.windowOf(ctx))
-}
-
-// CancelClose is called by a window whose user said "Cancel" to the question about closing: a
-// quit that is under way ends.
-func (s *FileService) CancelClose() {
-	s.mu.Lock()
-	s.quitting = false
-	s.asked = nil
-	s.mu.Unlock()
-}
-
-// startQuit begins the end of the program, with window first (nil: the one in front).
-func (s *FileService) startQuit(first *winState) {
-	s.mu.Lock()
-	s.quitting = true
-	s.asked = map[string]bool{}
-	s.mu.Unlock()
-	s.askNext(first)
-}
-
-// askNext asks the next window to close. If there is none the program ends.
-func (s *FileService) askNext(prefer *winState) {
-	if prefer == nil {
-		prefer = s.currentWindow()
-	}
-	s.mu.Lock()
-	if !s.quitting { // the user said "Cancel" in the meantime
-		s.mu.Unlock()
-		return
-	}
-	var next *winState
-	for _, ws := range append([]*winState{prefer}, s.windows...) {
-		if ws != nil && !ws.closing && ws.ready.Load() && !s.asked[ws.id] && slices.Contains(s.windows, ws) {
-			next = ws
-			break
-		}
-	}
-	if next != nil {
-		s.asked[next.id] = true
-	}
-	s.mu.Unlock()
-	if next == nil {
-		s.forceQuit.Store(true)
-		s.write()
-		s.app.Quit()
-		return
-	}
-	next.bringToFront()
-	s.app.Event.Emit("app:closing", next.id)
-}
-
-// shouldQuit is asked when the whole program is to end from outside of the windows (Cmd+Q and the
-// Dock on macOS). The user interfaces ask about unsaved changes first.
-func (s *FileService) shouldQuit() bool {
-	if s.forceQuit.Load() {
-		return true
-	}
-	ready := false
-	s.mu.Lock()
-	for _, ws := range s.windows {
-		ready = ready || ws.ready.Load()
-	}
-	s.mu.Unlock()
-	if !ready {
-		return true
-	}
-	s.startQuit(nil)
-	return false
-}
-
-// CloseWindow ends the window, after its user interface has settled unsaved changes. The last
-// window ends the program. While the program is quitting, the next window is asked.
-func (s *FileService) CloseWindow(ctx context.Context) {
-	ws := s.windowOf(ctx)
-	if ws == nil {
-		return
-	}
-	ws.allowClose.Store(true)
-	ws.memory.note()
-	s.mu.Lock()
-	others := 0
-	for _, other := range s.windows {
-		if other != ws && !other.closing {
-			others++
-		}
-	}
-	quitting := s.quitting
-	ws.closing = true
-	if !quitting && others > 0 {
-		// The user closed this window on purpose: it does not come back.
-		s.session.Windows = slices.DeleteFunc(s.session.Windows, func(rec WindowRecord) bool { return rec.ID == ws.id })
-	}
-	s.mu.Unlock()
-
-	if others == 0 {
-		s.forceQuit.Store(true)
-		s.write()
-		s.app.Quit()
-		return
-	}
-	if !quitting {
-		s.write()
-	}
-	// Not inside the call of this window: it ends with the window.
-	go func() {
-		time.Sleep(30 * time.Millisecond)
-		ws.win.Close()
-		if quitting {
-			s.askNext(nil)
-		}
-	}()
 }

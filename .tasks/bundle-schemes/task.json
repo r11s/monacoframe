@@ -1,0 +1,10 @@
+{
+  "title": "Vim color schemes",
+  "description": "npm run build-schemes: makes the plugin frontend/plugins/vim-colors from the themes in tools/themes/. To take newer themes from vim-semantic, run node tools/build-schemes.mjs <folder> by hand.",
+  "group": "Bundles",
+  "order": 3,
+  "command": ["npm", "run", "build-schemes"],
+  "when": {
+    "exists": "node_modules/esbuild"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Install packages",
+  "description": "npm install: fetches esbuild, Monaco, marked and DOMPurify. Only the tasks of the group Bundles need them; the program and npm test do not. Locked when they are there already.",
+  "group": "Bundles",
+  "order": 0,
+  "command": ["npm", "install"],
+  "when": {
+    "missing": "node_modules/esbuild"
+  }
+}

@@ -19,7 +19,7 @@ Wails talks to the system's window library through C.
 - **macOS:** the Xcode command line tools, `xcode-select --install`.
 
     go mod tidy        # once: downloads Wails and writes go.sum
-    go test ./...      # tests of the model
+    go test ./...      # tests of the Go code (all packages)
     npm test           # tests of the search, texts, settings and shortcuts (needs only Node)
     ./build-unix.sh    # Linux  (macOS: ./build-macos.sh, Windows: .\build-windows.ps1)
 
@@ -77,11 +77,38 @@ script waits until you have closed it (it never closes it itself).
 
 | Part | Files |
 | --- | --- |
-| Model: reads and writes text files | `model.go`, `model_test.go`, `settings.go`, `session.go`, `recent.go`, `themes.go`, `plugins.go`, `plugininstall.go`, `pluginfiles.go` |
-| Controller: dialogs and calls from the window | `controller.go`, `windows.go`, `window.go`, `frontend/js/app.js` |
+| Model: files, settings, session, plugins (no Wails) | `internal/` (see the map below) |
+| Controller: dialogs and calls from the window | `controller.go`, `windows.go`, `closing.go`, `launch.go`, `window.go`, `pluginservice.go`, `themes.go`, `page.go`, `hex.go`, `recent.go`, `webservice.go`, `frontend/js/app.js` |
 | View: the page with Monaco | `frontend/index.html`, `style.css`, `js/view.js` |
 
 `main.go` only connects the parts. `frontend/js/backend.js` is the only file that knows Wails.
+
+### Map of the Go code
+
+The packages in `internal/` know nothing about Wails and can be read (and tested with `go test ./...`) one by one. The files
+in the top folder are the glue: `FileService` with the methods that the window calls, the dialogs, the windows and the menu.
+
+| Package | What it does |
+| --- | --- |
+| `internal/problem` | the one kind of error that the window can explain: a code and a detail (`err_<code>` in `i18n.js`) |
+| `internal/files` | read and write text files (encoding, line ends, checks), list folders, create, rename, copy, move, trash, pictures, the hex view |
+| `internal/store` | what is kept between two runs in `~/.monacoframe`: session (the windows), settings, recent folders and files |
+| `internal/themes` | the color scheme files of the user (`~/.monacoframe/themes`) |
+| `internal/plugins` | find, read, install, remove, switch off and on the plugins; serve the files of the plugins of the user |
+| `internal/page` | the files of an HTML page that is shown in the view (only below its folder) |
+| `internal/platform` | the things that differ by system: trash, show in the file manager, open a link, one program at a time |
+| `internal/web` | the small web server for View > Open in Browser (with the Markdown page in `assets/`) |
+
+| File in the top folder | What it does |
+| --- | --- |
+| `main.go`, `version.go` | start, put the parts together, version and build time |
+| `controller.go` | `FileService`: the calls from the window and the dialogs, the answer type `Result` |
+| `windows.go`, `closing.go`, `launch.go`, `window.go` | the windows (one record for each), closing and quitting, the command line, size and place |
+| `pluginservice.go`, `themes.go`, `recent.go`, `page.go`, `hex.go` | the methods of `FileService` for plugins, color schemes, recent lists, HTML pages, the hex view |
+| `webservice.go` | connects the web server to the windows |
+| `appmenu_*.go`, `icon_*.go` | the menu of macOS, the icon |
+
+To read the program: `main.go` -> `controller.go` -> the package that the method calls.
 
 ## Menu bar
 
@@ -187,7 +214,7 @@ that uses it asks first.
 
 A folder or file is noted when the user opens it (menu, tree, Quick Open, command line, a link in the view), not when the last session is
 built again. It is kept by Go in `recent.json` next to `session.json` and read and written anew each time, so several windows do not
-overwrite each other (`recent.go`, tested with `go test`).
+overwrite each other (`internal/store/recent.go`, tested with `go test`).
 
 ## Hex view
 
@@ -248,7 +275,7 @@ in the file tree) show a file in the browser of the system:
   lines wrap. On paper it is black on white; with a dark color scheme the syntax colors are left out too, a light scheme keeps them.
   The page is a copy: show it again after a change. The pages are in a temporary folder that is removed when MonacoFrame ends.
 
-The server is in the folder `web/` (standard library only, tested with `go test ./web`), connected by `webservice.go`. It listens on
+The server is in the folder `internal/web/` (standard library only, tested with `go test ./internal/web`), connected by `webservice.go`. It listens on
 `127.0.0.1` only, answers only to the names `localhost`, `127.0.0.1` and `*.localhost` (against DNS rebinding), reads files and
 writes nothing; files and folders whose name starts with a dot (`.git`, `.env`) are never sent, and no link leads out of the folder.
 It is started by the first use and ends with MonacoFrame. The pages for printing are made by `frontend/js/export.js` and `preview.js`.
@@ -342,7 +369,7 @@ at most 50 of each kind and 64 KB of each file. The settings (`settings.json`, `
 (`editor.background`, `editor.selectionBackground`, `editorLineNumber.foreground` ...). Such a scheme colors with Monaco's own rules, not with
 the ones of Vim, and brackets get Monaco's colors by depth. The names of the colors are in the documentation of Monaco and VS Code.
 
-Behind it: `themes.go` (reads the folder, makes a file; `go test`), `frontend/js/schemeimport.js` (files <-> schemes, pure functions,
+Behind it: `internal/themes` (reads the folder, makes a file; `go test`), `frontend/js/schemeimport.js` (files <-> schemes, pure functions,
 tested in `tools/test-logic.mjs`), `schemebuild.js` (colors and rules that this and `tools/build-schemes.mjs` share), `ownschemes.js` (loads
 them while the program runs; `schemes.js` has the list `own` and asks it in `find`, `ids`, `nameOf`).
 
@@ -397,10 +424,10 @@ MonacoFrame loads with `import()` when the plugin is on, and that gives `start(m
 All files of the plugin are copied (at most 2000 files, 40 MB, 8 MB for one file, 6 folders deep; names with letters, digits and `._- `,
 no names that begin with a dot, no links), because the module loads more files (a Web Worker, data). Before that a question tells that
 the plugin brings program code, which runs with the rights of the program; the answer is "Install" or "Cancel". The files are served to the
-window as `/plugins/<id>/<path>` by `pluginfiles.go` from `~/.monacoframe/plugins` (`os.Root`: no way out of the folder, not by `..`, not by a link; only
+window as `/plugins/<id>/<path>` by `internal/plugins/files.go` from `~/.monacoframe/plugins` (`os.Root`: no way out of the folder, not by `..`, not by a link; only
 `GET` and `HEAD`). Only the first colorizer that is on and in order is used. If its module does not load, Help > Plugins … says why.
 
-Behind it: `plugins.go` (finds and reads the folders, `plugins_test.go`), `plugininstall.go` (install, remove, switch off and on, `plugininstall_test.go`), `pluginfiles.go` (the files of the plugins of the user for the window), `frontend/js/pluginparse.js` (checks the data, pure
+Behind it: `internal/plugins/plugins.go` (finds and reads the folders), `install.go` (install, remove, switch off and on), `files.go` (the files of the plugins of the user for the window), `frontend/js/pluginparse.js` (checks the data, pure
 functions, tested in `tools/test-logic.mjs`), `plugins.js` (asks Go and hands the schemes to `schemes.js`), `vimcolor.js` (loads and uses the colorizer). `node tools/build-schemes.mjs`
 makes `frontend/plugins/vim-colors/` from the themes in `tools/themes/`.
 

@@ -1,0 +1,10 @@
+{
+  "title": "Bundle Markdown",
+  "description": "npm run build-markdown: makes the Markdown renderer (marked and DOMPurify) in frontend/vendor/markdown/ and the files of the web server for the Markdown page. The result is part of the repository.",
+  "group": "Bundles",
+  "order": 2,
+  "command": ["npm", "run", "build-markdown"],
+  "when": {
+    "exists": "node_modules/esbuild"
+  }
+}

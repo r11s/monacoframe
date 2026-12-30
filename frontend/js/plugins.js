@@ -1,4 +1,4 @@
-// plugins.js: the plugins at run time. Asks Go for the plugins (plugins.go: the ones that come with the program
+// plugins.js: the plugins at run time. Asks Go for the plugins (internal/plugins: the ones that come with the program
 // and those of ~/.monacoframe/plugins), checks what they give (pluginparse.js) and hands it on: today the
 // color schemes go to schemes.js, so that the list of themes, the settings and the editor see them. Read once,
 // when the program starts, before the settings (they may name a scheme of a plugin).

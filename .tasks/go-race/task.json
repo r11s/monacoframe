@@ -1,0 +1,10 @@
+{
+  "title": "go test -race",
+  "description": "The Go tests with the race detector. Needs a C compiler (gcc); without one it fails at once. Slower than go test.",
+  "group": "Go",
+  "order": 3,
+  "command": ["go", "test", "-race", "-count=1", "./..."],
+  "when": {
+    "exists": "go.mod"
+  }
+}

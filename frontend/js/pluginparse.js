@@ -1,5 +1,5 @@
 // pluginparse.js: what a plugin gives, checked. Pure functions, no page, so they can be tested with node
-// (tools/test-logic.mjs). The files come from plugins.go (the folders of frontend/plugins and
+// (tools/test-logic.mjs). The files come from internal/plugins (the folders of frontend/plugins and
 // ~/.monacoframe/plugins); a plugin runs no code, it only gives data, and this is where the data is
 // looked at before the program uses it.
 //

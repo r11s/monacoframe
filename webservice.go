@@ -18,7 +18,11 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"monacoframe/web"
+	"monacoframe/internal/files"
+	"monacoframe/internal/page"
+	"monacoframe/internal/platform"
+	"monacoframe/internal/problem"
+	"monacoframe/internal/web"
 )
 
 const (
@@ -56,7 +60,7 @@ type WebOpened struct {
 }
 
 func newWebService() *WebService {
-	s := &WebService{browser: openURL}
+	s := &WebService{browser: platform.OpenURL}
 	s.server = web.New(s.webFolder)
 	return s
 }
@@ -125,7 +129,7 @@ func (s *WebService) OpenInBrowser(ctx context.Context, file string) WebOpened {
 	s.activate(ctx)
 	name := filepath.Base(file)
 	if file == "" || !filepath.IsAbs(file) {
-		return s.fail(&CodeError{errNoName, name}, name)
+		return s.fail(problem.New(errNoName, name), name)
 	}
 	if _, err := os.Stat(file); err != nil {
 		return s.fail(err, name)
@@ -133,7 +137,7 @@ func (s *WebService) OpenInBrowser(ctx context.Context, file string) WebOpened {
 	folder := s.webFolder()
 	address := ""
 	opened := WebOpened{Started: s.server.Port() == 0}
-	if folder != "" && isFolder(folder) {
+	if folder != "" && files.IsFolder(folder) {
 		if _, err := s.server.Start(); err != nil {
 			return s.fail(err, name)
 		}
@@ -142,7 +146,7 @@ func (s *WebService) OpenInBrowser(ctx context.Context, file string) WebOpened {
 		address, err = s.server.Address(file)
 		switch {
 		case err == web.ErrSiteName:
-			return s.fail(&CodeError{errWebSiteName, name}, name)
+			return s.fail(problem.New(errWebSiteName, name), name)
 		case err == web.ErrOutside:
 			address = ""
 		case err != nil:
@@ -150,18 +154,18 @@ func (s *WebService) OpenInBrowser(ctx context.Context, file string) WebOpened {
 		}
 	}
 	if address == "" {
-		if !isHTMLName(file) {
+		if !page.IsHTMLName(file) {
 			code := errWebOutside
 			if folder == "" {
 				code = errNoFolder
 			}
-			return s.fail(&CodeError{code, folder}, name)
+			return s.fail(problem.New(code, folder), name)
 		}
 		opened.Started = false
-		address = fileURL(file)
+		address = page.FileURL(file)
 	}
 	if err := s.browser(address); err != nil {
-		return s.fail(&CodeError{errBrowserFails, address + ": " + err.Error()}, name)
+		return s.fail(problem.New(errBrowserFails, address+": "+err.Error()), name)
 	}
 	return opened
 }
@@ -171,7 +175,7 @@ func (s *WebService) OpenInBrowser(ctx context.Context, file string) WebOpened {
 func (s *WebService) exportDir() (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.exports != "" && isFolder(s.exports) {
+	if s.exports != "" && files.IsFolder(s.exports) {
 		return s.exports, nil
 	}
 	dir, err := os.MkdirTemp("", "monacoframe-html-")
@@ -210,7 +214,7 @@ func pageName(name string) string {
 // replaces the page. The web folder is not needed.
 func (s *WebService) ShowPage(source, name, html string) WebOpened {
 	if len(html) > maxPage {
-		return s.fail(&CodeError{errPageTooBig, name}, name)
+		return s.fail(problem.New(errPageTooBig, name), name)
 	}
 	dir, err := s.exportDir()
 	if err != nil {
@@ -235,7 +239,7 @@ func (s *WebService) ShowPage(source, name, html string) WebOpened {
 		return s.fail(err, name)
 	}
 	if err := s.browser(address); err != nil {
-		return s.fail(&CodeError{errBrowserFails, address + ": " + err.Error()}, name)
+		return s.fail(problem.New(errBrowserFails, address+": "+err.Error()), name)
 	}
 	return opened
 }

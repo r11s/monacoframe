@@ -1,7 +1,7 @@
 // build-markdown.mjs: makes the Markdown renderer in frontend/vendor/markdown/: `marked` and
 // DOMPurify (the versions that Monaco brings along), bundled into one file. And the files of the web
-// server for the Markdown page: web/assets/md.js (this renderer and the script web-md.js in one file)
-// and web/assets/md.css.
+// server for the Markdown page: internal/web/assets/md.js (this renderer and the script web-md.js in one file)
+// and internal/web/assets/md.css.
 //
 //   node tools/build-markdown.mjs
 //
@@ -30,8 +30,8 @@ await build({
 await writeFile(path.join(out, "README.txt"), "marked (MIT: licenses/marked-MIT.txt) and DOMPurify (Apache-2.0: licenses/dompurify-MPL-2.0-or-Apache-2.0.txt), bundled by tools/build-markdown.mjs.\n");
 console.log("markdown: frontend/vendor/markdown/marked.js");
 
-// The page of the web server (web/assets/): needs the file above.
-const assets = path.join(here, "..", "web", "assets");
+// The page of the web server (internal/web/assets/): needs the file above.
+const assets = path.join(here, "..", "internal", "web", "assets");
 await mkdir(assets, { recursive: true });
 await build({
   entryPoints: [path.join(here, "web-md.js")],
@@ -51,4 +51,4 @@ await writeFile(path.join(assets, "md.css"),
   "/* md.css: the look of a Markdown page, made by tools/build-markdown.mjs */\n" +
   markdownCss(light, 16) + page +
   "@media (prefers-color-scheme: dark) {\n" + markdownCss(dark, 16) + "}\n" + printCss);
-console.log("markdown: web/assets/md.js, web/assets/md.css");
+console.log("markdown: internal/web/assets/md.js, internal/web/assets/md.css");

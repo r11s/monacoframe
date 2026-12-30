@@ -1,0 +1,17 @@
+{
+  "title": "Install",
+  "description": "Opens install-windows.cmd in a window of its own (the script asks questions: folder, Start menu, desktop; it cannot run inside TaskFrame). Build first. Settings are never touched.",
+  "group": "Build",
+  "order": 2,
+  "command": {
+    "windows": [
+      "powershell",
+      "-NoProfile",
+      "-Command",
+      "Start-Process -FilePath '{project}\\install-windows.cmd' -WorkingDirectory '{project}'"
+    ]
+  },
+  "when": {
+    "exists": ["monacoframe.exe", "install-windows.cmd"]
+  }
+}

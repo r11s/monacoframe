@@ -47,11 +47,17 @@ for (const item of settings.schema) {
   for (const option of item.label ? [] : item.options ?? []) ok(`opt_${item.key}_${option}` in texts.de, `missing: opt_${item.key}_${option}`);
 }
 
-// Texts of the errors that Go reports: err_<code> for every code in model.go (+ "system").
-const model = readFileSync(path.join(root, "model.go"), "utf8");
-const codes = [...model.matchAll(/^\s*err\w+\s*=\s*"(\w+)"/gm)].map(m => m[1]);
-ok(codes.length >= 5, "found the error codes in model.go");
-for (const code of [...codes, "system"]) ok(`err_${code}` in texts.de, `missing: err_${code}`);
+// Texts of the errors that Go reports: err_<code> for every code in internal/problem and the plugin errors
+// of internal/plugins (+ "system").
+const problem = readFileSync(path.join(root, "internal", "problem", "problem.go"), "utf8");
+const codes = [...problem.matchAll(/^\s*[A-Z]\w*\s*=\s*"(\w+)"/gm)].map(m => m[1]);
+ok(codes.length >= 5, "found the error codes in internal/problem");
+for (const file of ["plugins.go", "install.go"]) {
+  const source = readFileSync(path.join(root, "internal", "plugins", file), "utf8");
+  codes.push(...[...source.matchAll(/^\s*(?:err|Err)\w+\s*=\s*"(\w+)"/gm)].map(m => m[1]));
+}
+// "pluginCode" is a question to the user (install a plugin with code?), not an error with a text.
+for (const code of [...codes.filter(c => c !== "pluginCode"), "system"]) ok(`err_${code}` in texts.de, `missing: err_${code}`);
 
 // Menu labels: each has one letter for Alt, and no two menus share it.
 for (const language of ["de", "en"]) {
@@ -114,7 +120,7 @@ eq(normalize({ lineHeight: 999 }).lineHeight, 250, "line height: at most 250");
 eq(normalize({ lineHeight: "175" }).lineHeight, 175, "line height: a number as text");
 eq(normalize({ lineHeight: "wide" }).lineHeight, 150, "line height: no number, the default");
 
-// Which windows come back at the start (windows.go reads the same setting from settings.json).
+// Which windows come back at the start (launch.go reads the same setting from settings.json).
 eq(defaults.restoreWindows, "all", "restoreWindows: default is all");
 for (const value of ["all", "last", "none"]) eq(normalize({ restoreWindows: value }).restoreWindows, value, "restoreWindows: " + value);
 eq(normalize({ restoreWindows: "some" }).restoreWindows, "all", "restoreWindows: unknown value, the default");
@@ -620,7 +626,7 @@ eq(hexdump.sectionCount(1), 1);
 eq(hexdump.sectionCount(65536), 1);
 eq(hexdump.sectionCount(65537), 2);
 eq(hexdump.SECTION, 65536);
-const goSource = readFileSync(path.join(root, "hex.go"), "utf8");
+const goSource = readFileSync(path.join(root, "internal", "files", "hex.go"), "utf8");
 eq(Number(goSource.match(/const sectionSize = (\d+) << 10/)[1]) * 1024, hexdump.SECTION, "Go and JavaScript use the same section size");
 
 // ---------- Contrast ----------

@@ -2,13 +2,13 @@
 
 ## Automatic
 
-    go test .                      # the model, the session, the settings, the file list
+    go test ./...                  # all Go packages: files, session, settings, plugins, ...
     node tools/test-fuzzy.mjs      # the search of Quick Open
     node tools/test-logic.mjs      # texts, settings, shortcuts
 
 The Go tests need only Go. The Node tests need only Node (no `npm install`).
 `test-logic.mjs` also checks that German and English have the same texts, that every text the code asks for
-exists, and that every error code of `model.go` has a text.
+exists, and that every error code of `internal/problem` (and the plugin errors) has a text.
 
 What no automatic test covers is everything that needs the real window. That is this list. Go through it
 after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Mark what you did not try.

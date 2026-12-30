@@ -7,7 +7,7 @@
 //
 // tools/themes/ has a copy of the themes. The result is part of the repository, so the program
 // needs neither this nor vim-semantic. The plugin is loaded by the program like any other plugin
-// (plugins.go, frontend/js/plugins.js); the form of schemes.json is checked by frontend/js/pluginparse.js.
+// (internal/plugins, frontend/js/plugins.js); the form of schemes.json is checked by frontend/js/pluginparse.js.
 // For each scheme the file has
 //   ui      the colors of the window around the editor (tabs, side bar, dialogs): the
 //           variables of style.css
