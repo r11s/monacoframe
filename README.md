@@ -31,6 +31,7 @@ The editor (Monaco) is already in `frontend/vendor/monaco/`, so the build needs 
 To update Monaco or change what is in it: `npm install` and `npm run build-monaco`.
 
 Tests, and what to try by hand in the real window: `docs/dev/TESTING.md`.
+How the JavaScript of the window is written (the rules, and the tools that check them): `docs/dev/rules/`.
 
 ## Install
 
@@ -95,7 +96,7 @@ script waits until you have closed it (it never closes it itself).
 | `optional-plugins/` | plugins that are **not** part of the program (`vim-syntax`); install them with Help > Plugins |
 | `scripts/` | build, install and test-and-build scripts for Windows, Linux and macOS |
 | `tools/` | tools for the developer: making Monaco and the other bundles (`build-*.mjs`), the tests of the page (`test-*.mjs`, `browser/`), the data of the Vim plugin (`vim/`, `themes/`) |
-| `docs/` | the web site (GitHub Pages); `docs/dev/` has `TESTING.md` and `RELEASE_NOTES.md` |
+| `docs/` | the web site (GitHub Pages); `docs/dev/` has `TESTING.md`, `RELEASE_NOTES.md` and the rules for the JavaScript (`rules/`) |
 | `icon/`, `licenses/` | the icon of the program, the license texts of everything that is in the program |
 
 ### Map of the Go code

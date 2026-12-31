@@ -87,8 +87,8 @@ export function focus() {
 // Scrolls the page to the place of the line (counted from 1) in the text.
 function scrollTo(req) {
   const doc = frame.contentDocument;
-  const view = doc && doc.defaultView;
-  if (!doc || !doc.body || !view) return;
+  const view = doc?.defaultView;
+  if (!doc?.body || !view) return;
   if (shown === "markdown") {
     const line = Math.max(0, req.line - 1);
     const list = blocks(doc);
@@ -162,7 +162,7 @@ async function build(req) {
   if (mine !== generation) return;
   const doc = frame.contentDocument;
   // The same kind with the same style: only the content is replaced, so nothing flickers and the place stays.
-  if (req.kind === shown && css === shownCss && loaded && doc && doc.body) {
+  if (req.kind === shown && css === shownCss && loaded && doc?.body) {
     doc.body.innerHTML = new DOMParser().parseFromString(page, "text/html").body.innerHTML;
     return;
   }

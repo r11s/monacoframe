@@ -1,0 +1,42 @@
+# Decisions
+
+What is decided, what is open and what was rejected, with the date. A decision that changes is not erased: the new one is
+added and the old one moves to "Rejected" with the reason.
+
+## Decided
+
+| Date | Decision |
+| --- | --- |
+| 2026-12-31 | The rules are for MonacoFrame first. Other projects get their own rules later. |
+| 2026-12-31 | We write JavaScript the way Go is written. What the rules do not allow is "Murks" and is not written. |
+| 2026-12-31 | Only `for`, in the four forms of Go. No `while`, `do ... while`, `for ... in`, `forEach`, `map`, `filter`, `find`, `some`, `every`, `reduce`. |
+| 2026-12-31 | Every function has a name. No arrow functions, no unnamed function expressions, no classes, no `this`. |
+| 2026-12-31 | Text is built with templates. Inside `${...}` only names or simple accesses. Calculations only with numbers. |
+| 2026-12-31 | `try/catch` only at the edges (back end, `JSON.parse`, clipboard). `async` functions with a name, no `.then`. |
+| 2026-12-31 | Biome helps and does not decide. Our own checker does the rest. Tests are written like the tests of Go, with `testdata/`. |
+| 2026-12-31 | Without a test nothing is built. |
+| 2026-12-31 | `tsc` is not used for MonacoFrame. |
+| 2026-12-31 | Existing code is converted step by step, one module at a time, the smallest first. Each step: all tests green, one commit. |
+| 2026-12-31 | Rules and tests have a start date and a review date (or an end date). |
+
+## Open
+
+| Topic | Proposal |
+| --- | --- |
+| Formatter like `gofmt` | Not for MonacoFrame now; for new projects yes. |
+| Names (F6) | Written out; short names only for counters. |
+| Comments (F7) | English, one sentence above a function. |
+| Which help for tests (TS4) | `node:test` of Node or our own helper; decided when the tools are built. |
+| A test for import cycles (M3) | Planned. |
+| A `catch` that does nothing says why (E4) | As written. |
+| Time as a parameter (TS6) | As written. |
+| TaskFrame | The rules may be used there later; not now. |
+
+## Rejected
+
+| Date | What | Why |
+| --- | --- | --- |
+| 2026-12-31 | Types with TypeScript or JSDoc and `tsc` for MonacoFrame | Not needed: the rules, Biome, our checker and the tests carry the work (decided by the owner). |
+| 2026-12-31 | `map`, `filter`, `find` and the like for short code | They hide the steps; a loop with a name is read without knowing a trick. |
+| 2026-12-31 | Arrow functions | No name, not removable, and `this` is not used. |
+| 2026-12-31 | Fixing all messages of Biome in one go with `--write --unsafe` | The "unsafe" fixes must be read; they are done by rule and then looked at. |

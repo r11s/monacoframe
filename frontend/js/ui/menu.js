@@ -58,7 +58,7 @@ export function init(element, buildMenus, afterwards) {
   // The editor keeps the focus while the mouse works the menu.
   bar.addEventListener("mousedown", event => event.preventDefault());
   document.addEventListener("mousedown", event => {
-    if (openMenu >= 0 && !bar.contains(event.target) && !(drop && drop.contains(event.target))) close();
+    if (openMenu >= 0 && !bar.contains(event.target) && !drop?.contains(event.target)) close();
   }, true);
   window.addEventListener("blur", () => { close(); document.body.classList.remove("alt"); });
   document.addEventListener("keydown", onKey, true);

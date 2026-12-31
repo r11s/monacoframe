@@ -27,7 +27,7 @@ let unsafeTimer = 0;
 
 export function markUnsafe(tab) {
   const result = viewKindOf(tab) === "svg" ? cleanSvg(view.text(tab.buffer)) : null;
-  const words = result && result.ok && result.dangerous ? svgWords(result.found) : "";
+  const words = result?.ok && result.dangerous ? svgWords(result.found) : "";
   if (words !== (tab.unsafe || "")) {
     tab.unsafe = words;
     renderTabs();

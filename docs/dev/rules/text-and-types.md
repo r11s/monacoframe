@@ -1,0 +1,40 @@
+# Text and types
+
+JavaScript has types for values (number, string, ...) but not for variables, and it converts silently:
+`"1" + 1` is `"11"`, `"3" * 2` is `6`. The rules below keep that from happening.
+
+**T1. Text is built with templates, never with `+`.** `` `MonacoFrame ${version}` ``, not `"MonacoFrame " + version`.
+
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `useTemplate` (and our own checker for
+the cases that Biome does not see)
+
+**T2. In `${...}` stand only names or simple accesses** (`${version}`, `${plugin.name}`). No calculation, no condition, no
+call. What has to be calculated is calculated first and gets a name:
+
+    const left = Math.max(0, Math.min(x, maxLeft));
+    list.style.left = `${left}px`;
+
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (planned)
+
+**T3. Calculations only with numbers.** `+`, `-`, `*`, `/` are used between numbers. Numbers and text are not mixed;
+a number that goes into a text goes in through a template (T1).
+
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: review (a checker cannot know the types)
+
+**T4. Only `===` and `!==`.**
+
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `noDoubleEquals`
+
+**T5. `const` unless the name is set again, then `let`. Never `var`.**
+
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `noVar`, `useConst`
+
+**T6. `?.` instead of `a && a.b`.** `before?.focus` is the newer, shorter way to ask "is there something, and has it
+this?". It is used where the value is an object, `null` or `undefined`.
+
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `useOptionalChain`
+
+**T7. Like in Go, what is not used does not stay.** Unused names, unused imports and code that can never run are errors.
+
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `noUnusedVariables`,
+`noUnusedImports`, `noUnreachable`

@@ -1,0 +1,49 @@
+# Rules for the JavaScript of MonacoFrame
+
+These rules say how we write the JavaScript of the window (`frontend/js/`). They are the rules of Go,
+carried over to JavaScript: one way to do a thing, nothing hidden, and a tool that says "no" when a rule is broken.
+What the rules do not allow is "Murks": code we do not write.
+
+The rules are for MonacoFrame first. Other projects (Hugo sites, the back end) will get their own rules later and can
+use what we learn here.
+
+## The documents
+
+| Document | What it is about |
+| --- | --- |
+| [functions.md](functions.md) | Functions and names: every function has a name, no arrows, no classes, no `this` |
+| [loops.md](loops.md) | Loops: only `for`, in the four forms of Go |
+| [text-and-types.md](text-and-types.md) | Text with templates, calculations only with numbers, `===`, no unused names |
+| [errors.md](errors.md) | Errors as answers, `try/catch` only at the edges, `async` functions |
+| [modules.md](modules.md) | Modules and imports: who may know whom, one file for the back end |
+| [tests.md](tests.md) | Tests the way Go does them: next to the code, in tables, with `testdata/` |
+| [checks.md](checks.md) | The tools that check the rules: Biome, our own checker, the check tasks |
+| [decisions.md](decisions.md) | What is decided, what is open, what was rejected, with dates |
+
+## How a rule is written
+
+Each rule has an id (`F1`, `L2`, ...), the rule itself, the reason in one or two sentences, and one line of facts:
+
+    Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `noVar`
+
+- **Since** is the day the rule starts to count. **Review by** is the day we look at it again: a rule that nobody can
+  explain any more is dropped or rewritten. A rule that ends gets an end date and stays in the text.
+- **Status** is `decided` or `proposal`. A proposal is not binding yet; it is written down so that it can be said yes
+  or no to.
+- **Checked by** says who finds a violation: a rule of Biome, our own checker, a test, or the review of a change.
+  A rule that nothing checks is marked `review`.
+
+## What counts as a change of the code
+
+- New and changed code follows the rules. A change of behavior has a test (see [tests.md](tests.md)).
+- Existing code is converted step by step, one module at a time, the smallest first. Every step ends with all tests
+  green and is one commit of its own, so that it can be taken back alone.
+- A change of a rule is a new version with a date. The old version stays in [decisions.md](decisions.md).
+
+## Order of work
+
+1. These documents.
+2. The tools: our own checker, `testdata/`, the configuration of Biome, a step for them in the tasks `check-all` and `check-window`
+   (see [checks.md](checks.md)).
+3. A count of what breaks the rules today.
+4. The conversion of the modules, step by step.

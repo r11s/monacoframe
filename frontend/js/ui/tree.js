@@ -190,7 +190,7 @@ function nameField() {
       state.error = "";
       input.classList.remove("invalid");
       const note = input.parentElement?.nextElementSibling;
-      if (note && note.classList.contains("row-note")) note.remove();
+      if (note?.classList.contains("row-note")) note.remove();
     }
   });
   input.addEventListener("keydown", event => {
@@ -233,7 +233,7 @@ function render(scroll = false) {
     row.className = kinds.join(" ");
     if (same(entry.path, focusPath)) row.classList.add("focus");
     if (!entry.dir && activePath && same(entry.path, activePath)) row.classList.add("current");
-    if (clip && clip.cut && same(entry.path, clip.path)) row.classList.add("cut");
+    if (clip?.cut && same(entry.path, clip.path)) row.classList.add("cut");
     row.dataset.path = entry.path;
     const indentPx = 4 + depth * 14;
     row.style.paddingLeft = `${indentPx}px`;
@@ -508,7 +508,7 @@ function onContext(event) {
   event.stopPropagation();
   if (!root || edit) return;
   const rowElement = event.target.closest ? event.target.closest(".row") : null;
-  let index = rowElement && rowElement.dataset.path ? rowIndex(rowElement.dataset.path) : -1;
+  let index = rowElement?.dataset.path ? rowIndex(rowElement.dataset.path) : -1;
   let x = event.clientX;
   let y = event.clientY;
   if (x === 0 && y === 0) {

@@ -31,7 +31,7 @@ function sessionState() {
     folder: state.folderPath,
     side: { visible: !$("side").hidden, width: state.currentSideWidth },
     tabs: state.tabs.filter(tab => tab.path).map(tab => ({ path: tab.path, ...view.cursorOf(tab.buffer), ...(tab.source === true ? { source: true } : {}) })),
-    active: state.active && state.active.path ? state.active.path : "",
+    active: state.active?.path ? state.active.path : "",
   };
 }
 

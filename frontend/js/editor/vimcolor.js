@@ -45,7 +45,7 @@ export async function use(url) {
     loaded = wanted;
     instance.setScheme(scheme);
   } catch (error) {
-    return String((error && error.message) || error);
+    return String(error?.message || error);
   }
   return "";
 }
@@ -59,7 +59,7 @@ export function setScheme(next) {
 // setPath tells that the file of a model has another path (Save As, rename, move).
 export function setPath(model, path) {
   paths.set(model, path);
-  if (instance && instance.changed) instance.changed(model);
+  if (instance?.changed) instance.changed(model);
 }
 
 // groupsOf(model): the colored pieces of the whole text, for printing: { list, names }, or null if nothing is colored.

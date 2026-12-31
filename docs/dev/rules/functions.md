@@ -1,0 +1,41 @@
+# Functions and names
+
+**F1. Every function has a name.** A function is written as `function name() { ... }`. There are no arrow functions
+(`x => ...`) and no function expressions without a name.
+
+Why: a function that is passed on directly has no name. It shows up as "anonymous" when something fails, and
+`removeEventListener` cannot take it away again, because nobody holds it. An arrow function exists mainly to keep
+`this` of the outside, and we do not use `this` (F5).
+
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (planned). The rule of Biome
+that asks for arrow functions (`useArrowFunction`) stays off.
+
+**F2. Handlers and callbacks are named functions.** What is given to `addEventListener`, `setTimeout`, `sort`, `replace`
+and the like is a function with a name that can be kept and, when needed, removed again.
+
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (planned)
+
+**F3. What is repeated, or cannot be read at a glance, is a function with a name.** A calculation that stands in more than
+one place, or that a reader has to work out, gets a name that says what it is. Example: the same "keep a value between a
+low and a high" is written in four places today; it is one function `clamp(value, low, high)`.
+
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: review
+
+**F4. One line, one task. Readable before short.** We do not pack as much as possible into a line. A line that needs a
+trick to be understood is split, and the parts get names.
+
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: review
+
+**F5. No classes, no inheritance, no `this`.** The building blocks are functions, plain objects and modules.
+
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (planned)
+
+**F6. Names are written out.** A name says what a thing is (`unsavedNote`, not `un`). Short names (`i`, `n`) are for
+counters in a small loop only.
+
+Since 2026-12-31 · review by 2027-06-30 · status: proposal (open) · checked by: review
+
+**F7. Comments are English, one sentence above a function.** The sentence says what the function does and, when it is not
+obvious, why.
+
+Since 2026-12-31 · review by 2027-06-30 · status: proposal (open) · checked by: review

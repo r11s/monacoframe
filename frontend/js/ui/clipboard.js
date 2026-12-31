@@ -17,6 +17,6 @@ export async function copyText(text) {
   let done = false;
   try { done = document.execCommand("copy"); } catch { /* not allowed */ }
   field.remove();
-  if (before && before.focus) before.focus();
+  if (before?.focus) before.focus();
   return done;
 }
