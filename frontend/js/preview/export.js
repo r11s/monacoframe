@@ -28,7 +28,7 @@ export function codePage({ title, lines, colors = {}, dark = false, fontSize = 1
     ].filter(Boolean).join(";");
     if (!rule) return "";
     if (!classes.has(rule)) {
-      classes.set(rule, "s" + classes.size);
+      classes.set(rule, `s${classes.size}`);
       rules.push(`.${classes.get(rule)}{${rule}}`);
     }
     return classes.get(rule);

@@ -25,7 +25,7 @@ export async function useColorizer() {
   if (problem) plugins.fail(id, problem);
 }
 
-const pluginError = result => t("err_" + result.err, result.detail || result.name);
+const pluginError = result => t(`err_${result.err}`, result.detail || result.name);
 
 // What the buttons of the window do. Each answers with the line for the top of the window.
 export const pluginActions = {

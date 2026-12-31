@@ -50,7 +50,7 @@ export function showAbout(version) {
   icon.className = "help-icon";
   const text = document.createElement("div");
   const lines = [
-    "MonacoFrame " + version,
+    `MonacoFrame ${version}`,
     t("aboutText"),
     t("aboutLicense"),
     "https://github.com/r11s/monacoframe",
@@ -102,7 +102,7 @@ function renderPlugins() {
   }
   for (const plugin of plugins) {
     const heading = document.createElement("h3");
-    heading.textContent = plugin.name + (plugin.version ? " " + plugin.version : "");
+    heading.textContent = plugin.version ? `${plugin.name} ${plugin.version}` : plugin.name;
     body.append(heading);
     const lines = [];
     if (plugin.description) lines.push({ text: plugin.description });
@@ -113,7 +113,7 @@ function renderPlugins() {
     if (plugin.license) facts.push(t("pluginLicense", plugin.license));
     lines.push({ text: facts.join(" · "), note: true });
     if (plugin.source === "user" && plugin.dir) lines.push({ text: plugin.dir, note: true });
-    if (plugin.err) lines.push({ text: t("pluginProblem", t("err_" + plugin.err, plugin.detail)), warn: true });
+    if (plugin.err) lines.push({ text: t("pluginProblem", t(`err_${plugin.err}`, plugin.detail)), warn: true });
     for (const problem of plugin.problems) lines.push({ text: t("pluginProblem", problem), warn: true });
     for (const line of lines) {
       const p = document.createElement("p");

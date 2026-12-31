@@ -48,7 +48,7 @@ export async function showAsHtml(tab = state.active) {
     const s = settings.get();
     page = codePage({ title: name, lines, colors, dark: wantsDark(s), fontSize: s.fontSize, fontFamily: fontStack(s.fontFamily), tabSize: s.tabSize });
   }
-  const result = await backend.showPage(tab.path || "untitled:" + name, name, liveLinks(page));
+  const result = await backend.showPage(tab.path || `untitled:${name}`, name, liveLinks(page));
   if (result.err) showError(result.err, result.detail, result.name);
   else if (result.started && result.root) showInfo(t("webStarted", result.root));
 }
@@ -68,7 +68,7 @@ export async function showManual() {
   }
   const request = { kind: "markdown", text, path: "", folder: "", colors: previewColors(), fontSize: settings.get().fontSize, line: 1, lineCount: 1 };
   const { page } = await preview.makePage(request, { print: true, title: t("manualTitle") });
-  const result = await backend.showPage("manual:" + language, "manual-" + language, liveLinks(page));
+  const result = await backend.showPage(`manual:${language}`, `manual-${language}`, liveLinks(page));
   if (result.err) showError(result.err, result.detail, result.name);
   else if (result.started && result.root) showInfo(t("webStarted", result.root));
 }

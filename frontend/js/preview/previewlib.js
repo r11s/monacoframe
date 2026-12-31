@@ -126,7 +126,8 @@ export function svgDataUrl(text) {
   const bytes = new TextEncoder().encode(String(text));
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return "data:image/svg+xml;base64," + btoa(binary);
+  const encoded = btoa(binary);
+  return `data:image/svg+xml;base64,${encoded}`;
 }
 
 // The style sheet of the page of an SVG: the picture fills the window and keeps its shape, on a light check

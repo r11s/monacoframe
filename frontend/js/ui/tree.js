@@ -227,12 +227,16 @@ function render(scroll = false) {
   let field = null;
   for (const { entry, depth, input } of rows) {
     const row = document.createElement("div");
-    row.className = "row" + (entry.dir ? " dir" : "") + (entry.dir && expanded.has(entry.path) ? " open" : "");
+    const kinds = ["row"];
+    if (entry.dir) kinds.push("dir");
+    if (entry.dir && expanded.has(entry.path)) kinds.push("open");
+    row.className = kinds.join(" ");
     if (same(entry.path, focusPath)) row.classList.add("focus");
     if (!entry.dir && activePath && same(entry.path, activePath)) row.classList.add("current");
     if (clip && clip.cut && same(entry.path, clip.path)) row.classList.add("cut");
     row.dataset.path = entry.path;
-    row.style.paddingLeft = 4 + depth * 14 + "px";
+    const indentPx = 4 + depth * 14;
+    row.style.paddingLeft = `${indentPx}px`;
     row.title = entry.path;
     row.setAttribute("role", "treeitem");
     const mark = document.createElement("span");
@@ -389,7 +393,7 @@ async function commit(state) {
   else result = await (state.kind === "file" ? fileOps.createFile : fileOps.createFolder)(state.dir, name);
   if (edit !== state) return;
   if (result.err) {
-    state.error = t("err_" + result.err, result.detail || name);
+    state.error = t(`err_${result.err}`, result.detail || name);
     render();
     return;
   }

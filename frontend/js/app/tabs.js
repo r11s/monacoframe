@@ -29,8 +29,14 @@ export function renderTabs() {
   const where = hints(state.tabs.map(tab => tab.path || "")); // the folder, for files of the same name
   for (const [index, tab] of state.tabs.entries()) {
     const item = document.createElement("div");
-    item.className = "tab" + (tab === state.active && !page ? " active" : "") + (view.isDirty(tab.buffer) ? " dirty" : "") + (tab.unsafe ? " unsafe" : "");
-    item.title = (tab.path || label(tab)) + (tab.unsafe ? "\n" + t("svgUnsafeTitle", tab.unsafe) : "");
+    const kinds = ["tab"];
+    if (tab === state.active && !page) kinds.push("active");
+    if (view.isDirty(tab.buffer)) kinds.push("dirty");
+    if (tab.unsafe) kinds.push("unsafe");
+    item.className = kinds.join(" ");
+    const fullName = tab.path || label(tab);
+    const warning = tab.unsafe ? t("svgUnsafeTitle", tab.unsafe) : null;
+    item.title = warning === null ? fullName : `${fullName}\n${warning}`;
     item.setAttribute("role", "tab");
 
     const name = document.createElement("span");
@@ -104,8 +110,11 @@ export function refresh() {
     showViewMode();
     return;
   }
-  const text = (view.isDirty(state.active.buffer) ? "● " : "") + label(state.active);
-  document.title = text + (state.folderPath ? " - " + folderName(state.folderPath) : "");
+  const dirtyMark = view.isDirty(state.active.buffer) ? "● " : "";
+  const tabName = label(state.active);
+  const text = `${dirtyMark}${tabName}`;
+  const folder = state.folderPath ? folderName(state.folderPath) : null;
+  document.title = folder === null ? text : `${text} - ${folder}`;
   if (document.title !== shownTitle) {
     shownTitle = document.title;
     backend.setTitle(shownTitle);

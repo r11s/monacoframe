@@ -47,7 +47,7 @@ export function lines(bytes, offset, width) {
       }
       const kind = kindOfByte(byte);
       const char = byte >= 32 && byte < 127 ? String.fromCharCode(byte) : ".";
-      hex.push({ kind, text: pairs[byte] + " " });
+      hex.push({ kind, text: `${pairs[byte]} ` });
       text.push({ kind, text: kind ? "." : escaped[char] || char });
     }
     out.push(`${(offset + start).toString(16).padStart(width, "0")}  ${paint(hex)} |${paint(text)}|`);

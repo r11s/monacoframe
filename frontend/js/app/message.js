@@ -4,7 +4,7 @@ import { t } from "../i18n.js";
 import { $ } from "./state.js";
 
 export function showError(code, detail, name) {
-  $("message").textContent = t("err_" + code, detail || name);
+  $("message").textContent = t(`err_${code}`, detail || name);
   $("message").classList.remove("info");
   $("message").hidden = false;
 }

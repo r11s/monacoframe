@@ -145,7 +145,7 @@ function buildRow(item) {
   const root = element("div", "set");
   root.dataset.key = item.key;
   const headline = element("div", "set-head");
-  headline.append(element("span", "set-title", t("set_" + item.key)));
+  headline.append(element("span", "set-title", t(`set_${item.key}`)));
   const reset = element("button", "set-reset", t("settingsReset"));
   reset.type = "button";
   reset.title = t("settingsResetTitle");
@@ -154,8 +154,8 @@ function buildRow(item) {
   headline.append(reset);
   root.append(headline);
 
-  const description = t("d_" + item.key);
-  const id = "set-" + item.key;
+  const description = t(`d_${item.key}`);
+  const id = `set-${item.key}`;
   let control;
   let after = []; // more elements below the control
   let show = null; // sets the controls of a setting that has more than one
@@ -175,7 +175,7 @@ function buildRow(item) {
         const el = element("option", "", item.label ? item.label(option) : t(`opt_${item.key}_${option}`));
         el.value = option;
         control.append(el);
-        words += " " + el.textContent;
+        words += ` ${el.textContent}`;
       }
       control.addEventListener("change", () => change({ ...current, [item.key]: control.value }));
     } else if (item.kind === "font") {
@@ -190,7 +190,7 @@ function buildRow(item) {
         const el = element("option", "", text);
         el.value = value;
         control.append(el);
-        words += " " + text;
+        words += ` ${text}`;
       }
       const custom = element("input", "set-custom");
       custom.type = "text";
@@ -239,7 +239,7 @@ function buildRow(item) {
     root.append(control, ...after);
   }
   control.id = id;
-  return { item, root, control, show, reset, haystack: [t("set_" + item.key), description, words].join(" ").toLowerCase() };
+  return { item, root, control, show, reset, haystack: [t(`set_${item.key}`), description, words].join(" ").toLowerCase() };
 }
 
 // The values of the controls, and the marks of the settings that are changed.
@@ -296,10 +296,10 @@ function build() {
   const inner = element("div", "settings-inner");
   const nav = element("nav", "settings-nav");
   for (const cat of categories) {
-    const head = element("h2", "settings-cat", t("cat_" + cat));
+    const head = element("h2", "settings-cat", t(`cat_${cat}`));
     head.dataset.cat = cat;
     inner.append(head, ...rows.filter(row => row.item.cat === cat).map(row => row.root));
-    const button = element("button", "", t("cat_" + cat));
+    const button = element("button", "", t(`cat_${cat}`));
     button.type = "button";
     button.addEventListener("click", () => head.scrollIntoView({ block: "start" }));
     nav.append(button);

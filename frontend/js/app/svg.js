@@ -11,7 +11,7 @@ import { samePath, state, viewKindOf } from "./state.js";
 import { renderTabs } from "./tabs.js";
 
 // The names of what was found in an SVG, for a message: "scripts, event attributes".
-const svgWords = found => dangers(found).map(([kind]) => t("svg_" + kind)).join(", ");
+const svgWords = found => dangers(found).map(([kind]) => t(`svg_${kind}`)).join(", ");
 
 // A message when the text of an SVG contains what is not shown or not run (script, event attributes, HTML, addresses).
 // Nothing is changed: Edit > Clean SVG does that.

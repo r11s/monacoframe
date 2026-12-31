@@ -27,7 +27,7 @@ func TestWailsNamesInBackendJS(t *testing.T) {
 	}
 }
 
-// Every method that backend.js calls (Call.ByName(files + "Name") and web + "Name") is a method of the service
+// Every method that backend.js calls (Call.ByName(`${files}Name`) and `${web}Name`) is a method of the service
 // of that name. A misspelled or renamed method would otherwise only show when someone clicks.
 func TestBackendJSCallsExistingMethods(t *testing.T) {
 	source, err := os.ReadFile("../../frontend/js/backend.js")
@@ -38,7 +38,7 @@ func TestBackendJSCallsExistingMethods(t *testing.T) {
 		"files": reflect.TypeOf(&FileService{}),
 		"web":   reflect.TypeOf(&WebService{}),
 	}
-	calls := regexp.MustCompile(`Call\.ByName\((files|web) \+ "(\w+)"`).FindAllStringSubmatch(string(source), -1)
+	calls := regexp.MustCompile("Call\\.ByName\\(`\\$\\{(files|web)\\}(\\w+)`").FindAllStringSubmatch(string(source), -1)
 	if len(calls) < 40 {
 		t.Fatalf("only %d calls found in backend.js: has the form of the calls changed?", len(calls))
 	}

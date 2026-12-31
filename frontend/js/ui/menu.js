@@ -118,7 +118,7 @@ function open(index, first) {
       return;
     }
     const row = document.createElement("div");
-    row.className = "menu-item" + (item.disabled ? " disabled" : "");
+    row.className = item.disabled ? "menu-item disabled" : "menu-item";
     row.dataset.id = item.id;
     row.setAttribute("role", item.checked === undefined ? "menuitem" : "menuitemcheckbox");
     if (item.checked !== undefined) row.setAttribute("aria-checked", String(item.checked));
@@ -139,8 +139,10 @@ function open(index, first) {
   const title = bar.children[index];
   title.classList.add("open");
   const box = title.getBoundingClientRect();
-  drop.style.left = Math.min(box.left, window.innerWidth - drop.offsetWidth - 4) + "px";
-  drop.style.top = box.bottom + "px";
+  const maxLeft = window.innerWidth - drop.offsetWidth - 4;
+  const dropLeft = Math.min(box.left, maxLeft);
+  drop.style.left = `${dropLeft}px`;
+  drop.style.top = `${box.bottom}px`;
   chosen = -1;
   if (first) move(1);
 }

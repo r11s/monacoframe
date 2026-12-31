@@ -21,5 +21,5 @@ export const validFont = name => name === "monospace" || (typeof name === "strin
 export function stack(name) {
   if (!name || typeof name !== "string" || !validFont(name)) return defaultStack;
   if (name === "monospace") return "monospace";
-  return '"' + name + '", ' + defaultStack;
+  return `"${name}", ${defaultStack}`;
 }

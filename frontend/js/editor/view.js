@@ -94,7 +94,7 @@ export function setMenuActions(items) {
   menuActions = items.map((item, index) => {
     conditions[item.when] ||= editor.createContextKey(item.when, false);
     return editor.addAction({
-      id: "monacoframe." + item.id,
+      id: `monacoframe.${item.id}`,
       label: item.label,
       precondition: item.when,
       contextMenuGroupId: "9_monacoframe",
@@ -126,7 +126,7 @@ function semanticRules(scheme) {
   return Object.entries(scheme.editor.semantic || {}).map(([group, value]) => {
     const [color, flags = ""] = value.split(" ");
     const fontStyle = [flags.includes("b") && "bold", flags.includes("i") && "italic", flags.includes("u") && "underline"].filter(Boolean).join(" ");
-    return { token: "vim_" + group, foreground: color, fontStyle };
+    return { token: `vim_${group}`, foreground: color, fontStyle };
   });
 }
 
@@ -149,7 +149,12 @@ export function setColors(dark, scheme, vim = true) {
     return;
   }
   // Monaco allows letters, digits and "-" in the name of a theme; the id of a scheme of the user has more.
-  const name = "scheme-" + scheme.id.replace(/[^a-z0-9-]/gi, c => "-x" + c.charCodeAt(0).toString(16) + "-");
+  const escapeChar = c => {
+    const code = c.charCodeAt(0).toString(16);
+    return `-x${code}-`;
+  };
+  const safeId = scheme.id.replace(/[^a-z0-9-]/gi, escapeChar);
+  const name = `scheme-${safeId}`;
   if (defined.get(name) !== scheme) {
     defined.set(name, scheme);
     monaco.editor.defineTheme(name, {
@@ -196,7 +201,7 @@ function byVim(lines, { list, names }, scheme) {
   const style = group => {
     const [color = "", flags = ""] = (semantic[group] || "").split(" ");
     // The schemes write colors without "#".
-    return { color: /^[0-9a-f]{3,8}$/i.test(color) ? "#" + color : color, bold: flags.includes("b"), italic: flags.includes("i"), underline: flags.includes("u") };
+    return { color: /^[0-9a-f]{3,8}$/i.test(color) ? `#${color}` : color, bold: flags.includes("b"), italic: flags.includes("i"), underline: flags.includes("u") };
   };
   const pieces = lines.map(() => []);
   for (let i = 0; i < list.length; i += 4) {

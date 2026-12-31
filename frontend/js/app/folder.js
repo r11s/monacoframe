@@ -161,7 +161,7 @@ export function toggleSide() {
 
 export function sideWidth(width) {
   state.currentSideWidth = Math.round(width);
-  document.documentElement.style.setProperty("--side-w", width + "px");
+  document.documentElement.style.setProperty("--side-w", `${width}px`);
 }
 
 // The splitter between side bar and editor: drag to change the width.

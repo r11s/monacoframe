@@ -92,7 +92,8 @@ export function parseSchemes(text, standard, taken = new Set()) {
   try {
     data = JSON.parse(text);
   } catch (error) {
-    return { schemes: [], problems: ["no valid JSON (" + clean(error.message, 80) + ")"] };
+    const why = clean(error.message, 80);
+    return { schemes: [], problems: [`no valid JSON (${why})`] };
   }
   const list = isObject(data) ? data.schemes : null;
   if (!Array.isArray(list)) return { schemes: [], problems: ['"schemes" must be a list'] };

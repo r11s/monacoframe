@@ -16,7 +16,7 @@ let accepted = false;
 let options = null;
 
 // A line is searched as "detail/name": the name counts more, and "dark" finds all dark ones.
-const text = item => item.detail + "/" + item.name;
+const text = item => `${item.detail}/${item.name}`;
 
 // open(options): placeholder, hint, items [{ name, detail, value }], current (index of the item
 // that is in use), preview(value) for every item that is moved to, accept(value, shift) (shift: Shift

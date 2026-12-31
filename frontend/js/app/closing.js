@@ -47,7 +47,8 @@ let quitting = false;
 // unsavedChoice asks once about all files with unsaved changes, in one dialog that names them:
 // "yes" (Save All), "no" (Don't Save) or "cancel".
 function unsavedChoice(changed) {
-  const shown = changed.slice(0, 8).map(tab => "• " + label(tab));
+  const bullet = name => `• ${name}`;
+  const shown = changed.slice(0, 8).map(tab => bullet(label(tab)));
   if (changed.length > shown.length) shown.push(t("moreFiles", changed.length - shown.length));
   return ask(t("unsavedAsk", shown.join("\n")), [
     { id: "yes", label: t("saveAll") },

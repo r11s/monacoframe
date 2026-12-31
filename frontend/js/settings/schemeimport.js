@@ -40,7 +40,10 @@ const MONACO_COLOR = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 function color(value) {
   if (typeof value !== "string") return null;
   const found = SIX.exec(value.trim());
-  return found ? "#" + found[1].toLowerCase() + (found[2] || "").toLowerCase() : null;
+  if (!found) return null;
+  const rgbPart = found[1].toLowerCase();
+  const alphaPart = (found[2] || "").toLowerCase();
+  return `#${rgbPart}${alphaPart}`;
 }
 
 // "#rrggbb" of any color that Monaco knows, or null.
@@ -48,7 +51,8 @@ function solid(value) {
   if (typeof value !== "string" || !MONACO_COLOR.test(value)) return null;
   let h = value.slice(1).toLowerCase();
   if (h.length <= 4) h = [...h].map(c => c + c).join("");
-  return "#" + h.slice(0, 6);
+  const digits = h.slice(0, 6);
+  return `#${digits}`;
 }
 
 function parse(text) {
@@ -56,7 +60,8 @@ function parse(text) {
   try {
     value = JSON.parse(text);
   } catch (error) {
-    return { error: "no valid JSON (" + String(error.message).slice(0, 80) + ")" };
+    const why = String(error.message).slice(0, 80);
+    return { error: `no valid JSON (${why})` };
   }
   return isObject(value) ? { value } : { error: "a JSON object { ... } is needed" };
 }
@@ -131,7 +136,8 @@ export function parseVim(text, file) {
       const found = typeof value === "string" ? SYNTAX.exec(value.trim()) : null;
       if (!found) return { error: `syntax.${group}: "rrggbb" and then b, i or u is needed` };
       const flags = ["b", "i", "u"].filter(f => (found[2] || "").toLowerCase().includes(f)).join("");
-      syntax[group] = found[1].toLowerCase() + (flags ? " " + flags : "");
+      const colorText = found[1].toLowerCase();
+      syntax[group] = flags ? `${colorText} ${flags}` : colorText;
     }
   }
 
@@ -239,7 +245,10 @@ export const parseFile = (kind, file, text) => (kind === "vim" ? parseVim(text, 
 
 // --- From a scheme to the text of a file ---
 
-const json = value => JSON.stringify(value, null, 2) + "\n";
+const json = value => {
+  const text = JSON.stringify(value, null, 2);
+  return `${text}\n`;
+};
 
 // The text of a file for Vim out of a color scheme of MonacoFrame.
 export function vimFile(scheme, name) {
@@ -284,7 +293,11 @@ export function copyOf(scheme, dark, ui, name) {
 // Is the path a .json file below the folder? windows: letters of any case are the same.
 export function inFolder(dir, path, windows) {
   if (!dir || !path) return false;
-  const norm = text => (windows ? text.toLowerCase() : text).replaceAll("\\", "/").replace(/\/+$/, "") + "/";
+  const norm = text => {
+    const cased = windows ? text.toLowerCase() : text;
+    const slashed = cased.replaceAll("\\", "/").replace(/\/+$/, "");
+    return `${slashed}/`;
+  };
   return norm(path).startsWith(norm(dir)) && /\.json$/i.test(path);
 }
 
@@ -292,5 +305,5 @@ export function inFolder(dir, path, windows) {
 // dropped, blanks become "-" ("My Desert" -> "My-Desert.json"). "" if nothing is left.
 export function fileNameOf(name) {
   const clean = String(name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim().replace(/\s+/g, "-").replace(/^\.+/, "").replace(/[. ]+$/, "").slice(0, 60);
-  return clean ? clean + ".json" : "";
+  return clean ? `${clean}.json` : "";
 }

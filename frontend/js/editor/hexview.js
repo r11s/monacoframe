@@ -51,7 +51,9 @@ function texts() {
 
 // The bar: what the file is, and where we are.
 function label(binary) {
-  info.textContent = t(binary ? "hexBinary" : "hexFile", sizeText(size)) + (modified ? " · " + t("hexUnsaved") : "");
+  const description = t(binary ? "hexBinary" : "hexFile", sizeText(size));
+  const unsavedNote = t("hexUnsaved");
+  info.textContent = modified ? `${description} · ${unsavedNote}` : description;
   const last = sectionCount(size) - 1;
   nav.hidden = last === 0;
   if (nav.hidden) return;

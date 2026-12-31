@@ -47,7 +47,7 @@ export async function prepare(text, path, resource, imageText = description => d
   const cache = new Map();
   function read(base, ref) {
     if (!path || !isLocal(ref)) return null;
-    const key = base + "\n" + ref;
+    const key = `${base}\n${ref}`;
     if (!cache.has(key)) {
       if (left-- <= 0) return null;
       cache.set(key, resource(path, base, ref).catch(() => null));

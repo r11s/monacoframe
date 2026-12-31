@@ -7,8 +7,15 @@ export const rgb = hex => {
   const h = hex.replace("#", "");
   return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
 };
-export const hex = ([r, g, b]) => "#" + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
-export const opaque = color => "#" + color.replace("#", "").slice(0, 6).toLowerCase(); // without alpha
+const byteHex = v => Math.round(v).toString(16).padStart(2, "0");
+export const hex = ([r, g, b]) => {
+  const digits = [r, g, b].map(byteHex).join("");
+  return `#${digits}`;
+};
+export const opaque = color => { // without alpha
+  const digits = color.replace("#", "").slice(0, 6).toLowerCase();
+  return `#${digits}`;
+};
 export const mix = (a, b, amount) => { // amount of b
   const x = rgb(a), y = rgb(b);
   return hex(x.map((v, i) => v + (y[i] - v) * amount));

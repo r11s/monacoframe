@@ -58,13 +58,16 @@ export function formatJson(text, indent = "  ") {
         skip();
         if (text[at] !== ":") throw new Problem(`${describe()}, ":" is needed`, at);
         at++;
-        parts.push(pad + key + ": " + value(depth + 1));
+        const field = `${pad}${key}`;
+        const member = value(depth + 1);
+        parts.push(`${field}: ${member}`);
         skip();
         if (text[at] === ",") { at++; continue; }
         if (text[at] === "}") { at++; break; }
         throw new Problem(`${describe()}, "," or "}" is needed`, at);
       }
-      return "{\n" + parts.join(",\n") + "\n" + close + "}";
+      const inner = parts.join(",\n");
+      return `{\n${inner}\n${close}}`;
     }
     if (c === "[") {
       at++;
@@ -78,7 +81,8 @@ export function formatJson(text, indent = "  ") {
         if (text[at] === "]") { at++; break; }
         throw new Problem(`${describe()}, "," or "]" is needed`, at);
       }
-      return "[\n" + parts.join(",\n") + "\n" + close + "]";
+      const items = parts.join(",\n");
+      return `[\n${items}\n${close}]`;
     }
     if (c === '"') return string();
     for (const word of ["true", "false", "null"]) {

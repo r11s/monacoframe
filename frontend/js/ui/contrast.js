@@ -29,7 +29,10 @@ export function ratio(a, b) {
 // `fg` with the opacity `alpha` over `bg`, as the page draws it.
 const mix = (fg, bg, alpha) => fg.map((v, i) => alpha * v + (1 - alpha) * bg[i]);
 
-const hex = c => "#" + c.map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+const hex = c => {
+  const digits = c.map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+  return `#${digits}`;
+};
 
 // The first of the colors (hex texts) that is easy to read on `bg`; if none is, the best one.
 export function textOn(bg, candidates) {

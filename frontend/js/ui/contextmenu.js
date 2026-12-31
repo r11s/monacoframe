@@ -44,7 +44,7 @@ export function show(x, y, items) {
       return line;
     }
     const row = document.createElement("div");
-    row.className = "menu-item" + (item.disabled ? " disabled" : "");
+    row.className = item.disabled ? "menu-item disabled" : "menu-item";
     row.setAttribute("role", "menuitem");
     if (item.disabled) row.setAttribute("aria-disabled", "true");
     const check = document.createElement("span");
@@ -82,8 +82,12 @@ export function show(x, y, items) {
   document.body.append(list);
   // Inside the window, also near the right and the lower edge.
   const box = list.getBoundingClientRect();
-  list.style.left = Math.max(0, Math.min(x, document.documentElement.clientWidth - box.width - 4)) + "px";
-  list.style.top = Math.max(0, Math.min(y, document.documentElement.clientHeight - box.height - 4)) + "px";
+  const maxLeft = document.documentElement.clientWidth - box.width - 4;
+  const maxTop = document.documentElement.clientHeight - box.height - 4;
+  const placeLeft = Math.max(0, Math.min(x, maxLeft));
+  const placeTop = Math.max(0, Math.min(y, maxTop));
+  list.style.left = `${placeLeft}px`;
+  list.style.top = `${placeTop}px`;
 
   const outside = event => { if (!list.contains(event.target)) close(); };
   const key = event => {
