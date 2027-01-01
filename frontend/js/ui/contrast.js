@@ -12,12 +12,26 @@ export const GOOD = 4.5;
 export function parse(color) {
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color).trim());
   if (!m) return null;
-  const h = m[1].length === 3 ? [...m[1]].map(c => c + c).join("") : m[1];
-  return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  let h = m[1];
+  if (h.length === 3) {
+    const doubled = [];
+    for (const c of m[1]) doubled.push(c + c);
+    h = doubled.join("");
+  }
+  const numbers = [];
+  for (const start of [0, 2, 4]) numbers.push(parseInt(h.slice(start, start + 2), 16));
+  return numbers;
 }
 
-const channel = v => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
-const luminance = ([r, g, b]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+function channel(v) {
+  const unit = v / 255;
+  if (unit <= 0.03928) return unit / 12.92;
+  return ((unit + 0.055) / 1.055) ** 2.4;
+}
+
+function luminance([r, g, b]) {
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
 
 // The contrast ratio of two colors ([r, g, b]), 1 to 21.
 export function ratio(a, b) {
@@ -27,25 +41,38 @@ export function ratio(a, b) {
 }
 
 // `fg` with the opacity `alpha` over `bg`, as the page draws it.
-const mix = (fg, bg, alpha) => fg.map((v, i) => alpha * v + (1 - alpha) * bg[i]);
+function mix(fg, bg, alpha) {
+  const out = [];
+  for (let i = 0; i < fg.length; i++) out.push(alpha * fg[i] + (1 - alpha) * bg[i]);
+  return out;
+}
 
 // The first of the colors (hex texts) that is easy to read on `bg`; if none is, the best one.
 export function textOn(bg, candidates) {
   const back = parse(bg);
-  const usable = candidates.filter(c => parse(c));
+  const usable = [];
+  for (const c of candidates) if (parse(c)) usable.push(c);
   if (!back || usable.length === 0) return candidates[0];
-  const good = usable.find(c => ratio(parse(c), back) >= GOOD);
-  if (good) return good;
-  return usable.reduce((best, c) => (ratio(parse(c), back) > ratio(parse(best), back) ? c : best));
+  for (const c of usable) if (ratio(parse(c), back) >= GOOD) return c;
+  let best = usable[0];
+  for (const c of usable) if (ratio(parse(c), back) > ratio(parse(best), back)) best = c;
+  return best;
 }
 
 // The lowest opacity (0 to 1, two decimals) at which `fg` stays easy to read on all of `surfaces`.
 // Dimmed texts (hints, paths ...) use at least this.
 export function dimFloor(fg, surfaces) {
   const text = parse(fg);
-  const backs = surfaces.map(parse).filter(Boolean);
+  const backs = [];
+  for (const surface of surfaces) {
+    const back = parse(surface);
+    if (back) backs.push(back);
+  }
   if (!text || backs.length === 0) return 0;
-  const fine = alpha => backs.every(back => ratio(mix(text, back, alpha), back) >= GOOD);
+  function fine(alpha) {
+    for (const back of backs) if (ratio(mix(text, back, alpha), back) < GOOD) return false;
+    return true;
+  }
   if (!fine(1)) return 1;
   let low = 0;
   let high = 1;
@@ -64,7 +91,7 @@ export function dimFloor(fg, surfaces) {
 // Anything that is not a color (a scheme with another notation) gives {} and the page keeps its own.
 export function derive(colors) {
   const all = ["bg", "fg", "bar", "accent", "errorBg", "errorFg"];
-  if (!all.every(key => parse(colors[key]))) return {};
+  for (const key of all) if (!parse(colors[key])) return {};
   return {
     accentFg: textOn(colors.accent, ["#ffffff", colors.bg, colors.fg, "#000000"]),
     errorText: textOn(colors.errorBg, [colors.errorFg, colors.fg, "#ffffff", "#000000"]),

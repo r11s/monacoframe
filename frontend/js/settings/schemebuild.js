@@ -3,31 +3,55 @@
 // color Monaco's tokens, and the colors of the window around the editor. Pure functions, no page.
 
 // --- Colors ---
-export const rgb = hex => {
-  const h = hex.replace("#", "");
-  return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
-};
-const byteHex = v => Math.round(v).toString(16).padStart(2, "0");
-export const hex = ([r, g, b]) => {
-  const digits = [r, g, b].map(byteHex).join("");
-  return `#${digits}`;
-};
-export const opaque = color => { // without alpha
+export function rgb(color) {
+  const h = color.replace("#", "");
+  const numbers = [];
+  for (const start of [0, 2, 4]) numbers.push(parseInt(h.slice(start, start + 2), 16));
+  return numbers;
+}
+
+function byteHex(v) {
+  return Math.round(v).toString(16).padStart(2, "0");
+}
+
+export function hex([r, g, b]) {
+  const digits = [];
+  for (const v of [r, g, b]) digits.push(byteHex(v));
+  const text = digits.join("");
+  return `#${text}`;
+}
+
+// Without alpha.
+export function opaque(color) {
   const digits = color.replace("#", "").slice(0, 6).toLowerCase();
   return `#${digits}`;
-};
-export const mix = (a, b, amount) => { // amount of b
-  const x = rgb(a), y = rgb(b);
-  return hex(x.map((v, i) => v + (y[i] - v) * amount));
-};
-export const luminance = color => {
-  const [r, g, b] = rgb(color).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-export const contrast = (a, b) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-};
+}
+
+// `amount` is the share of b.
+export function mix(a, b, amount) {
+  const x = rgb(a);
+  const y = rgb(b);
+  const out = [];
+  for (let i = 0; i < x.length; i++) out.push(x[i] + (y[i] - x[i]) * amount);
+  return hex(out);
+}
+
+function channel(v) {
+  const unit = v / 255;
+  if (unit <= 0.03928) return unit / 12.92;
+  return ((unit + 0.055) / 1.055) ** 2.4;
+}
+
+export function luminance(color) {
+  const [r, g, b] = rgb(color);
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+export function contrast(a, b) {
+  const la = luminance(a);
+  const lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
 
 // Which of the colors of a VS Code theme Monaco uses (the keys that start like this). Anything else is for VS Code.
 export const colorPrefixes = [
@@ -82,7 +106,11 @@ export function rulesOf(semantic, errorFg) {
     if (!style) continue;
     const [color, flags = ""] = style.split(" ");
     const rule = { token, foreground: group === "Error" ? opaque(errorFg).slice(1) : color };
-    const fontStyle = [flags.includes("b") && "bold", flags.includes("i") && "italic", flags.includes("u") && "underline"].filter(Boolean).join(" ");
+    const styles = [];
+    if (flags.includes("b")) styles.push("bold");
+    if (flags.includes("i")) styles.push("italic");
+    if (flags.includes("u")) styles.push("underline");
+    const fontStyle = styles.join(" ");
     if (fontStyle) rule.fontStyle = fontStyle;
     rules.push(rule);
   }
@@ -99,13 +127,22 @@ export function bracketColors(colors, fg, errorFg) {
 // The colors of the window around the editor (tabs, side bar, dialogs): the variables of style.css.
 // colors: colors in the manner of VS Code (the keys of the themes), where some may be missing.
 export function windowColors(colors, bg, fg) {
-  const first = (keys, test = () => true) => keys.map(key => colors[key]).filter(Boolean).map(opaque).find(test);
+  function first(keys, test) {
+    for (const key of keys) {
+      if (!colors[key]) continue;
+      const color = opaque(colors[key]);
+      if (test === undefined || test(color)) return color;
+    }
+    return undefined;
+  }
+  function strongEnough(color) {
+    return contrast(color, bg) >= 2.5;
+  }
   let bar = first(["editorGroupHeader.tabsBackground", "tab.inactiveBackground", "sideBar.background"]) || mix(bg, fg, 0.08);
   if (bar === bg) bar = mix(bg, fg, 0.08);
   let line = first(["tab.border", "sideBar.border", "widget.border", "editorGroup.border"]) || mix(bg, fg, 0.25);
   if (contrast(line, bg) < 1.2) line = mix(bg, fg, 0.25);
-  const accent = first(["tab.activeBorderTop", "focusBorder", "editorCursor.foreground", "editor.foreground"],
-    color => contrast(color, bg) >= 2.5) || fg;
+  const accent = first(["tab.activeBorderTop", "focusBorder", "editorCursor.foreground", "editor.foreground"], strongEnough) || fg;
   const errorFg = opaque(colors.errorForeground || "#ff0000");
   const errorBg = mix(bg, errorFg, 0.25);
   return { bg, fg, bar, line, accent, errorBg, errorFg: contrast(errorFg, errorBg) >= 3 ? errorFg : fg };

@@ -29,10 +29,19 @@ export const kinds = ["vim", "monaco"];
 export const MAX_FILES = 50;      // for each kind
 export const MAX_BYTES = 64 * 1024; // of a file
 
-export const idOf = (kind, file) => `own:${kind}/${stem(file)}`;
-export const stem = file => file.replace(/\.json$/i, "");
+export function idOf(kind, file) {
+  const name = stem(file);
+  return `own:${kind}/${name}`;
+}
 
-const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+export function stem(file) {
+  return file.replace(/\.json$/i, "");
+}
+
+function isObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 const SIX = /^#?([0-9a-f]{6})([0-9a-f]{2})?$/i;
 const MONACO_COLOR = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
@@ -50,7 +59,11 @@ function color(value) {
 function solid(value) {
   if (typeof value !== "string" || !MONACO_COLOR.test(value)) return null;
   let h = value.slice(1).toLowerCase();
-  if (h.length <= 4) h = [...h].map(c => c + c).join("");
+  if (h.length <= 4) {
+    const doubled = [];
+    for (const c of h) doubled.push(c + c);
+    h = doubled.join("");
+  }
   const digits = h.slice(0, 6);
   return `#${digits}`;
 }
@@ -66,10 +79,10 @@ function parse(text) {
   return isObject(value) ? { value } : { error: "a JSON object { ... } is needed" };
 }
 
-const displayName = (data, file) => {
+function displayName(data, file) {
   const name = typeof data.name === "string" ? data.name.trim() : "";
   return name && name.length <= 60 ? name : stem(file);
-};
+}
 
 // The colors of the window: what "window" says, over what is derived.
 function windowOf(data, derived) {
@@ -78,7 +91,10 @@ function windowOf(data, derived) {
   const ui = { ...derived };
   const names = { bar: "bar", line: "line", accent: "accent", errorBg: "errorBg", errorFg: "errorFg" };
   for (const [key, value] of Object.entries(data.window)) {
-    if (!(key in names)) return { error: `window.${key}: unknown (${Object.keys(names).join(", ")})` };
+    if (!(key in names)) {
+      const known = Object.keys(names).join(", ");
+      return { error: `window.${key}: unknown (${known})` };
+    }
     const c = color(value);
     if (!c) return { error: `window.${key}: no color like #rrggbb` };
     ui[key] = opaque(c);
@@ -102,17 +118,32 @@ const vimColors = {
 };
 const SYNTAX = /^#?([0-9a-f]{6})(?: ([biu]{1,3}))?$/i;
 
+// The scheme of MonacoFrame with this id, or undefined.
+function builtinById(id) {
+  for (const scheme of builtin) if (scheme.id === id) return scheme;
+  return undefined;
+}
+
+// The flags b, i, u of a syntax entry, in this order ("" if there are none).
+function flagsOf(text) {
+  const lower = (text || "").toLowerCase();
+  const flags = [];
+  for (const f of ["b", "i", "u"]) if (lower.includes(f)) flags.push(f);
+  return flags.join("");
+}
+
 export function parseVim(text, file) {
   const read = parse(text);
   if (read.error) return read;
   const data = read.value;
   let base = null;
   if (data.base !== undefined) {
-    base = builtin.find(scheme => scheme.id === data.base);
+    base = builtinById(data.base);
     if (!base) {
       // The scheme of a plugin that is switched off: not wrong, it waits (skip: no message, not kept).
-      if (switchedOff.has(data.base)) return { error: `base: the plugin of "${String(data.base).slice(0, 40)}" is switched off`, skip: true };
-      return { error: `base: no color scheme "${String(data.base).slice(0, 40)}"` };
+      const shown = String(data.base).slice(0, 40);
+      if (switchedOff.has(data.base)) return { error: `base: the plugin of "${shown}" is switched off`, skip: true };
+      return { error: `base: no color scheme "${shown}"` };
     }
   }
   const type = data.type === undefined ? base?.type : data.type;
@@ -122,7 +153,10 @@ export function parseVim(text, file) {
   if (data.colors !== undefined) {
     if (!isObject(data.colors)) return { error: "colors: an object is needed" };
     for (const [key, value] of Object.entries(data.colors)) {
-      if (!(key in vimColors)) return { error: `colors.${key}: unknown (${Object.keys(vimColors).join(", ")})` };
+      if (!(key in vimColors)) {
+        const known = Object.keys(vimColors).join(", ");
+        return { error: `colors.${key}: unknown (${known})` };
+      }
       const c = color(value);
       if (!c) return { error: `colors.${key}: no color like #rrggbb` };
       given[key] = c;
@@ -135,7 +169,7 @@ export function parseVim(text, file) {
       if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(group)) return { error: `syntax.${group}: not the name of a group` };
       const found = typeof value === "string" ? SYNTAX.exec(value.trim()) : null;
       if (!found) return { error: `syntax.${group}: "rrggbb" and then b, i or u is needed` };
-      const flags = ["b", "i", "u"].filter(f => (found[2] || "").toLowerCase().includes(f)).join("");
+      const flags = flagsOf(found[2]);
       const colorText = found[1].toLowerCase();
       syntax[group] = flags ? `${colorText} ${flags}` : colorText;
     }
@@ -182,6 +216,19 @@ const MONACO_DEFAULT = {
 const FONT_STYLES = new Set(["bold", "italic", "underline", "strikethrough"]);
 const MAX_ENTRIES = 500;
 
+// The words of a fontStyle, or null if it is not a text.
+function fontWords(value) {
+  if (typeof value !== "string") return null;
+  const words = [];
+  for (const word of value.split(/\s+/)) if (word) words.push(word);
+  return words;
+}
+
+function onlyFontStyles(words) {
+  for (const word of words) if (!FONT_STYLES.has(word)) return false;
+  return true;
+}
+
 export function parseMonaco(text, file) {
   const read = parse(text);
   if (read.error) return read;
@@ -205,8 +252,8 @@ export function parseMonaco(text, file) {
         out[key] = c[1].toLowerCase();
       }
       if (rule.fontStyle !== undefined) {
-        const words = typeof rule.fontStyle === "string" ? rule.fontStyle.split(/\s+/).filter(Boolean) : null;
-        if (!words || words.some(word => !FONT_STYLES.has(word))) return { error: `${where}.fontStyle: bold, italic, underline or strikethrough` };
+        const words = fontWords(rule.fontStyle);
+        if (!words || !onlyFontStyles(words)) return { error: `${where}.fontStyle: bold, italic, underline or strikethrough` };
         out.fontStyle = words.join(" ");
       }
       rules.push(out);
@@ -241,14 +288,20 @@ export function parseMonaco(text, file) {
 }
 
 // The scheme of a file: kind "vim" or "monaco".
-export const parseFile = (kind, file, text) => (kind === "vim" ? parseVim(text, file) : parseMonaco(text, file));
+export function parseFile(kind, file, text) {
+  return kind === "vim" ? parseVim(text, file) : parseMonaco(text, file);
+}
 
 // --- From a scheme to the text of a file ---
 
-const json = value => {
+function json(value) {
   const text = JSON.stringify(value, null, 2);
   return `${text}\n`;
-};
+}
+
+function byName([a], [b]) {
+  return a.localeCompare(b);
+}
 
 // The text of a file for Vim out of a color scheme of MonacoFrame.
 export function vimFile(scheme, name) {
@@ -256,7 +309,7 @@ export function vimFile(scheme, name) {
   const colors = { background: scheme.ui.bg, foreground: scheme.ui.fg };
   for (const key of ["selection", "lineHighlight", "lineNumber", "cursor"]) if (color(e[vimColors[key]])) colors[key] = e[vimColors[key]];
   const { bar, line, accent, errorBg, errorFg } = scheme.ui;
-  const syntax = Object.fromEntries(Object.entries(scheme.editor.semantic).sort(([a], [b]) => a.localeCompare(b)));
+  const syntax = Object.fromEntries(Object.entries(scheme.editor.semantic).sort(byName));
   return json({ name, type: scheme.type, base: scheme.id, colors, window: { bar, line, accent, errorBg, errorFg }, syntax });
 }
 
@@ -266,11 +319,13 @@ export function monacoFile(dark, ui, name) {
     ? [["comment", "6a9955"], ["keyword", "569cd6"], ["string", "ce9178"], ["number", "b5cea8"]]
     : [["comment", "008000"], ["keyword", "0000ff"], ["string", "a31515"], ["number", "098658"]];
   const { bar, line, accent, errorBg, errorFg } = ui;
+  const tokenRules = [];
+  for (const [token, foreground] of rules) tokenRules.push({ token, foreground });
   return json({
     name,
     base: dark ? "vs-dark" : "vs",
     inherit: true,
-    rules: rules.map(([token, foreground]) => ({ token, foreground })),
+    rules: tokenRules,
     colors: { "editor.background": ui.bg, "editor.foreground": ui.fg },
     window: { bar, line, accent, errorBg, errorFg },
   });
@@ -293,11 +348,11 @@ export function copyOf(scheme, dark, ui, name) {
 // Is the path a .json file below the folder? windows: letters of any case are the same.
 export function inFolder(dir, path, windows) {
   if (!dir || !path) return false;
-  const norm = text => {
+  function norm(text) {
     const cased = windows ? text.toLowerCase() : text;
     const slashed = cased.replaceAll("\\", "/").replace(/\/+$/, "");
     return `${slashed}/`;
-  };
+  }
   return norm(path).startsWith(norm(dir)) && /\.json$/i.test(path);
 }
 

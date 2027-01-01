@@ -49,7 +49,13 @@ export const schema = [
   { key: "renderWhitespace", cat: "editor", kind: "select", options: ["none", "selection", "all"], value: "selection" },
 ];
 
-export const defaults = Object.fromEntries(schema.map(item => [item.key, item.value]));
+function defaultValues() {
+  const values = {};
+  for (const item of schema) values[item.key] = item.value;
+  return values;
+}
+
+export const defaults = defaultValues();
 
 // normalize makes a complete, valid settings object out of anything.
 export function normalize(raw) {
@@ -76,10 +82,14 @@ export function normalize(raw) {
 }
 
 let current = { ...defaults };
-let listener = () => {};
-let visibleListener = () => {};
+function nobody() {}
 
-export const get = () => current;
+let listener = nobody;
+let visibleListener = nobody;
+
+export function get() {
+  return current;
+}
 
 // load takes the JSON text from the file ("" or damaged: the defaults).
 export function load(json) {
@@ -108,14 +118,16 @@ export function update(patch) {
 // onVisible(shown) is called when the page is shown or hidden (the tab bar, the focus).
 export function init(onChange, onVisible) {
   listener = onChange;
-  visibleListener = onVisible || (() => {});
+  visibleListener = onVisible || nobody;
   // Esc closes the page, wherever the focus is on it.
-  document.getElementById("settings").addEventListener("keydown", event => {
-    if (event.key === "Escape" && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      event.preventDefault();
-      close();
-    }
-  });
+  document.getElementById("settings").addEventListener("keydown", onEscape);
+}
+
+function onEscape(event) {
+  if (event.key === "Escape" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault();
+    close();
+  }
 }
 
 function change(next) {
@@ -126,12 +138,12 @@ function change(next) {
 
 // --- The page ---
 
-const element = (tag, className = "", text = "") => {
+function element(tag, className = "", text = "") {
   const el = document.createElement(tag);
   if (className) el.className = className;
   if (text) el.textContent = text;
   return el;
-};
+}
 
 let shown = false;
 let rows = [];     // { item, root, control, reset, haystack }
@@ -139,7 +151,17 @@ let search = null;
 let list = null;
 let empty = null;
 
-export const visible = () => shown;
+export function visible() {
+  return shown;
+}
+
+// The label of an entry of the list of fonts.
+function fontLabel(value, own) {
+  if (value === "") return t("fontDefault");
+  if (value === "monospace") return t("fontSystem");
+  if (value === own) return t("fontCustom");
+  return value;
+}
 
 // One setting: title, button to take it back, explanation and control.
 function buildRow(item) {
@@ -151,7 +173,10 @@ function buildRow(item) {
   reset.type = "button";
   reset.title = t("settingsResetTitle");
   reset.hidden = true;
-  reset.addEventListener("click", () => change({ ...current, [item.key]: item.value }));
+  function onReset() {
+    change({ ...current, [item.key]: item.value });
+  }
+  reset.addEventListener("click", onReset);
   headline.append(reset);
   root.append(headline);
 
@@ -166,7 +191,10 @@ function buildRow(item) {
     control = element("input");
     control.type = "checkbox";
     label.append(control, element("span", "", description));
-    control.addEventListener("change", () => change({ ...current, [item.key]: control.checked }));
+    function onToggle() {
+      change({ ...current, [item.key]: control.checked });
+    }
+    control.addEventListener("change", onToggle);
     root.append(label);
   } else {
     root.append(element("p", "set-desc", description));
@@ -176,9 +204,12 @@ function buildRow(item) {
         const el = element("option", "", item.label ? item.label(option) : t(`opt_${item.key}_${option}`));
         el.value = option;
         control.append(el);
-        words += ` ${el.textContent}`;
+        words = `${words} ${el.textContent}`;
       }
-      control.addEventListener("change", () => change({ ...current, [item.key]: control.value }));
+      function onSelect() {
+        change({ ...current, [item.key]: control.value });
+      }
+      control.addEventListener("change", onSelect);
     } else if (item.kind === "font") {
       // A list of fonts, ending with "Custom ...": then a field for any name. A name that is not in
       // the list (also from the settings file) shows there.
@@ -187,11 +218,11 @@ function buildRow(item) {
       let ownMode = false; // "Custom ..." was chosen, the name follows
       control = element("select");
       for (const value of [...options, own]) {
-        const text = value === "" ? t("fontDefault") : value === "monospace" ? t("fontSystem") : value === own ? t("fontCustom") : value;
+        const text = fontLabel(value, own);
         const el = element("option", "", text);
         el.value = value;
         control.append(el);
-        words += ` ${text}`;
+        words = `${words} ${text}`;
       }
       const custom = element("input", "set-custom");
       custom.type = "text";
@@ -202,7 +233,7 @@ function buildRow(item) {
       custom.hidden = true;
       const problem = element("p", "set-error", t("fontInvalid"));
       problem.hidden = true;
-      control.addEventListener("change", () => {
+      function onFont() {
         problem.hidden = true;
         if (control.value === own) {
           ownMode = true;
@@ -212,30 +243,36 @@ function buildRow(item) {
         }
         ownMode = false;
         change({ ...current, [item.key]: control.value });
-      });
+      }
+      control.addEventListener("change", onFont);
       // The name is checked and saved when the field is left or Enter is pressed.
-      custom.addEventListener("change", () => {
+      function onCustomName() {
         const name = custom.value.trim();
         problem.hidden = !name || validFont(name);
         if (!problem.hidden) return;
         ownMode = false;
         change({ ...current, [item.key]: name });
-      });
+      }
+      custom.addEventListener("change", onCustomName);
       after = [custom, problem];
-      show = value => {
+      function showFont(value) {
         const known = options.includes(value);
         const showOwn = ownMode || !known;
         control.value = showOwn ? own : value;
         custom.hidden = !showOwn;
         if (document.activeElement !== custom) custom.value = known ? "" : value;
-      };
+      }
+      show = showFont;
     } else {
       control = element("input");
       control.type = "number";
       control.min = item.min;
       control.max = item.max;
       if (item.step) control.step = item.step;
-      control.addEventListener("change", () => change({ ...current, [item.key]: control.value }));
+      function onNumber() {
+        change({ ...current, [item.key]: control.value });
+      }
+      control.addEventListener("change", onNumber);
     }
     root.append(control, ...after);
   }
@@ -256,21 +293,46 @@ function refresh() {
     row.reset.hidden = !changed;
   }
   const all = document.getElementById("settings-reset");
-  if (all) all.disabled = rows.every(row => current[row.item.key] === row.item.value);
+  if (all) all.disabled = allAreDefault();
+}
+
+function allAreDefault() {
+  for (const row of rows) if (current[row.item.key] !== row.item.value) return false;
+  return true;
+}
+
+// The words of a text, without the blanks between them.
+function wordsOf(text) {
+  const words = [];
+  for (const word of text.split(/\s+/)) if (word) words.push(word);
+  return words;
+}
+
+function hasAll(haystack, words) {
+  for (const word of words) if (!haystack.includes(word)) return false;
+  return true;
+}
+
+// Is a setting of the category shown?
+function anyShown(cat) {
+  for (const row of rows) if (row.item.cat === cat && !row.root.hidden) return true;
+  return false;
 }
 
 // Only the settings that contain all the words of the search box are shown.
 function filter() {
-  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = wordsOf(search.value.toLowerCase());
   let count = 0;
   for (const row of rows) {
-    row.root.hidden = !words.every(word => row.haystack.includes(word));
+    row.root.hidden = !hasAll(row.haystack, words);
     if (!row.root.hidden) count++;
   }
-  for (const head of list.querySelectorAll(".settings-cat")) {
-    head.hidden = !rows.some(row => row.item.cat === head.dataset.cat && !row.root.hidden);
-  }
+  for (const head of list.querySelectorAll(".settings-cat")) head.hidden = !anyShown(head.dataset.cat);
   empty.hidden = count > 0;
+}
+
+function onResetAll() {
+  change({ ...defaults });
 }
 
 // The page is built anew, also after a change of the language.
@@ -290,19 +352,25 @@ function build() {
   const all = element("button", "", t("settingsResetAll"));
   all.id = "settings-reset";
   all.type = "button";
-  all.addEventListener("click", () => change({ ...defaults }));
+  all.addEventListener("click", onResetAll);
   top.append(search, all);
 
-  rows = schema.map(buildRow);
+  rows = [];
+  for (const item of schema) rows.push(buildRow(item));
   const inner = element("div", "settings-inner");
   const nav = element("nav", "settings-nav");
   for (const cat of categories) {
     const head = element("h2", "settings-cat", t(`cat_${cat}`));
     head.dataset.cat = cat;
-    inner.append(head, ...rows.filter(row => row.item.cat === cat).map(row => row.root));
+    const roots = [];
+    for (const row of rows) if (row.item.cat === cat) roots.push(row.root);
+    inner.append(head, ...roots);
     const button = element("button", "", t(`cat_${cat}`));
     button.type = "button";
-    button.addEventListener("click", () => head.scrollIntoView({ block: "start" }));
+    function onNav() {
+      head.scrollIntoView({ block: "start" });
+    }
+    button.addEventListener("click", onNav);
     nav.append(button);
   }
   empty = element("p", "settings-empty", t("settingsNoResults"));

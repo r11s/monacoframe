@@ -495,6 +495,7 @@ const sch = await import(pathToFileURL(path.join(js, "settings", "schemes.js")))
   eq(r.scheme.editor.semantic.Statement, desert.editor.semantic.Statement, "the rest comes from the base");
   eq(r.scheme.editor.rules.find(x => x.token === "comment"), { token: "comment", foreground: "ff0000", fontStyle: "italic underline" });
   eq(r.scheme.ui, desert.ui, "same colors, same window");
+  eq(si.parseVim(JSON.stringify({ type: "dark", syntax: { Comment: "00ff00 UB" } }), "f.json").scheme.editor.semantic.Comment, "00ff00 bu", "the flags are always in the order b, i, u");
   eq(r.scheme.editor.inherit, false);
   eq(r.scheme.own.kind, "vim");
   eq(si.parseVim("{}", "plain.json").error, 'type: "light" or "dark" is needed (or a base)');
@@ -540,6 +541,7 @@ const sch = await import(pathToFileURL(path.join(js, "settings", "schemes.js")))
   eq(r.scheme.id, "own:monaco/p");
   eq(r.scheme.editor.rules, [{ token: "comment", foreground: "00aa00", fontStyle: "italic bold" }, { token: "" }]);
   eq(r.scheme.editor.inherit, false);
+  eq(si.parseMonaco(JSON.stringify({ rules: [{ token: "a", fontStyle: " underline  strikethrough " }] }), "f.json").scheme.editor.rules, [{ token: "a", fontStyle: "underline strikethrough" }], "blanks around the words of a font style go");
   eq(r.scheme.ui.bg, "#ffaa00", "a short color");
   eq(r.scheme.ui.accent, "#ff00ff");
   const bad2 = (data, text) => { const e = si.parseMonaco(JSON.stringify(data), "x.json").error; ok(e && e.startsWith(text), text + " <- " + e); };
