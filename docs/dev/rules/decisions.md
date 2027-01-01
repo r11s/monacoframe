@@ -24,6 +24,7 @@ added and the old one moves to "Rejected" with the reason.
 | 2027-01-01 | Tests lie in `tools/`, not next to the code (the program carries all of `frontend/js/`). TS2 is changed. |
 | 2027-01-01 | First conversion step: `clamp()` replaces eleven places, the last `forEach` with a returned value and the `||=` in an expression are gone; the loop rules of Biome are on. |
 | 2027-01-01 | Second step (group A, 14 files): all violations gone. `find` in `schemes.js` is now `schemeById` (`.find(` is a loop method for the checker, and the new name says more). |
+| 2027-01-01 | Third step (B1, 7 files of `app/`): `tabOfPath()` in `state.js` and `dirtyTabs()` in `files.js` replace repeated searches; `noteRecent` is an `async` function with a `try/catch` instead of `.catch`. |
 
 ## Open
 

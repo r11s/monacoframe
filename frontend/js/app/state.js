@@ -19,11 +19,15 @@ export const state = {
   shownLanguage: "",
 };
 
-export const $ = id => document.getElementById(id);
+export function $(id) {
+  return document.getElementById(id);
+}
 
 export const isWindows = /Windows/i.test(navigator.userAgent);
 
-export const label = tab => tab.name || t("untitled");
+export function label(tab) {
+  return tab.name || t("untitled");
+}
 
 // What a tab shows: "hex" (a file that is no text, or any file when the user asked for the bytes), "image"
 // or "editor".
@@ -33,26 +37,54 @@ export function kindOf(tab) {
 }
 
 // "markdown", "svg" or "" for a tab (by the ending of its name, previewlib.js).
-export const viewKindOf = tab => (tab && kindOf(tab) === "editor" ? previewKind(tab.name) : "");
+export function viewKindOf(tab) {
+  return tab && kindOf(tab) === "editor" ? previewKind(tab.name) : "";
+}
 
-export const previewKindOfTab = () => viewKindOf(state.active);
+export function previewKindOfTab() {
+  return viewKindOf(state.active);
+}
 
-export const previewing = () => !!state.active && previewKindOfTab() !== "" && state.active.source !== true;
+export function previewing() {
+  return Boolean(state.active) && previewKindOfTab() !== "" && state.active.source !== true;
+}
 
 // View > Open in Browser: a saved file in the browser of the system, at its address on the web server
 // (the opened folder is the site). Scripts run there, web pictures load, and it can be printed. The
 // browser shows the file on the disk, so unsaved changes are not in it.
-export const canBrowse = tab => !!tab && !!tab.path && !tab.binary && kindOf(tab) !== "hex";
+export function canBrowse(tab) {
+  return Boolean(tab) && Boolean(tab.path) && !tab.binary && kindOf(tab) !== "hex";
+}
 
 // The label of the switch: it says what a click shows.
-export const switchLabel = tab => t(tab && tab.source !== true ? "mViewSource" : "mViewRendered");
+export function switchLabel(tab) {
+  return t(tab && tab.source !== true ? "mViewSource" : "mViewRendered");
+}
 
-export const samePath = (a, b) => (isWindows ? a.toLowerCase() === b.toLowerCase() : a === b);
+export function samePath(a, b) {
+  return isWindows ? a.toLowerCase() === b.toLowerCase() : a === b;
+}
 
-export const sameFolder = (a, b) => {
-  const clean = path => path.replace(/[\\/]+$/, "");
+// The tab of the file with this path (not `except`), or undefined.
+export function tabOfPath(path, except = null) {
+  for (const tab of state.tabs) {
+    if (tab !== except && tab.path && samePath(tab.path, path)) return tab;
+  }
+  return undefined;
+}
+
+export function sameFolder(a, b) {
+  function clean(path) {
+    return path.replace(/[\\/]+$/, "");
+  }
   return isWindows ? clean(a).toLowerCase() === clean(b).toLowerCase() : clean(a) === clean(b);
-};
+}
 
 // The last part of a path, for the title of the side bar.
-export const folderName = path => path.split(/[\\/]/).filter(Boolean).pop() || path;
+export function folderName(path) {
+  const parts = path.split(/[\\/]/);
+  for (let i = parts.length - 1; i >= 0; i--) {
+    if (parts[i]) return parts[i];
+  }
+  return path;
+}

@@ -4,7 +4,7 @@ import { ask } from "../ui/dialog.js";
 import * as backend from "../backend.js";
 import { t } from "../i18n.js";
 import * as view from "../editor/view.js";
-import { save } from "./files.js";
+import { dirtyTabs, save } from "./files.js";
 import { focusContent } from "./previewglue.js";
 import { saveNow } from "./session.js";
 import { $, label, state } from "./state.js";
@@ -47,8 +47,11 @@ let quitting = false;
 // unsavedChoice asks once about all files with unsaved changes, in one dialog that names them:
 // "yes" (Save All), "no" (Don't Save) or "cancel".
 function unsavedChoice(changed) {
-  const bullet = name => `• ${name}`;
-  const shown = changed.slice(0, 8).map(tab => bullet(label(tab)));
+  const shown = [];
+  for (const tab of changed.slice(0, 8)) {
+    const name = label(tab);
+    shown.push(`• ${name}`);
+  }
   if (changed.length > shown.length) shown.push(t("moreFiles", changed.length - shown.length));
   return ask(t("unsavedAsk", shown.join("\n")), [
     { id: "yes", label: t("saveAll") },
@@ -60,7 +63,7 @@ function unsavedChoice(changed) {
 // closeAllTabs closes every tab, after one question about the unsaved files. false: the user
 // cancelled (or a save failed) and nothing was closed.
 export async function closeAllTabs() {
-  const changed = state.tabs.filter(tab => view.isDirty(tab.buffer));
+  const changed = dirtyTabs();
   if (changed.length > 0) {
     const choice = await unsavedChoice(changed);
     if (choice === "cancel") return false;
@@ -86,7 +89,7 @@ export async function closeWindow() {
   try {
     const before = state.active;
     const info = await backend.closeInfo();
-    const changed = state.tabs.filter(tab => view.isDirty(tab.buffer));
+    const changed = dirtyTabs();
     const onlyThis = info.windows > 1 && !info.quitting; // this window closes, the program goes on
     let choice;
     if (changed.length === 0) {
@@ -115,4 +118,6 @@ export async function closeWindow() {
 }
 
 // File > Quit: Go asks every window, one after the other, this one first.
-export const quitAll = () => backend.quitAll();
+export function quitAll() {
+  return backend.quitAll();
+}

@@ -9,7 +9,7 @@ import { clearError, showError } from "./message.js";
 import { focusContent } from "./previewglue.js";
 import { schemeFileSaved } from "./schemefiles.js";
 import { noteRecent, remember } from "./session.js";
-import { kindOf, label, samePath, state } from "./state.js";
+import { kindOf, label, state, tabOfPath } from "./state.js";
 import { markUnsafe, svgNotice } from "./svg.js";
 import { addTab, discard, layout, refresh, show } from "./tabs.js";
 
@@ -23,7 +23,7 @@ export function openResult(result) {
   }
   clearError();
   noteRecent("file", result.path);
-  const open = state.tabs.find(tab => tab.path && samePath(tab.path, result.path));
+  const open = tabOfPath(result.path);
   if (open) {
     show(open);
     return true;
@@ -92,7 +92,7 @@ export async function saveAs(tab = state.active) {
   }
   clearError();
   // The file may be open in another tab already: that one is replaced by this.
-  const other = state.tabs.find(x => x !== tab && x.path && samePath(x.path, result.path));
+  const other = tabOfPath(result.path, tab);
   tab.path = result.path;
   tab.name = result.name;
   tab.stamp = result.stamp;
@@ -111,14 +111,25 @@ export async function saveAs(tab = state.active) {
 export function formatDocument() {
   if (!state.active || kindOf(state.active) !== "editor") return;
   const result = view.formatDocument(state.active.buffer);
-  if (result.error) showError("badJson", `${result.error}, ${t("atLine", result.line, result.column)}`);
-  else if (result.done || result.same) clearError();
+  if (result.error) {
+    const place = t("atLine", result.line, result.column);
+    showError("badJson", `${result.error}, ${place}`);
+  } else if (result.done || result.same) clearError();
   focusContent();
+}
+
+// The tabs with changes that are not saved.
+export function dirtyTabs() {
+  const list = [];
+  for (const tab of state.tabs) {
+    if (view.isDirty(tab.buffer)) list.push(tab);
+  }
+  return list;
 }
 
 // saveAll saves every tab with changes; stops at the first that is not saved.
 export async function saveAll() {
-  for (const tab of state.tabs.filter(x => view.isDirty(x.buffer))) {
+  for (const tab of dirtyTabs()) {
     if (!(await save(tab))) return false;
   }
   return true;

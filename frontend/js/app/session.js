@@ -8,9 +8,13 @@ import { $, state } from "./state.js";
 
 // noteRecent tells Go that a folder or file was opened by the user (not while the last session is built
 // again), for File > Open Recent.
-export function noteRecent(kind, path) {
+export async function noteRecent(kind, path) {
   if (state.restoring || !path) return;
-  backend.noteRecent(kind, path).catch(() => {});
+  try {
+    await backend.noteRecent(kind, path);
+  } catch {
+    // The list of recent files is a help; a call that fails must not disturb opening a file.
+  }
 }
 
 let saveTimer = 0;
@@ -25,12 +29,24 @@ const SAVE_DELAY = 1000;
 
 export const CURSOR_DELAY = 5000;
 
+// The tabs that have a file, with the cursor of each (and "source" when the source is shown).
+function savedTabs() {
+  const saved = [];
+  for (const tab of state.tabs) {
+    if (!tab.path) continue;
+    const entry = { path: tab.path, ...view.cursorOf(tab.buffer) };
+    if (tab.source === true) entry.source = true;
+    saved.push(entry);
+  }
+  return saved;
+}
+
 function sessionState() {
   return {
     version: 1,
     folder: state.folderPath,
     side: { visible: !$("side").hidden, width: state.currentSideWidth },
-    tabs: state.tabs.filter(tab => tab.path).map(tab => ({ path: tab.path, ...view.cursorOf(tab.buffer), ...(tab.source === true ? { source: true } : {}) })),
+    tabs: savedTabs(),
     active: state.active?.path ? state.active.path : "",
   };
 }

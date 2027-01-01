@@ -7,11 +7,15 @@ import * as tree from "../ui/tree.js";
 import * as view from "../editor/view.js";
 import { showError, showInfo } from "./message.js";
 import { previewSoon } from "./previewglue.js";
-import { samePath, state, viewKindOf } from "./state.js";
+import { state, tabOfPath, viewKindOf } from "./state.js";
 import { renderTabs } from "./tabs.js";
 
 // The names of what was found in an SVG, for a message: "scripts, event attributes".
-const svgWords = found => dangers(found).map(([kind]) => t(`svg_${kind}`)).join(", ");
+function svgWords(found) {
+  const words = [];
+  for (const [kind] of dangers(found)) words.push(t(`svg_${kind}`));
+  return words.join(", ");
+}
 
 // A message when the text of an SVG contains what is not shown or not run (script, event attributes, HTML, addresses).
 // Nothing is changed: Edit > Clean SVG does that.
@@ -39,14 +43,17 @@ export function markUnsafeSoon() {
   if (!state.active || viewKindOf(state.active) !== "svg") return;
   clearTimeout(unsafeTimer);
   const tab = state.active;
-  unsafeTimer = setTimeout(() => { if (state.tabs.includes(tab)) markUnsafe(tab); }, 300);
+  function markLater() {
+    if (state.tabs.includes(tab)) markUnsafe(tab);
+  }
+  unsafeTimer = setTimeout(markLater, 300);
 }
 
 // The file tree asks about an SVG that it shows: a file that is open is known; any other is read (not when it is big).
 const SVG_LOOKED_AT = 2 * 1024 * 1024;
 
 export async function inspectSvg(path) {
-  const open = state.tabs.find(tab => tab.path && samePath(tab.path, path));
+  const open = tabOfPath(path);
   if (open) { markUnsafe(open); return; }
   const result = await backend.readFile(path);
   if (result.err || typeof result.text !== "string" || result.text.length > SVG_LOOKED_AT) return;

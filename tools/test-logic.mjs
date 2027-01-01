@@ -934,6 +934,37 @@ const clampCases = [
 for (const item of clampCases) eq(clamp(item.value, item.low, item.high), item.want, `clamp: ${item.name}`);
 ok(Number.isNaN(clamp(NaN, 0, 10)), "clamp: a value that is not a number stays as it is");
 
+// ---------- state.js: paths and tabs ----------
+
+const appState = await import(pathToFileURL(path.join(js, "app", "state.js")));
+const folderNameCases = [
+  { name: "unix", path: "/home/u/proj", want: "proj" },
+  { name: "windows with a closing slash", path: "C:\\work\\monacoframe\\", want: "monacoframe" },
+  { name: "root", path: "/", want: "/" },
+  { name: "empty", path: "", want: "" },
+  { name: "a name only", path: "a", want: "a" },
+];
+for (const item of folderNameCases) eq(appState.folderName(item.path), item.want, `folderName: ${item.name}`);
+
+const sameFolderCases = [
+  { name: "a closing slash does not matter", a: "/a/b/", b: "/a/b", want: true },
+  { name: "other folder", a: "/a/b", b: "/a/c", want: false },
+  { name: "the case matters outside Windows", a: "/A", b: "/a", want: false },
+];
+for (const item of sameFolderCases) eq(appState.sameFolder(item.a, item.b), item.want, `sameFolder: ${item.name}`);
+
+const tabList = [{ path: "/a" }, { path: "" }, { path: "/b" }];
+appState.state.tabs = tabList;
+const tabOfPathCases = [
+  { name: "found", path: "/b", except: null, want: tabList[2] },
+  { name: "not there", path: "/x", except: null, want: undefined },
+  { name: "the tab itself is left out", path: "/a", except: tabList[0], want: undefined },
+  { name: "another tab is not left out", path: "/a", except: tabList[2], want: tabList[0] },
+  { name: "a tab without a file never matches", path: "", except: null, want: undefined },
+];
+for (const item of tabOfPathCases) ok(appState.tabOfPath(item.path, item.except) === item.want, `tabOfPath: ${item.name}`);
+appState.state.tabs = [];
+
 eq(pc.plain("&Datei"), "Datei");
 eq(pc.plain("Datei"), "Datei");
 

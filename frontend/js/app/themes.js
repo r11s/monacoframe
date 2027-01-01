@@ -25,12 +25,13 @@ export async function newColorScheme() {
   const scheme = colors.schemeById(dark ? s.schemeDark : s.schemeLight) || null; // null: the standard colors
   const kind = scheme ? (scheme.own ? scheme.own.kind : "vim") : "monaco";
   // The user names it: the name is shown in the lists and is the name of the file.
-  const taken = new Set(ownschemes.names(kind).map(file => schemeStem(file).toLowerCase()));
+  const taken = new Set();
+  for (const file of ownschemes.names(kind)) taken.add(schemeStem(file).toLowerCase());
   const name = await prompt(t("schemeNameAsk", scheme ? scheme.name : "MonacoFrame"), {
     ok: t("schemeNameCreate"),
     cancel: t("cancel"),
     placeholder: t("schemeNamePlaceholder"),
-    check: value => {
+    check(value) {
       const file = fileNameOf(value);
       if (!file) return { ok: false };
       return taken.has(schemeStem(file).toLowerCase()) ? { ok: false, error: t("schemeNameTaken") } : { ok: true };
@@ -43,7 +44,9 @@ export async function newColorScheme() {
   const file = fileNameOf(name);
   // The standard colors are the ones of style.css: asked from the page.
   const computed = getComputedStyle(document.documentElement);
-  const read = variable => computed.getPropertyValue(variable).trim();
+  function read(variable) {
+    return computed.getPropertyValue(variable).trim();
+  }
   const ui = { bg: read("--bg"), fg: read("--fg"), bar: read("--bar"), line: read("--line"), accent: read("--accent"),
     errorBg: read("--error-bg"), errorFg: read("--error-fg") };
   const copy = copyOf(scheme, dark, ui, name);
@@ -53,9 +56,18 @@ export async function newColorScheme() {
     return;
   }
   await reloadSchemes();
-  const id = `own:${copy.kind}/${schemeStem(file)}`;
+  const stem = schemeStem(file);
+  const id = `own:${copy.kind}/${stem}`;
   if (colors.schemeById(id)) settings.update({ [dark ? "schemeDark" : "schemeLight"]: id });
   openResult(await backend.readFile(created.path));
+}
+
+// The place of the theme with this id in the list, or -1.
+function indexOfTheme(list, id) {
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].id === id) return i;
+  }
+  return -1;
 }
 
 // pickTheme (File > Color Theme Light / Dark, Ctrl+K Ctrl+T): the color themes of one look in a list, by
@@ -68,14 +80,26 @@ export async function pickTheme(type) {
   const dark = type ? type === "dark" : wantsDark(s);
   const list = themepick.items(dark ? "dark" : "light");
   const now = themepick.current(s, dark);
-  const look = theme => ({ ...settings.get(), ...themepick.patch(theme, settings.get(), darkQuery.matches) });
+  function look(theme) {
+    return { ...settings.get(), ...themepick.patch(theme, settings.get(), darkQuery.matches) };
+  }
+  const items = [];
+  for (const theme of list) {
+    items.push({ name: theme.name, detail: theme.kind ? t("themeOwn", theme.kind) : "", value: theme });
+  }
   picker.open({
     placeholder: t(dark ? "themePlaceholderDark" : "themePlaceholderLight"),
     hint: t("themeHint"),
-    items: list.map(theme => ({ name: theme.name, detail: theme.kind ? t("themeOwn", theme.kind) : "", value: theme })),
-    current: list.findIndex(theme => theme.id === now.id),
-    preview: theme => applyAppearance(look(theme)),
-    accept: theme => settings.update(themepick.patch(theme, settings.get(), darkQuery.matches)),
-    cancel: () => applyAppearance(settings.get()),
+    items,
+    current: indexOfTheme(list, now.id),
+    preview(theme) {
+      applyAppearance(look(theme));
+    },
+    accept(theme) {
+      settings.update(themepick.patch(theme, settings.get(), darkQuery.matches));
+    },
+    cancel() {
+      applyAppearance(settings.get());
+    },
   });
 }
