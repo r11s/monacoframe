@@ -26,6 +26,7 @@ added and the old one moves to "Rejected" with the reason.
 | 2027-01-01 | Second step (group A, 14 files): all violations gone. `find` in `schemes.js` is now `schemeById` (`.find(` is a loop method for the checker, and the new name says more). |
 | 2027-01-01 | Third step (B1, 7 files of `app/`): `tabOfPath()` in `state.js` and `dirtyTabs()` in `files.js` replace repeated searches; `noteRecent` is an `async` function with a `try/catch` instead of `.catch`. |
 | 2027-01-01 | Fourth step (B2, 7 files of `preview/` and `editor/`: hexdump, hexview, picture, previewlib, markdown, page, export, svgprofile): `bytesOf()` in `picture.js` is the one place that turns base64 into bytes; the back-end call in `page.js` is an `async` function with `try/catch` (an edge, E2). Checked by comparing old and new code on the same input (Markdown of the repository, SVG files, hex lines of all bytes, pages with style sheets and pictures in Chromium): identical. `md.js` of the web server is rebuilt (`npm run build-markdown`), `md.css` and `marked.js` stay. |
+| 2027-01-01 | Fifth step (B3, 7 files of `settings/` and `ui/`): handlers of the dialogs are named functions next to the code that uses them (`onOk`, `onCancelButton`, `onKeydown`); the list of files of Quick Open is awaited in `waitForFiles()` instead of `.then`. Checked by comparing old and new code on the same input (plugin files, the list of schemes, the three dialogs in Chromium: 37 states): identical. New tests for `plugins.js` and for the order of schemes with the same name. |
 
 ## Open
 

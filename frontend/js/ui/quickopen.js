@@ -17,7 +17,10 @@ let files = [];     // all paths, relative to the folder
 let recent = [];    // paths to show first while the field is empty
 let shown = [];     // [{ path, indexes }] in the list
 let selected = 0;
-let choose = () => {};
+// Before open: nothing is chosen.
+function noChoice() {}
+
+let choose = noChoice;
 let message = "";   // shown instead of the list (loading, error)
 
 // open(options): options.files is a promise for { files, cut, err, detail }
@@ -36,17 +39,21 @@ export function open(options) {
   dialog.showModal();
   input.focus();
 
-  options.files.then(result => {
-    if (!dialog.open) return;
-    if (result.err) {
-      message = t("quickError", result.detail || result.err);
-    } else {
-      files = result.files;
-      message = "";
-      if (result.cut) note.textContent = t("quickCut", files.length);
-    }
-    render();
-  });
+  waitForFiles(options.files);
+}
+
+// The list of files arrives (when the window is still open, it is shown).
+async function waitForFiles(promise) {
+  const result = await promise;
+  if (!dialog.open) return;
+  if (result.err) {
+    message = t("quickError", result.detail || result.err);
+  } else {
+    files = result.files;
+    message = "";
+    if (result.cut) note.textContent = t("quickCut", files.length);
+  }
+  render();
 }
 
 // What the list shows: the search, or with an empty field the open files first.
@@ -54,10 +61,23 @@ function compute() {
   const query = input.value;
   if (query.trim()) return search(query, files, MAX_SHOWN);
   const inList = new Set(files);
-  const first = recent.filter(path => inList.has(path));
+  const first = [];
+  for (const path of recent) {
+    if (inList.has(path)) first.push(path);
+  }
   const known = new Set(first);
-  const rest = files.filter(path => !known.has(path)).slice(0, MAX_SHOWN - first.length);
-  return [...first, ...rest].slice(0, MAX_SHOWN).map(path => ({ path, indexes: [] }));
+  const room = MAX_SHOWN - first.length;
+  const rest = [];
+  for (const path of files) {
+    if (rest.length >= room) break;
+    if (!known.has(path)) rest.push(path);
+  }
+  const result = [];
+  for (const path of [...first, ...rest]) {
+    if (result.length >= MAX_SHOWN) break;
+    result.push({ path, indexes: [] });
+  }
+  return result;
 }
 
 function render() {
@@ -88,7 +108,10 @@ function row(entry, index) {
   fill(folder, entry.path.slice(0, Math.max(0, cut - 1)), entry.indexes, 0);
   item.append(name, folder);
   item.title = entry.path;
-  item.addEventListener("click", () => pick(index));
+  function onClick() {
+    pick(index);
+  }
+  item.addEventListener("click", onClick);
   return item;
 }
 
@@ -97,10 +120,10 @@ function row(entry, index) {
 function fill(element, text, indexes, offset) {
   const wanted = new Set(indexes);
   let plain = "";
-  const flush = () => {
+  function flush() {
     if (plain) element.append(document.createTextNode(plain));
     plain = "";
-  };
+  }
   for (let i = 0; i < text.length; i++) {
     if (wanted.has(offset + i)) {
       flush();
@@ -133,20 +156,24 @@ function move(step) {
   mark();
 }
 
-input.addEventListener("input", () => {
+function onInput() {
   selected = 0;
   render();
-});
+}
 
-input.addEventListener("keydown", event => {
+function onKeydown(event) {
   if (event.key === "ArrowDown") { event.preventDefault(); move(1); }
   else if (event.key === "ArrowUp") { event.preventDefault(); move(-1); }
   else if (event.key === "PageDown") { event.preventDefault(); move(8); }
   else if (event.key === "PageUp") { event.preventDefault(); move(-8); }
   else if (event.key === "Enter") { event.preventDefault(); pick(selected); }
-});
+}
 
 // A click on the dark area around the window closes it.
-dialog.addEventListener("click", event => {
+function onDialogClick(event) {
   if (event.target === dialog) dialog.close();
-});
+}
+
+input.addEventListener("input", onInput);
+input.addEventListener("keydown", onKeydown);
+dialog.addEventListener("click", onDialogClick);

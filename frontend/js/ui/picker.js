@@ -17,7 +17,9 @@ let accepted = false;
 let options = null;
 
 // A line is searched as "detail/name": the name counts more, and "dark" finds all dark ones.
-const text = item => `${item.detail}/${item.name}`;
+function text(item) {
+  return `${item.detail}/${item.name}`;
+}
 
 // open(options): placeholder, hint, items [{ name, detail, value }], current (index of the item
 // that is in use), preview(value) for every item that is moved to, accept(value, shift) (shift: Shift
@@ -37,9 +39,15 @@ export function open(opts) {
 
 function compute() {
   const query = input.value;
-  if (!query.trim()) return items.map(item => ({ item, indexes: [] }));
-  const byText = new Map(items.map(item => [text(item), item]));
-  return search(query, [...byText.keys()], 100).map(hit => ({ item: byText.get(hit.path), indexes: hit.indexes }));
+  const all = [];
+  if (!query.trim()) {
+    for (const item of items) all.push({ item, indexes: [] });
+    return all;
+  }
+  const byText = new Map();
+  for (const item of items) byText.set(text(item), item);
+  for (const hit of search(query, [...byText.keys()], 100)) all.push({ item: byText.get(hit.path), indexes: hit.indexes });
+  return all;
 }
 
 function render() {
@@ -60,7 +68,11 @@ function row(entry, index) {
   fill(name, entry.item.name, entry.indexes, offset);
   fill(detail, entry.item.detail, entry.indexes, 0);
   li.append(name, detail);
-  li.addEventListener("click", event => { selected = index; accept(event.shiftKey); });
+  function onClick(event) {
+    selected = index;
+    accept(event.shiftKey);
+  }
+  li.addEventListener("click", onClick);
   return li;
 }
 
@@ -69,10 +81,10 @@ function row(entry, index) {
 function fill(element, value, indexes, offset) {
   const wanted = new Set(indexes);
   let plain = "";
-  const flush = () => {
+  function flush() {
     if (plain) element.append(document.createTextNode(plain));
     plain = "";
-  };
+  }
   for (let i = 0; i < value.length; i++) {
     if (wanted.has(offset + i)) {
       flush();
@@ -109,13 +121,13 @@ function accept(other = false) {
   options.accept(entry.item.value, other === true);
 }
 
-input.addEventListener("input", () => {
+function onInput() {
   selected = 0;
   render();
   if (shown.length) options.preview(shown[0].item.value);
-});
+}
 
-input.addEventListener("keydown", event => {
+function onKeydown(event) {
   if (event.key === "ArrowDown") { event.preventDefault(); move(1); }
   else if (event.key === "ArrowUp") { event.preventDefault(); move(-1); }
   else if (event.key === "PageDown") { event.preventDefault(); move(8); }
@@ -123,12 +135,18 @@ input.addEventListener("keydown", event => {
   else if (event.key === "Home" && event.ctrlKey) { event.preventDefault(); selected = 0; mark(true); }
   else if (event.key === "End" && event.ctrlKey) { event.preventDefault(); selected = shown.length - 1; mark(true); }
   else if (event.key === "Enter") { event.preventDefault(); accept(event.shiftKey); }
-});
+}
 
 // Closed without a choice (Esc, a click on the dark area): back to what it was.
-dialog.addEventListener("close", () => {
+function onClose() {
   if (!accepted) options.cancel();
-});
-dialog.addEventListener("click", event => {
+}
+
+function onDialogClick(event) {
   if (event.target === dialog) dialog.close();
-});
+}
+
+input.addEventListener("input", onInput);
+input.addEventListener("keydown", onKeydown);
+dialog.addEventListener("close", onClose);
+dialog.addEventListener("click", onDialogClick);

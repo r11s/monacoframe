@@ -605,6 +605,51 @@ const sch = await import(pathToFileURL(path.join(js, "settings", "schemes.js")))
   eq(sch.schemeById("own:vim/zeta"), undefined);
 }
 
+// ---------- Plugins at run time (plugins.js) and the order of the schemes (schemes.js) ----------
+
+{
+  const plugins = await import(pathToFileURL(path.join(js, "settings", "plugins.js")));
+  const savedSchemes = [...sch.schemes];
+  const savedOff = [...sch.off];
+  const scheme = (id, name, type) => ({ id, name, type,
+    ui: { bg: "#101010", fg: "#eeeeee", bar: "#202020", line: "#333333", accent: "#ff8800", errorBg: "#400000", errorFg: "#ff6666" },
+    editor: { colors: { "editor.background": "#101010", "editor.foreground": "#eeeeee" }, rules: [], semantic: {} } });
+  const plugin = (id, extra) => ({ id, name: id, version: "1", description: "d", license: "MIT", source: "s", dir: `/p/${id}`, ...extra });
+  const ties = JSON.stringify({ schemes: [scheme("t-b", "Same", "dark"), scheme("t-a", "same", "dark"), scheme("t-c", "SAME", "dark"),
+    scheme("n10", "N 10", "dark"), scheme("n2", "N 2", "dark")] });
+  const answer = { dir: "/p", plugins: [
+    plugin("a", { schemes: ties, colorizer: "c.js", stamp: 7 }),
+    plugin("off", { disabled: true, colorizer: "o.js", err: "bad", detail: "not shown" }),
+    plugin("broken", { err: "bad", detail: "why not", colorizer: "b.js" }),
+    plugin("plain", {}),
+  ] };
+  plugins.init(async () => answer);
+  await plugins.load();
+  eq(plugins.all().map(item => [item.id, item.schemes, item.disabled]), [["a", 5, false], ["off", 0, true], ["broken", 0, false], ["plain", 0, false]]);
+  eq(plugins.folder(), "/p");
+  eq(plugins.colorizer(), { id: "a", url: "/plugins/a/c.js?v=7" }, "the first plugin that is on and in order");
+  eq(plugins.summary(), "broken: why not", "a plugin that is off says nothing");
+  plugins.fail("a", "module did not load");
+  plugins.fail("nobody", "text");
+  plugins.fail("plain", "");
+  eq(plugins.summary(), "a: module did not load (+1)", "the first problem and the number of the others");
+  eq(sch.ids("dark").filter(id => id.startsWith("t-")), ["t-a", "t-b", "t-c"], "the same name: by id");
+  eq(sch.ids("dark").filter(id => /^n\d+$/.test(id)), ["n2", "n10"], "numbers as numbers");
+  // A plugin that is off: known, but not used.
+  plugins.init(async () => ({ plugins: [plugin("off", { disabled: true, colorizer: "o.js", schemes: JSON.stringify({ schemes: [scheme("hidden", "Hidden", "dark")] }) })] }));
+  await plugins.load();
+  eq([sch.schemeById("hidden"), sch.off.has("hidden"), sch.ids("dark").includes("hidden")], [undefined, true, false]);
+  eq(plugins.colorizer(), { id: "", url: "" });
+  // Go cannot read the plugins: what was there stays.
+  plugins.init(async () => { throw new Error("no"); });
+  await plugins.load();
+  plugins.init(async () => ({ err: "no" }));
+  await plugins.load();
+  eq(plugins.all().map(item => item.id), ["off"]);
+  sch.setPlugin(savedSchemes);
+  sch.setOff(savedOff);
+}
+
 // ---------- Manual (frontend/manual/manual.<language>.md, Help > Manual) ----------
 
 {

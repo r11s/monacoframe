@@ -40,19 +40,6 @@
     "T1": 1,
     "T2": 2
   },
-  "frontend/js/settings/ownschemes.js": {
-    "F1": 7,
-    "L2": 3
-  },
-  "frontend/js/settings/pluginparse.js": {
-    "F1": 2,
-    "T2": 4
-  },
-  "frontend/js/settings/plugins.js": {
-    "F1": 6,
-    "L2": 3,
-    "T2": 2
-  },
   "frontend/js/settings/schemebuild.js": {
     "F1": 15,
     "L2": 9
@@ -61,10 +48,6 @@
     "F1": 13,
     "L2": 6,
     "T2": 5
-  },
-  "frontend/js/settings/schemes.js": {
-    "F1": 9,
-    "L2": 3
   },
   "frontend/js/settings/settings.js": {
     "F1": 22,
@@ -79,9 +62,6 @@
     "F1": 12,
     "L2": 10
   },
-  "frontend/js/ui/dialog.js": {
-    "F1": 12
-  },
   "frontend/js/ui/help.js": {
     "F1": 13,
     "L2": 2
@@ -89,15 +69,6 @@
   "frontend/js/ui/menu.js": {
     "F1": 22,
     "L2": 12
-  },
-  "frontend/js/ui/picker.js": {
-    "F1": 10,
-    "L2": 3
-  },
-  "frontend/js/ui/quickopen.js": {
-    "E3": 1,
-    "F1": 10,
-    "L2": 3
   },
   "frontend/js/ui/tablabels.js": {
     "F1": 7,

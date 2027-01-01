@@ -6,25 +6,49 @@
 import { standard, setPlugin, setOff } from "./schemes.js";
 import { parseSchemes } from "./pluginparse.js";
 
-let readPlugins = async () => null; // reads the plugins (Go), see init
+// Before init: nothing can be read.
+async function nothingToRead() {
+  return null;
+}
+
+let readPlugins = nothingToRead; // reads the plugins (Go), see init
 let list = [];  // what is shown in Help > Plugins
 let dir = "";   // the folder of the plugins of the user (it may not exist)
 
 // The plugins, for the list: { id, name, version, description, license, source, dir, disabled, schemes (the number),
 // colorizer (the name of the module, or ""), stamp, err, detail, problems (texts) }.
-export const all = () => list;
-export const folder = () => dir;
+export function all() {
+  return list;
+}
+
+export function folder() {
+  return dir;
+}
+
+// The plugin with this id, or undefined.
+function pluginById(id) {
+  for (const plugin of list) {
+    if (plugin.id === id) return plugin;
+  }
+  return undefined;
+}
 
 // The module of the plugin that colors text (see vimcolor.js): the address, or "" if no plugin on and in order has one. The
 // first one counts. The address changes when the file was changed, so that a plugin that was installed again is loaded again.
 export function colorizer() {
-  const plugin = list.find(item => item.colorizer && !item.disabled && !item.err);
+  let plugin = null;
+  for (const item of list) {
+    if (item.colorizer && !item.disabled && !item.err) {
+      plugin = item;
+      break;
+    }
+  }
   return plugin ? { id: plugin.id, url: `/plugins/${plugin.id}/${plugin.colorizer}?v=${plugin.stamp}` } : { id: "", url: "" };
 }
 
 // A plugin could not be used after all (its module did not load): the text is listed with the others.
 export function fail(id, text) {
-  const plugin = list.find(item => item.id === id);
+  const plugin = pluginById(id);
   if (plugin && text) plugin.problems.push(text);
 }
 
@@ -33,10 +57,15 @@ export function summary() {
   const lines = [];
   for (const plugin of list) {
     if (plugin.disabled) continue;
-    if (plugin.err) lines.push(`${plugin.id}: ${plugin.detail || plugin.err}`);
+    if (plugin.err) {
+      const why = plugin.detail || plugin.err;
+      lines.push(`${plugin.id}: ${why}`);
+    }
     for (const problem of plugin.problems) lines.push(`${plugin.id}: ${problem}`);
   }
-  return lines.length ? lines[0] + (lines.length > 1 ? ` (+${lines.length - 1})` : "") : "";
+  if (lines.length === 0) return "";
+  const others = lines.length - 1;
+  return others > 0 ? `${lines[0]} (+${others})` : lines[0];
 }
 
 // load asks for the plugins and uses them (it can be called again: what a plugin gave before is replaced).
@@ -58,9 +87,10 @@ export async function load() {
   const schemes = [];
   const off = [];
   const taken = new Set([standard]);
-  list = (result.plugins || []).map(plugin => {
+  const items = [];
+  for (const plugin of result.plugins || []) {
     const item = { id: plugin.id, name: plugin.name, version: plugin.version, description: plugin.description,
-      license: plugin.license, source: plugin.source, dir: plugin.dir, disabled: !!plugin.disabled, schemes: 0,
+      license: plugin.license, source: plugin.source, dir: plugin.dir, disabled: Boolean(plugin.disabled), schemes: 0,
       colorizer: plugin.colorizer || "", stamp: plugin.stamp || 0, err: plugin.err || "",
       detail: plugin.detail || "", problems: [] };
     if (plugin.schemes) {
@@ -73,8 +103,9 @@ export async function load() {
       item.schemes = read.schemes.length;
       item.problems = read.problems;
     }
-    return item;
-  });
+    items.push(item);
+  }
+  list = items;
   setPlugin(schemes);
   setOff(off);
 }

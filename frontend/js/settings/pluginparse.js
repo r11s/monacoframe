@@ -22,9 +22,15 @@ const SEMANTIC = /^[0-9a-f]{6}( [biu]{1,3})?$/i;
 const FONT_STYLE = /^(bold|italic|underline|strikethrough)( (bold|italic|underline|strikethrough)){0,3}$|^$/;
 const UI_KEYS = ["bg", "fg", "bar", "line", "accent", "errorBg", "errorFg"];
 
-const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
-// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what a plugin must not bring into the window
-const clean = (text, max) => String(text).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+function isObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+// A text for a message or a name: no control characters, no space around it, at most max characters.
+function clean(text, max) {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what a plugin must not bring into the window
+  return String(text).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+}
 
 // One scheme: { scheme } (rebuilt, so nothing else gets through) or { error }.
 export function parseScheme(data, standard) {
@@ -46,7 +52,8 @@ export function parseScheme(data, standard) {
   const editorColors = {};
   for (const [key, value] of Object.entries(colors)) {
     if (!/^[A-Za-z][A-Za-z0-9.]{0,60}$/.test(key) || typeof value !== "string" || !MONACO_COLOR.test(value)) {
-      return { error: `${where}: editor.colors.${clean(key, 40)} is no color` };
+      const keyText = clean(key, 40);
+      return { error: `${where}: editor.colors.${keyText} is no color` };
     }
     editorColors[key] = value.toLowerCase();
   }
@@ -59,11 +66,17 @@ export function parseScheme(data, standard) {
     if (!isObject(rule) || typeof rule.token !== "string" || rule.token.length > 60) return { error: `${where}: editor.rules: a rule without token` };
     const item = { token: rule.token };
     if (rule.foreground !== undefined) {
-      if (typeof rule.foreground !== "string" || !RULE_COLOR.test(rule.foreground)) return { error: `${where}: editor.rules: "${clean(rule.token, 30)}" has no color like rrggbb` };
+      if (typeof rule.foreground !== "string" || !RULE_COLOR.test(rule.foreground)) {
+        const tokenText = clean(rule.token, 30);
+        return { error: `${where}: editor.rules: "${tokenText}" has no color like rrggbb` };
+      }
       item.foreground = rule.foreground.toLowerCase();
     }
     if (rule.fontStyle !== undefined) {
-      if (typeof rule.fontStyle !== "string" || !FONT_STYLE.test(rule.fontStyle)) return { error: `${where}: editor.rules: "${clean(rule.token, 30)}" has a wrong fontStyle` };
+      if (typeof rule.fontStyle !== "string" || !FONT_STYLE.test(rule.fontStyle)) {
+        const tokenText = clean(rule.token, 30);
+        return { error: `${where}: editor.rules: "${tokenText}" has a wrong fontStyle` };
+      }
       item.fontStyle = rule.fontStyle;
     }
     editorRules.push(item);
@@ -73,7 +86,8 @@ export function parseScheme(data, standard) {
     if (!isObject(semantic)) return { error: `${where}: editor.semantic is an object` };
     for (const [group, value] of Object.entries(semantic)) {
       if (!/^[A-Za-z][A-Za-z0-9]{0,40}$/.test(group) || typeof value !== "string" || !SEMANTIC.test(value)) {
-        return { error: `${where}: editor.semantic.${clean(group, 30)} is no "rrggbb" with b, i or u` };
+        const groupText = clean(group, 30);
+        return { error: `${where}: editor.semantic.${groupText} is no "rrggbb" with b, i or u` };
       }
       editorSemantic[group] = value.toLowerCase();
     }

@@ -13,18 +13,25 @@ export const standard = "monacoframe";
 // with pluginparse.js): { id, name, type, ui, editor: { colors, rules, semantic } } and plugin: the id
 // of the plugin. Without the plugins the list is empty and only the standard colors are there.
 export const schemes = [];
-export const setPlugin = list => schemes.splice(0, schemes.length, ...list);
+export function setPlugin(list) {
+  schemes.splice(0, schemes.length, ...list);
+}
 
 // The ids of schemes of plugins that are switched off: schemes of the user may name one of them as their base
 // (schemeimport.js); they wait until the plugin is on again.
 export const off = new Set();
-export const setOff = ids => { off.clear(); for (const id of ids) off.add(id); };
+export function setOff(ids) {
+  off.clear();
+  for (const id of ids) off.add(id);
+}
 
 // The schemes of the user (ownschemes.js reads them from ~/.monacoframe/themes): same form, with the
 // id "own:vim/<file>" or "own:monaco/<file>" and own: { kind, file } besides. The list is replaced
 // whenever the files are read again.
 export const own = [];
-export const setOwn = list => own.splice(0, own.length, ...list);
+export function setOwn(list) {
+  own.splice(0, own.length, ...list);
+}
 
 // The scheme with this id (one of the program first, then one of the user), or undefined (also for the standard one).
 export function schemeById(id) {
@@ -40,10 +47,29 @@ export function schemeById(id) {
 // The ids of the schemes of one type ("light" or "dark"), by name (the standard one, those of the user
 // and the others together; the same names by id).
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
-export const ids = type => [{ id: standard, name: "MonacoFrame" }, ...own.filter(scheme => scheme.type === type),
-  ...schemes.filter(scheme => scheme.type === type)]
-  .sort((a, b) => collator.compare(a.name, b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-  .map(scheme => scheme.id);
+function byNameThenId(a, b) {
+  const byName = collator.compare(a.name, b.name);
+  if (byName !== 0) return byName;
+  if (a.id < b.id) return -1;
+  return a.id > b.id ? 1 : 0;
+}
+
+export function ids(type) {
+  const list = [{ id: standard, name: "MonacoFrame" }];
+  for (const scheme of own) {
+    if (scheme.type === type) list.push(scheme);
+  }
+  for (const scheme of schemes) {
+    if (scheme.type === type) list.push(scheme);
+  }
+  list.sort(byNameThenId);
+  const result = [];
+  for (const scheme of list) result.push(scheme.id);
+  return result;
+}
 
 // The name to show.
-export const nameOf = id => (id === standard ? "MonacoFrame" : schemeById(id)?.name || id);
+export function nameOf(id) {
+  if (id === standard) return "MonacoFrame";
+  return schemeById(id)?.name || id;
+}

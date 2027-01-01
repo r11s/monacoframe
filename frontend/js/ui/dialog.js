@@ -12,27 +12,31 @@ export function ask(message, choices) {
   problem.hidden = true;
   text.textContent = message;
   buttons.replaceChildren();
-  return new Promise(resolve => {
-    const close = id => {
+  function run(resolve) {
+    function close(id) {
       dialog.removeEventListener("cancel", onCancel);
       dialog.close();
       resolve(id);
-    };
-    const onCancel = event => {
+    }
+    function onCancel(event) {
       event.preventDefault();
       close(choices[choices.length - 1].id);
-    };
+    }
     for (const choice of choices) {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = choice.label;
-      button.addEventListener("click", () => close(choice.id));
+      function onClick() {
+        close(choice.id);
+      }
+      button.addEventListener("click", onClick);
       buttons.append(button);
     }
     dialog.addEventListener("cancel", onCancel);
     dialog.showModal();
     buttons.firstElementChild.focus();
-  });
+  }
+  return new Promise(run);
 }
 
 // prompt(message, { ok, cancel, placeholder, value, check }) asks for a text (value: what stands in the field at first). The answer is the text (trimmed),
@@ -45,42 +49,48 @@ export function prompt(message, { ok, cancel, placeholder = "", value = "", chec
   field.placeholder = placeholder;
   field.hidden = false;
   problem.hidden = true;
-  return new Promise(resolve => {
-    const make = (label, onClick) => {
+  function run(resolve) {
+    function make(label, onClick) {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
       button.addEventListener("click", onClick);
       buttons.append(button);
       return button;
-    };
-    const finish = value => {
+    }
+    function finish(answer) {
       dialog.removeEventListener("cancel", onCancel);
       field.removeEventListener("input", update);
       field.removeEventListener("keydown", onKey);
       field.hidden = true;
       problem.hidden = true;
       dialog.close();
-      resolve(value);
-    };
-    const okButton = make(ok, () => finish(field.value.trim()));
-    make(cancel, () => finish(null));
-    const update = () => {
+      resolve(answer);
+    }
+    function onOk() {
+      finish(field.value.trim());
+    }
+    function onCancelButton() {
+      finish(null);
+    }
+    function update() {
       const result = check(field.value.trim());
       problem.textContent = result.error || "";
       problem.hidden = !result.error;
       okButton.disabled = !result.ok;
-    };
-    const onKey = event => {
+    }
+    function onKey(event) {
       if (event.key === "Enter") {
         event.preventDefault();
         if (!okButton.disabled) okButton.click();
       }
-    };
-    const onCancel = event => {
+    }
+    function onCancel(event) {
       event.preventDefault();
       finish(null);
-    };
+    }
+    const okButton = make(ok, onOk);
+    make(cancel, onCancelButton);
     field.addEventListener("input", update);
     field.addEventListener("keydown", onKey);
     dialog.addEventListener("cancel", onCancel);
@@ -88,5 +98,6 @@ export function prompt(message, { ok, cancel, placeholder = "", value = "", chec
     dialog.showModal();
     field.focus();
     field.select();
-  });
+  }
+  return new Promise(run);
 }
