@@ -20,7 +20,14 @@
 // The namespace addresses (xmlns="http://www.w3.org/2000/svg") are only names, they are never loaded; they are
 // kept when they are the two of SVG and are not counted.
 
-const words = text => new Set(text.split(/\s+/).filter(Boolean));
+// The words of a text as a set.
+function words(text) {
+  const set = new Set();
+  for (const word of text.split(/\s+/)) {
+    if (word) set.add(word);
+  }
+  return set;
+}
 
 // The elements that stay. <a> and <switch> are only taken away: what they contain stays.
 const ELEMENTS = words(`svg g defs symbol use title desc path rect circle ellipse line polyline polygon text tspan textPath
@@ -64,7 +71,7 @@ export function tokenize(text) {
   const attrPattern = /(\s+)([^\s=/>]+)(\s*=\s*)("[^"]*"|'[^']*')/y;
   const tailPattern = /(\s*)(\/?)>/y;
   let i = 0;
-  while (i < n) {
+  for (; i < n; ) {
     if (text[i] !== "<") {
       const j = text.indexOf("<", i);
       const end = j < 0 ? n : j;
@@ -154,18 +161,21 @@ const NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 // The value as the program that reads the file sees it: entities resolved, white space and control letters gone
 // (so that "java&#x09;script:" is seen as what it is).
 function seen(value) {
+  function entity(whole, hex, dec, name) {
+    if (name) return NAMED[name.toLowerCase()] ?? whole;
+    const code = hex ? parseInt(hex, 16) : parseInt(dec, 10);
+    return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
+  }
   return value
-    .replace(/&#x([0-9a-f]+);|&#(\d+);|&([a-z]+);/gi, (whole, hex, dec, name) => {
-      if (name) return NAMED[name.toLowerCase()] ?? whole;
-      const code = hex ? parseInt(hex, 16) : parseInt(dec, 10);
-      return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
-    })
+    .replace(/&#x([0-9a-f]+);|&#(\d+);|&([a-z]+);/gi, entity)
     // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what a link in an SVG must not contain
     .replace(/[\s\u0000-\u001f\u007f]+/g, "");
 }
 
 // A target that stays: a place in the file, or a picture that is inside the file.
-const inside = target => target.startsWith("#") || /^data:image\/(png|jpe?g|gif|webp|svg\+xml)[;,]/i.test(target);
+function inside(target) {
+  return target.startsWith("#") || /^data:image\/(png|jpe?g|gif|webp|svg\+xml)[;,]/i.test(target);
+}
 
 // What in a text of CSS or in a value reaches out or runs: "script", "external" or "" (nothing).
 function reaches(value) {
@@ -180,16 +190,31 @@ function reaches(value) {
 
 // --- Cleaning ---
 
+// The counts of what was taken out, all at 0.
+function emptyCounts() {
+  return { script: 0, handler: 0, foreign: 0, external: 0, animation: 0, other: 0 };
+}
+
+// Does one of the attributes of an animation set an address (attributeName href)?
+function setsAddress(attrs) {
+  for (const attr of attrs) {
+    if (attr.name === "attributeName" && /href/i.test(attr.value)) return true;
+  }
+  return false;
+}
+
 export function cleanSvg(text) {
   const source = String(text);
-  const empty = () => ({ script: 0, handler: 0, foreign: 0, external: 0, animation: 0, other: 0 });
   const tokens = tokenize(source);
-  if (!tokens) return { ok: false, text: source, found: empty(), dangerous: false, changed: false };
-  const found = empty();
+  if (!tokens) return { ok: false, text: source, found: emptyCounts(), dangerous: false, changed: false };
+  const found = emptyCounts();
   const out = [];
   const stack = [];      // the elements that are open: "keep" or "unwrap"
   let dropping = 0;      // inside an element that is taken out, with its content: how deep
-  const take = () => { while (out.length && /^\s+$/.test(out[out.length - 1])) out.pop(); }; // its indentation goes too
+  // What is taken out: its indentation goes too.
+  function take() {
+    for (; out.length && /^\s+$/.test(out[out.length - 1]); ) out.pop();
+  }
 
   for (let t = 0; t < tokens.length; t++) {
     const token = tokens[t];
@@ -227,7 +252,7 @@ export function cleanSvg(text) {
           else if (FOREIGN_ELEMENTS.has(name)) found.foreign++;
           else if (ANIMATION_ELEMENTS.has(name)) {
             // an animation that sets an address is not a harmless animation
-            if (token.attrs.some(a => a.name === "attributeName" && /href/i.test(a.value))) found.external++;
+            if (setsAddress(token.attrs)) found.external++;
             else found.animation++;
           } else found.other++;
         } else if (name === "style" && !token.empty) {
@@ -272,13 +297,20 @@ function addressTaken(value, found) {
   else found[/^(javascript|vbscript):/i.test(target) ? "script" : "external"]++;
 }
 
+// A namespace address stays when it is the expected one; another one is counted and goes.
+function keepNamespace(value, expected, found) {
+  if (seen(value) === expected) return true;
+  found.other++;
+  return false;
+}
+
 // Does an attribute stay? What is taken out is counted in found.
 function keepAttribute(element, attr, found) {
   const name = attr.name;
   const value = attr.value;
   if (/^on/i.test(name)) { found.handler++; return false; }
-  if (name === "xmlns" || name === "xmlns:svg") return seen(value) === "http://www.w3.org/2000/svg" || (found.other++, false);
-  if (name === "xmlns:xlink") return seen(value) === "http://www.w3.org/1999/xlink" || (found.other++, false);
+  if (name === "xmlns" || name === "xmlns:svg") return keepNamespace(value, "http://www.w3.org/2000/svg", found);
+  if (name === "xmlns:xlink") return keepNamespace(value, "http://www.w3.org/1999/xlink", found);
   if (name === "href" || name === "xlink:href") {
     const target = seen(value);
     if (target.startsWith("#") || (element === "image" && inside(target))) return true;
@@ -301,5 +333,9 @@ function keepAttribute(element, attr, found) {
 // Short names for the message of the bar: which kinds were found (the ones that make the warning), with their
 // number, in a fixed order. [["script", 2], ["external", 1]]
 export function dangers(found) {
-  return ["script", "handler", "foreign", "external"].filter(kind => found[kind] > 0).map(kind => [kind, found[kind]]);
+  const list = [];
+  for (const kind of ["script", "handler", "foreign", "external"]) {
+    if (found[kind] > 0) list.push([kind, found[kind]]);
+  }
+  return list;
 }

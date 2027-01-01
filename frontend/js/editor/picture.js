@@ -22,10 +22,15 @@ export function sizeText(bytes) {
   return `${number} ${units[unit]}`;
 }
 
-// The bytes that Go sent as base64 (internal/app/controller.go: Result.image) as a Blob.
-export function toBlob(base64, mime) {
+// The bytes of a text in base64 (as Go sends them).
+export function bytesOf(base64) {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return new Blob([bytes], { type: mime });
+  return bytes;
+}
+
+// The bytes that Go sent as base64 (internal/app/controller.go: Result.image) as a Blob.
+export function toBlob(base64, mime) {
+  return new Blob([bytesOf(base64)], { type: mime });
 }

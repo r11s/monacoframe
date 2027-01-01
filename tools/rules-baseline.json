@@ -24,14 +24,6 @@
     "F1": 56,
     "T4": 1
   },
-  "frontend/js/editor/hexdump.js": {
-    "F1": 5,
-    "L2": 1,
-    "T2": 3
-  },
-  "frontend/js/editor/hexview.js": {
-    "F1": 7
-  },
   "frontend/js/editor/jsonformat.js": {
     "F1": 5,
     "F5": 3,
@@ -41,39 +33,12 @@
     "F1": 26,
     "L2": 10
   },
-  "frontend/js/preview/export.js": {
-    "F1": 5,
-    "L2": 3,
-    "T2": 6
-  },
-  "frontend/js/preview/markdown.js": {
-    "F1": 5,
-    "F5": 1,
-    "T1": 1,
-    "T2": 6
-  },
-  "frontend/js/preview/page.js": {
-    "E3": 1,
-    "F1": 7,
-    "T1": 1,
-    "T2": 3
-  },
   "frontend/js/preview/preview.js": {
     "E3": 1,
     "F1": 19,
     "L2": 2,
     "T1": 1,
     "T2": 2
-  },
-  "frontend/js/preview/previewlib.js": {
-    "F1": 3,
-    "L2": 1,
-    "T1": 2,
-    "T2": 2
-  },
-  "frontend/js/preview/svgprofile.js": {
-    "F1": 8,
-    "L2": 6
   },
   "frontend/js/settings/ownschemes.js": {
     "F1": 7,

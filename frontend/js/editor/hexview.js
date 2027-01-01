@@ -5,7 +5,7 @@
 import { clamp } from "../clamp.js";
 import { t } from "../i18n.js";
 import { SECTION, sectionCount, lines, addressWidth } from "./hexdump.js";
-import { sizeText } from "./picture.js";
+import { bytesOf, sizeText } from "./picture.js";
 
 const view = document.getElementById("hex");
 const info = view.querySelector(".hex-info");
@@ -17,32 +17,49 @@ const buttons = [...nav.querySelectorAll("button")];
 let tab = null;      // the tab that is shown: its section is tab.hexOffset
 let size = 0;        // of the file
 let modified = false;
-let report = () => {};
-let fileSection = async () => ({ err: "internal" }); // reads a section of a file (Go), see init
+
+// What stands before init(): no message, and a section that cannot be read.
+function noReport() {}
+async function noSection() {
+  return { err: "internal" };
+}
+
+let report = noReport;
+let fileSection = noSection; // reads a section of a file (Go), see init
 let token = 0;       // the newest request: an older answer is dropped
 
 // init(onError): onError(code, detail, name) shows a message.
 export function init(onError, readSection) {
   fileSection = readSection;
   report = onError;
-  nav.addEventListener("mousedown", event => event.preventDefault());
-  nav.addEventListener("click", event => {
-    const name = event.target.closest("button")?.dataset.go;
-    if (!name || !tab) return;
-    const at = Math.floor((tab.hexOffset || 0) / SECTION);
-    const last = sectionCount(size) - 1;
-    const to = { first: 0, previous: at - 1, next: at + 1, last }[name];
-    const section = clamp(to, 0, last);
-    load(section * SECTION);
-  });
-  // Ctrl+A selects the lines, not the whole window.
-  view.addEventListener("keydown", event => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
-      event.preventDefault();
-      window.getSelection().selectAllChildren(pre);
-    }
-  });
+  nav.addEventListener("mousedown", keepFocus);
+  nav.addEventListener("click", onNavClick);
+  view.addEventListener("keydown", onKeydown);
   texts();
+}
+
+// A click on a button of the bar must not take the focus.
+function keepFocus(event) {
+  event.preventDefault();
+}
+
+// A button of the bar: the first, the previous, the next or the last section.
+function onNavClick(event) {
+  const name = event.target.closest("button")?.dataset.go;
+  if (!name || !tab) return;
+  const at = Math.floor((tab.hexOffset || 0) / SECTION);
+  const last = sectionCount(size) - 1;
+  const to = { first: 0, previous: at - 1, next: at + 1, last }[name];
+  const section = clamp(to, 0, last);
+  load(section * SECTION);
+}
+
+// Ctrl+A selects the lines, not the whole window.
+function onKeydown(event) {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+    event.preventDefault();
+    window.getSelection().selectAllChildren(pre);
+  }
 }
 
 // The texts that are written once (buttons); the others are made again when the bar is drawn.
@@ -80,11 +97,11 @@ async function load(offset) {
   }
   current.hexOffset = answer.offset;
   size = answer.size;
-  const bytes = Uint8Array.from(atob(answer.data || ""), c => c.charCodeAt(0));
+  const bytes = bytesOf(answer.data || "");
   pre.innerHTML = lines(bytes, answer.offset, addressWidth(size));
   pre.scrollTop = 0;
   view.scrollTop = 0;
-  label(!!current.binary);
+  label(Boolean(current.binary));
 }
 
 // show(tab, modified): puts the file of the tab (at the section it had last) into the window;
@@ -106,7 +123,9 @@ export function show(next, unsaved = false) {
 // The texts again, after a change of the language.
 export function redraw() {
   texts();
-  if (tab && size) label(!!tab.binary);
+  if (tab && size) label(Boolean(tab.binary));
 }
 
-export const sizeOf = () => size;
+export function sizeOf() {
+  return size;
+}

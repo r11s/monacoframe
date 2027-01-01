@@ -38,7 +38,12 @@ export function linkTarget(base, href) {
   const drive = /^[a-z]:$/i.test(parts[0]) ? parts.shift() : null; // "C:"
   const absolute = parts[0] === "" ; // "/home/..." (the first part is empty)
   parts.pop(); // the name of the file: the folder remains
-  const walk = plain.startsWith("/") ? [] : parts.filter(part => part !== "");
+  const walk = [];
+  if (!plain.startsWith("/")) {
+    for (const part of parts) {
+      if (part !== "") walk.push(part);
+    }
+  }
   for (const part of plain.split("/")) {
     if (part === "" || part === ".") continue;
     if (part === "..") walk.pop();
@@ -52,8 +57,9 @@ export function linkTarget(base, href) {
 // The style sheet of a Markdown page. colors: { bg, fg, bar, line, link } (hex texts), fontSize in px.
 export function markdownCss(colors, fontSize) {
   const size = clamp(Number(fontSize) || 14, 8, 40);
+  const scheme = isDark(colors.bg) ? "dark" : "light";
   return `
-:root { color-scheme: ${isDark(colors.bg) ? "dark" : "light"}; }
+:root { color-scheme: ${scheme}; }
 html { background: ${colors.bg}; }
 body { margin: 0; padding: 16px 28px 48px; background: ${colors.bg}; color: ${colors.fg};
   font: ${size}px/1.6 system-ui, "Segoe UI", sans-serif; overflow-wrap: break-word; }
@@ -112,11 +118,12 @@ export function isDark(hex) {
 // no program for that, so the links to a place in the page and to the web are made real links again; the
 // web ones open in a new tab. Other links (files that are not there) stay as they are.
 export function liveLinks(page) {
-  return page.replace(/ data-link="" data-href="([^"]*)"/g, (whole, target) => {
+  function live(whole, target) {
     if (target.startsWith("#")) return ` href="${target}"`;
     if (/^https?:\/\//i.test(target)) return ` href="${target}" target="_blank"`;
     return whole;
-  });
+  }
+  return page.replace(/ data-link="" data-href="([^"]*)"/g, live);
 }
 
 // --- SVG ---
@@ -139,10 +146,19 @@ body { display: flex; background-color: #fff; background-image: conic-gradient(#
 img { box-sizing: border-box; width: 100%; height: 100%; padding: 24px; object-fit: contain; color: #333; }
 `;
 
+const altEscapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+
+function altEscape(ch) {
+  return altEscapes[ch];
+}
+
 // The page of an SVG. alt is what is shown if the picture cannot be drawn.
 export function svgPage(text, alt = "") {
-  const escaped = String(alt).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
-  return `<!DOCTYPE html><html><head><meta charset="utf-8">`
-    + `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`
-    + `<style>${svgCss}</style></head><body><img src="${svgDataUrl(text)}" alt="${escaped}"></body></html>`;
+  const escaped = String(alt).replace(/[&<>"]/g, altEscape);
+  const address = svgDataUrl(text);
+  return [
+    `<!DOCTYPE html><html><head><meta charset="utf-8">`,
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`,
+    `<style>${svgCss}</style></head><body><img src="${address}" alt="${escaped}"></body></html>`,
+  ].join("");
 }

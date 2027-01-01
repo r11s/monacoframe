@@ -14,14 +14,16 @@ const policy = `default-src 'none'; style-src 'unsafe-inline'; img-src data:; fo
 // At most this many files are read for one page.
 const maxResources = 200;
 // Removed together with their content.
-const removed = "script, base, meta[http-equiv], iframe, frame, frameset, object, embed, applet, portal, "
-  + 'link:not([rel~="stylesheet" i])';
+const removed = ["script", "base", "meta[http-equiv]", "iframe", "frame", "frameset", "object", "embed", "applet", "portal",
+  'link:not([rel~="stylesheet" i])'].join(", ");
 // Attributes that lead somewhere or load something.
 const leading = ["href", "xlink:href", "action", "formaction", "ping", "background",
   "srcset", "imagesrcset", "src", "poster", "data"];
 
 // A file beside the page, not an address of its own.
-export const isLocal = ref => !!ref && !/^\s*([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref);
+export function isLocal(ref) {
+  return Boolean(ref) && !/^\s*([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref);
+}
 
 // url(…) and @import in style sheets.
 const imports = /@import\s+(?:url\(\s*)?(["']?)([^"')\s;]+)\1\s*\)?([^;]*);/gi;
@@ -39,18 +41,39 @@ async function replace(text, pattern, run) {
   return parts.join("");
 }
 
+// The text for a picture that is not loaded, when nothing else is given: its description.
+function plainText(description) {
+  return description;
+}
+
+// The bytes of a text in base64, as a text.
+function decode(data) {
+  const binary = atob(data || "");
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
 // prepare turns the text of a page (its file: path, "" if it has no name yet) into the page that is shown.
 // resource(doc, base, ref) reads a file: { path, type, data } or null. imageText(description) is the text
 // for a picture that is not loaded (a picture from the web is never loaded).
-export async function prepare(text, path, resource, imageText = description => description) {
+export async function prepare(text, path, resource, imageText = plainText) {
   let left = maxResources;
   const cache = new Map();
+  // A file that the back end reads: the answer, or null when it cannot (an edge of the program, E2).
+  async function fetchResource(base, ref) {
+    try {
+      return await resource(path, base, ref);
+    } catch {
+      return null;
+    }
+  }
   function read(base, ref) {
     if (!path || !isLocal(ref)) return null;
     const key = `${base}\n${ref}`;
     if (!cache.has(key)) {
       if (left-- <= 0) return null;
-      cache.set(key, resource(path, base, ref).catch(() => null));
+      cache.set(key, fetchResource(base, ref));
     }
     return cache.get(key);
   }
@@ -58,23 +81,33 @@ export async function prepare(text, path, resource, imageText = description => d
   async function dataURL(base, ref) {
     if (/^\s*data:/i.test(ref || "")) return /^\s*data:(image|font)\//i.test(ref) ? ref.trim() : "";
     const file = await read(base, ref);
-    return file ? `data:${file.type};base64,${file.data || ""}` : "";
+    if (!file) return "";
+    const data = file.data || "";
+    return `data:${file.type};base64,${data}`;
   }
-  const decode = data => new TextDecoder().decode(Uint8Array.from(atob(data || ""), c => c.charCodeAt(0)));
 
   // The text of a style sheet that is the file base, or part of it.
   async function styles(css, base, depth) {
-    css = await replace(css, imports, async ([, , ref, media]) => {
+    // An @import: the style sheet itself, in an @media block when the import names a medium.
+    async function inlineImport(match) {
+      const ref = match[2];
+      const media = match[3];
       const file = depth < 5 ? await read(base, ref) : null;
       if (!file) return "";
       const inner = await styles(decode(file.data), file.path, depth + 1);
-      return media.trim() ? `@media ${media.trim()} {\n${inner}\n}` : inner;
-    });
-    return replace(css, urls, async ([whole, a, b, c]) => {
-      const ref = a ?? b ?? c ?? "";
+      const wanted = media.trim();
+      return wanted ? `@media ${wanted} {\n${inner}\n}` : inner;
+    }
+    // A url(...): the address with its content, except for a place in the file ("#name").
+    async function inlineUrl(match) {
+      const whole = match[0];
+      const ref = match[1] ?? match[2] ?? match[3] ?? "";
       if (ref.startsWith("#")) return whole;
-      return `url("${await dataURL(base, ref)}")`;
-    });
+      const address = await dataURL(base, ref);
+      return `url("${address}")`;
+    }
+    const imported = await replace(css, imports, inlineImport);
+    return replace(imported, urls, inlineUrl);
   }
 
   const doc = new DOMParser().parseFromString(text, "text/html");

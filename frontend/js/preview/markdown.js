@@ -19,7 +19,14 @@
 import { marked } from "../../vendor/markdown/marked.js";
 
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const escapeHtml = text => String(text).replace(/[&<>"']/g, ch => escapes[ch]);
+
+function escapeChar(ch) {
+  return escapes[ch];
+}
+
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, escapeChar);
+}
 
 // The id of a heading for links to it ("#my-heading"), as GitHub makes it: lower case, letters, digits,
 // "-" and "_" stay, spaces become "-", the rest goes. The same heading again gets "-1", "-2" ...
@@ -36,13 +43,15 @@ let htmlAllowed = false; // render() with a sanitizer: HTML in the text is passe
 marked.use({
   gfm: true,
   renderer: {
-    html: token => {
+    html(token) {
       const text = typeof token === "string" ? token : token.text;
       return htmlAllowed ? text : escapeHtml(text);
     },
     heading(token) {
       const id = slug(token.text.replace(/<[^>]*>/g, ""), seen);
-      return `<h${token.depth} id="${escapeHtml(id)}">${this.parser.parseInline(token.tokens)}</h${token.depth}>\n`;
+      const safeId = escapeHtml(id);
+      const inner = marked.Parser.parseInline(token.tokens);
+      return `<h${token.depth} id="${safeId}">${inner}</h${token.depth}>\n`;
     },
   },
 });
@@ -58,7 +67,7 @@ export const allowedAttributes = ["align", "alt", "checked", "colspan", "data-en
 
 // makeSanitizer(DOMPurify) gives the function html -> clean html for render().
 export function makeSanitizer(DOMPurify) {
-  DOMPurify.addHook("afterSanitizeAttributes", node => {
+  function afterAttributes(node) {
     // A page that a link opens must not know ours.
     if (node.tagName === "A") node.setAttribute("rel", "noopener noreferrer");
     // The only inputs are the check boxes of task lists, and they stay as they are.
@@ -66,13 +75,17 @@ export function makeSanitizer(DOMPurify) {
       node.setAttribute("type", "checkbox");
       node.setAttribute("disabled", "");
     }
-  });
-  return html => DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: allowedTags,
-    ALLOWED_ATTR: allowedAttributes,
-    ALLOW_DATA_ATTR: false,
-    ALLOW_ARIA_ATTR: false,
-  });
+  }
+  function sanitize(html) {
+    return DOMPurify.sanitize(html, {
+      ALLOWED_TAGS: allowedTags,
+      ALLOWED_ATTR: allowedAttributes,
+      ALLOW_DATA_ATTR: false,
+      ALLOW_ARIA_ATTR: false,
+    });
+  }
+  DOMPurify.addHook("afterSanitizeAttributes", afterAttributes);
+  return sanitize;
 }
 
 // frontMatter(text) finds the block of fields at the very start of the text: { kind: "yaml" | "toml" | "json",
@@ -131,7 +144,8 @@ export function render(text, sanitize) {
       // A block ends before its closing blank lines: the next block starts at the line after them.
       const used = token.raw.replace(/\n+$/, "");
       const end = line + (used.match(/\n/g) || []).length + 1;
-      out.push(`<span data-line="${line}" data-end="${end}"></span>${marked.parser(list)}`);
+      const block = marked.parser(list);
+      out.push(`<span data-line="${line}" data-end="${end}"></span>${block}`);
     }
     line += newlines;
   }
@@ -140,7 +154,12 @@ export function render(text, sanitize) {
   if (!front) return rendered;
   // The box is made here from escaped text, so it needs no cleaning; the class is for the style sheet.
   const title = frontTitle(front);
-  const box = `<span data-line="0" data-end="${front.lines}"></span><details class="front-matter"><summary>Front Matter`
-    + `${title ? ` · ${escapeHtml(title)}` : ""}</summary><pre>${escapeHtml(front.inner)}</pre></details>\n`;
+  const safeTitle = escapeHtml(title);
+  const titleText = title ? ` · ${safeTitle}` : "";
+  const safeInner = escapeHtml(front.inner);
+  const box = [
+    `<span data-line="0" data-end="${front.lines}"></span><details class="front-matter"><summary>Front Matter`,
+    `${titleText}</summary><pre>${safeInner}</pre></details>\n`,
+  ].join("");
   return box + rendered;
 }

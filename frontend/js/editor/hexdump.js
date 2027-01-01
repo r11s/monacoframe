@@ -10,14 +10,22 @@
 // Bytes in a section, as sectionSize in internal/files/hex.go.
 export const SECTION = 65536;
 
-const pairs = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
+// The two hex digits of every byte: "00" ... "ff".
+const pairs = [];
+for (let byte = 0; byte < 256; byte++) pairs.push(byte.toString(16).padStart(2, "0"));
 const escaped = { "<": "&lt;", ">": "&gt;", "&": "&amp;" };
 
 // The color class of a byte, "" for plain text.
-export const kindOfByte = byte => (byte >= 0x80 ? "hi" : (byte < 32 && byte !== 10) || byte === 127 ? "lo" : "");
+export function kindOfByte(byte) {
+  if (byte >= 0x80) return "hi";
+  if ((byte < 32 && byte !== 10) || byte === 127) return "lo";
+  return "";
+}
 
 // The number of sections of a file (at least 1).
-export const sectionCount = size => Math.max(1, Math.ceil(size / SECTION));
+export function sectionCount(size) {
+  return Math.max(1, Math.ceil(size / SECTION));
+}
 
 // Pieces { kind, text } to HTML: neighbours of the same kind become one <b> (a section can have
 // 64000 marked bytes: one element each would be slow).
@@ -28,7 +36,9 @@ function paint(parts) {
     if (last && last.kind === part.kind) last.text += part.text;
     else merged.push({ kind: part.kind, text: part.text });
   }
-  return merged.map(part => (part.kind ? `<b class="${part.kind}">${part.text}</b>` : part.text)).join("");
+  const html = [];
+  for (const part of merged) html.push(part.kind ? `<b class="${part.kind}">${part.text}</b>` : part.text);
+  return html.join("");
 }
 
 // The lines (HTML: only digits, escaped characters and <b> tags) for the bytes that start at `offset`.
@@ -50,10 +60,15 @@ export function lines(bytes, offset, width) {
       hex.push({ kind, text: `${pairs[byte]} ` });
       text.push({ kind, text: kind ? "." : escaped[char] || char });
     }
-    out.push(`${(offset + start).toString(16).padStart(width, "0")}  ${paint(hex)} |${paint(text)}|`);
+    const address = (offset + start).toString(16).padStart(width, "0");
+    const hexText = paint(hex);
+    const asciiText = paint(text);
+    out.push(`${address}  ${hexText} |${asciiText}|`);
   }
   return out.join("\n");
 }
 
 // The digits of the address for a file of this size: at least 8.
-export const addressWidth = size => Math.max(8, size.toString(16).length);
+export function addressWidth(size) {
+  return Math.max(8, size.toString(16).length);
+}
