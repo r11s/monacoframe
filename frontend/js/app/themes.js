@@ -22,7 +22,7 @@ export async function newColorScheme() {
   await ownschemes.reload();
   const s = settings.get();
   const dark = wantsDark(s);
-  const scheme = colors.find(dark ? s.schemeDark : s.schemeLight) || null; // null: the standard colors
+  const scheme = colors.schemeById(dark ? s.schemeDark : s.schemeLight) || null; // null: the standard colors
   const kind = scheme ? (scheme.own ? scheme.own.kind : "vim") : "monaco";
   // The user names it: the name is shown in the lists and is the name of the file.
   const taken = new Set(ownschemes.names(kind).map(file => schemeStem(file).toLowerCase()));
@@ -54,7 +54,7 @@ export async function newColorScheme() {
   }
   await reloadSchemes();
   const id = `own:${copy.kind}/${schemeStem(file)}`;
-  if (colors.find(id)) settings.update({ [dark ? "schemeDark" : "schemeLight"]: id });
+  if (colors.schemeById(id)) settings.update({ [dark ? "schemeDark" : "schemeLight"]: id });
   openResult(await backend.readFile(created.path));
 }
 

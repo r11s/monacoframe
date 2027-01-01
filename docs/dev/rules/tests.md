@@ -9,11 +9,14 @@ A change of a text or of a comment goes through the checks but needs no test of 
 
 Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: review; the tasks `check-all` and `check-window` stop on a red test
 
-**TS2. A test lies next to the code and is found by one command.** One test file per module, `module.test.mjs` next to
-`module.js`, and one command runs them all, like `go test ./...`. Today the tests are in `tools/`
-(`test-logic.mjs`, `test-fuzzy.mjs`, `test-vim.mjs`, `tools/browser/`); they move when a module is converted.
+**TS2. The tests lie in `tools/` and one command runs them all.** A test file has the name of what it tests
+(`tools/test-<module>.mjs`), and `npm test` runs them all, like `go test ./...`. They do not lie next to the code,
+because the program carries the whole folder `frontend/js/` inside (`go:embed`), and a test file there would be carried
+too. Today: `test-logic.mjs` (texts, settings, shortcuts, `clamp`), `test-fuzzy.mjs`, `test-vim.mjs`, `test-rules.mjs`
+and `tools/browser/`.
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: the tasks `check-all` and `check-window`
+Since 2026-12-31 · changed 2027-01-01 (first: next to the code) · review by 2027-06-30 · status: decided · checked by:
+the tasks `check-all` and `check-window`
 
 **TS3. Tests are tables.** A list of cases, each with a name, an input and what is wanted, and one loop over the list. A
 failure says the name of the case and what was `got` and what was `want`.

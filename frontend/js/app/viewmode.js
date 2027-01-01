@@ -21,7 +21,7 @@ export function togglePreview(tab = state.active) {
   layout();
   refresh();
   if (state.active.source) {
-    afterLayout(() => {
+    afterLayout(function showLine() {
       if (line > 1 && state.active) view.scrollToLine(line);
       focusContent();
     });
@@ -37,7 +37,9 @@ export function editAt(line) {
   state.active.source = true;
   layout();
   refresh();
-  afterLayout(() => view.goToLine(line));
+  afterLayout(function goToLine() {
+    view.goToLine(line);
+  });
   remember();
 }
 

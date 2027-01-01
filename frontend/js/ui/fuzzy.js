@@ -7,7 +7,9 @@
 // space), letters in the name of the file and not in its folders.
 
 const separators = "/\\._- ";
-const isStart = (text, i) => i === 0 || separators.includes(text[i - 1]);
+function isStart(text, i) {
+  return i === 0 || separators.includes(text[i - 1]);
+}
 
 // Tries one way through the path, beginning with the letter at position
 // `from`; the other letters are taken from the next place where they fit best
@@ -70,6 +72,11 @@ export function match(query, path) {
   return best;
 }
 
+// The better score first; equal scores keep the order of the list.
+function byScoreThenOrder(a, b) {
+  return b.score - a.score || a.order - b.order;
+}
+
 // search(query, paths, limit) gives the best `limit` paths as
 // [{ path, indexes }], best first; equal scores keep the order of the list.
 export function search(query, paths, limit) {
@@ -78,6 +85,8 @@ export function search(query, paths, limit) {
     const m = match(query, paths[i]);
     if (m) found.push({ path: paths[i], indexes: m.indexes, score: m.score, order: i });
   }
-  found.sort((a, b) => b.score - a.score || a.order - b.order);
-  return found.slice(0, limit).map(({ path, indexes }) => ({ path, indexes }));
+  found.sort(byScoreThenOrder);
+  const best = [];
+  for (const item of found.slice(0, limit)) best.push({ path: item.path, indexes: item.indexes });
+  return best;
 }

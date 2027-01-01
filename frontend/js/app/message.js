@@ -9,10 +9,10 @@ export function showError(code, detail, name) {
   $("message").hidden = false;
 }
 
-export const clearError = () => {
+export function clearError() {
   $("message").hidden = true;
   $("message").classList.remove("info");
-};
+}
 
 // Shows a message that is no error (the bar of the errors, in the colors of the bar).
 export function showInfo(text) {

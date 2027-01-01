@@ -14,8 +14,12 @@ export function sizeText(bytes) {
   const units = ["KB", "MB", "GB"];
   let value = bytes / 1024;
   let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
+  for (; value >= 1024 && unit < units.length - 1; ) {
+    value /= 1024;
+    unit++;
+  }
+  const number = value < 10 ? value.toFixed(1) : Math.round(value);
+  return `${number} ${units[unit]}`;
 }
 
 // The bytes that Go sent as base64 (internal/app/controller.go: Result.image) as a Blob.

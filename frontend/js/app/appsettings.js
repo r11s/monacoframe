@@ -14,6 +14,11 @@ import { layout, refresh, renderTabs, showPosition } from "./tabs.js";
 
 let settingsTimer = 0;
 
+// Keeps the settings of the window (called after a short pause).
+function keepSettings() {
+  backend.saveSettings(JSON.stringify(settings.get()));
+}
+
 // The texts that are written once (buttons ...). The others, like the tabs and
 // the status line, are made again from t() when they are drawn.
 export function applyTexts() {
@@ -49,7 +54,7 @@ function applySettings(s) {
 export function settingsChanged(s) {
   applySettings(s);
   clearTimeout(settingsTimer);
-  settingsTimer = setTimeout(() => backend.saveSettings(JSON.stringify(settings.get())), 500);
+  settingsTimer = setTimeout(keepSettings, 500);
 }
 
 // Another window kept settings: use them too, without keeping them again.

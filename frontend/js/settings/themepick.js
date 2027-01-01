@@ -4,13 +4,21 @@
 // A theme is { type: "light" | "dark", id, name, kind }: a color scheme (schemes.js) of one of the two looks.
 // kind is "vim" or "monaco" for a scheme of the user, otherwise "".
 
-import { ids, find, nameOf } from "./schemes.js";
+import { ids, schemeById, nameOf } from "./schemes.js";
 
 // The themes of one look ("light" or "dark"), by name.
-export const items = type => ids(type).map(id => ({ type, id, name: nameOf(id), kind: find(id)?.own?.kind || "" }));
+export function items(type) {
+  const list = [];
+  for (const id of ids(type)) {
+    list.push({ type, id, name: nameOf(id), kind: schemeById(id)?.own?.kind || "" });
+  }
+  return list;
+}
 
 // The theme that is in use: `dark` is the look that is shown (not the setting, which may be "system").
-export const current = (s, dark) => ({ type: dark ? "dark" : "light", id: dark ? s.schemeDark : s.schemeLight });
+export function current(s, dark) {
+  return { type: dark ? "dark" : "light", id: dark ? s.schemeDark : s.schemeLight };
+}
 
 // The settings that choosing `item` changes: its scheme, and the look when it is not the one
 // that is shown now (the setting "like the system" stays if the system shows that look already).

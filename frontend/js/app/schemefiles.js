@@ -10,7 +10,8 @@ import { isWindows } from "./state.js";
 // The first problem of the files, with the place (vim/name.json) and how many more there are.
 export function showSchemeProblems(problems) {
   const first = problems[0];
-  const more = problems.length > 1 ? ` (+${problems.length - 1})` : "";
+  const others = problems.length - 1;
+  const more = others > 0 ? ` (+${others})` : "";
   showError("badTheme", `${first.kind}/${first.file}: ${first.message}${more}`);
 }
 
@@ -20,8 +21,8 @@ export async function reloadSchemes() {
   const { problems } = await ownschemes.reload();
   const s = settings.get();
   const gone = {};
-  if (s.schemeLight !== colors.standard && !colors.find(s.schemeLight)) gone.schemeLight = colors.standard;
-  if (s.schemeDark !== colors.standard && !colors.find(s.schemeDark)) gone.schemeDark = colors.standard;
+  if (s.schemeLight !== colors.standard && !colors.schemeById(s.schemeLight)) gone.schemeLight = colors.standard;
+  if (s.schemeDark !== colors.standard && !colors.schemeById(s.schemeDark)) gone.schemeDark = colors.standard;
   if (Object.keys(gone).length) settings.update(gone);
   else applyAppearance(s);
   settings.retranslate();
@@ -29,6 +30,6 @@ export async function reloadSchemes() {
 }
 
 // A file of the color schemes of the user was saved: the scheme is read again and shows at once.
-export const schemeFileSaved = path => {
+export function schemeFileSaved(path) {
   if (ownschemes.isThemeFile(path, isWindows)) reloadSchemes();
-};
+}

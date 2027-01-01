@@ -25,21 +25,23 @@ export async function useColorizer() {
   if (problem) plugins.fail(id, problem);
 }
 
-const pluginError = result => t(`err_${result.err}`, result.detail || result.name);
+function pluginError(result) {
+  return t(`err_${result.err}`, result.detail || result.name);
+}
 
 // What the buttons of the window do. Each answers with the line for the top of the window.
 export const pluginActions = {
-  toggle: async plugin => {
+  async toggle(plugin) {
     const result = await backend.setPluginEnabled(plugin.id, plugin.disabled);
     return result.err ? pluginError(result) : "";
   },
-  remove: async plugin => {
+  async remove(plugin) {
     const answer = await ask(t("pluginRemoveAsk", plugin.name), [{ id: "yes", label: t("pluginRemoveYes") }, { id: "no", label: t("cancel") }]);
     if (answer !== "yes") return "";
     const result = await backend.removePlugin(plugin.id);
     return result.err ? pluginError(result) : t("pluginRemoved", plugin.name);
   },
-  install: async kind => {
+  async install(kind) {
     let result = await backend.installPlugin(kind);
     if (result.cancelled) return "";
     // A plugin with code runs in the window with the rights of the program: the user says yes first.

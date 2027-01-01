@@ -26,8 +26,16 @@ export const setOff = ids => { off.clear(); for (const id of ids) off.add(id); }
 export const own = [];
 export const setOwn = list => own.splice(0, own.length, ...list);
 
-// The scheme with this id, or undefined (also for the standard one).
-export const find = id => schemes.find(scheme => scheme.id === id) || own.find(scheme => scheme.id === id);
+// The scheme with this id (one of the program first, then one of the user), or undefined (also for the standard one).
+export function schemeById(id) {
+  for (const scheme of schemes) {
+    if (scheme.id === id) return scheme;
+  }
+  for (const scheme of own) {
+    if (scheme.id === id) return scheme;
+  }
+  return undefined;
+}
 
 // The ids of the schemes of one type ("light" or "dark"), by name (the standard one, those of the user
 // and the others together; the same names by id).
@@ -38,4 +46,4 @@ export const ids = type => [{ id: standard, name: "MonacoFrame" }, ...own.filter
   .map(scheme => scheme.id);
 
 // The name to show.
-export const nameOf = id => (id === standard ? "MonacoFrame" : find(id)?.name || id);
+export const nameOf = id => (id === standard ? "MonacoFrame" : schemeById(id)?.name || id);

@@ -9,12 +9,12 @@
 
 import { clamp } from "../clamp.js";
 import { t } from "../i18n.js";
-import { ids, find, nameOf, standard } from "./schemes.js";
+import { ids, schemeById, nameOf, standard } from "./schemes.js";
 import { fontNames, validFont } from "./fonts.js";
 
 // The name of a color scheme in the list: a scheme of the user says what kind of file it is.
 function schemeLabel(id) {
-  const scheme = find(id);
+  const scheme = schemeById(id);
   return scheme?.own ? `${scheme.name} (${scheme.own.kind})` : nameOf(id);
 }
 

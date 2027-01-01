@@ -561,7 +561,12 @@ export const texts = {
   },
 };
 
-const systemLanguage = () => (((typeof navigator === "undefined" ? "" : navigator.language) || "en").toLowerCase().startsWith("de") ? "de" : "en");
+// The language of the system: "de" for German, otherwise "en".
+function systemLanguage() {
+  const name = typeof navigator === "undefined" ? "" : navigator.language;
+  const lower = (name || "en").toLowerCase();
+  return lower.startsWith("de") ? "de" : "en";
+}
 
 // The language that is shown now ("de" or "en"). It can change while the
 // program runs (see setLanguage), so read it where it is needed.
@@ -576,5 +581,8 @@ export function setLanguage(choice) {
 // t gives a text; {0}, {1} ... are replaced by the arguments.
 export function t(key, ...args) {
   const text = texts[language][key] ?? key;
-  return text.replace(/\{(\d+)\}/g, (_, i) => args[Number(i)] ?? "");
+  function argument(placeholder, number) {
+    return args[Number(number)] ?? "";
+  }
+  return text.replace(/\{(\d+)\}/g, argument);
 }

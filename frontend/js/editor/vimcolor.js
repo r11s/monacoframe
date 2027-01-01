@@ -18,10 +18,16 @@ let round = 0;         // a call of use() that is overtaken by a newer one does 
 
 // The paths of the models that were renamed ("" = no file); the plugin asks for them.
 const paths = new WeakMap();
-const host = { pathOf: model => (paths.has(model) ? paths.get(model) : undefined) };
+const host = {
+  pathOf(model) {
+    return paths.has(model) ? paths.get(model) : undefined;
+  },
+};
 
 // Is a plugin at work?
-export const available = () => !!instance;
+export function available() {
+  return Boolean(instance);
+}
 
 // use: the address of the module of the plugin that colors ("" for none). Loads it, or lets the one in use go. A new
 // address (the plugin was installed again) makes a new load. Gives "" or the text of what went wrong.

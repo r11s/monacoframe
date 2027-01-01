@@ -250,7 +250,7 @@ for (const [key, type] of [["schemeLight", "light"], ["schemeDark", "dark"]]) {
   eq(item.options, colors.ids(type), `${key}: options`);
   eq(item.value, colors.standard, `${key}: default`);
   const others = item.options.filter(id => id !== colors.standard);
-  eq(others.map(id => colors.find(id).type), others.map(() => type), `${key}: type`);
+  eq(others.map(id => colors.schemeById(id).type), others.map(() => type), `${key}: type`);
   ok(item.options.includes(colors.standard), `${key}: the standard colors are offered`);
   eq(settings.normalize({ [key]: others[1] })[key], others[1]);
   eq(settings.normalize({ [key]: "nonsense" })[key], colors.standard);
@@ -350,10 +350,10 @@ eq(mac.shortcut("Mod+K Mod+T"), "⌘K ⌘T");
   // Without the plugin only the standard colors are left (a removed plugin).
   colors.setPlugin([]);
   eq(colors.ids("light"), [colors.standard]);
-  eq(colors.find("blue"), undefined);
+  eq(colors.schemeById("blue"), undefined);
   eq(colors.nameOf("blue"), "blue", "an unknown id shows as it is");
   loader.vimColors();
-  ok(colors.find("blue"), "loaded again");
+  ok(colors.schemeById("blue"), "loaded again");
 }
 
 // ---------- Format Document (jsonformat.js) ----------
@@ -397,7 +397,7 @@ eq(mac.shortcut("Mod+K Mod+T"), "⌘K ⌘T");
     ok(manifest.name && manifest.version && manifest.license, `${id}: manifest is complete`);
     eq(typeof manifest.contributes.schemes, "string");
   }
-  const earth = colors.find("netbeans-earth");
+  const earth = colors.schemeById("netbeans-earth");
   ok(earth && earth.plugin === "netbeans-earth", "NetBeans Earth is a scheme");
   eq([earth.name, earth.type, earth.vimScheme], ["NetBeans Earth", "light", "default"]);
   eq([earth.ui.bg, earth.ui.fg], ["#ffffff", "#000000"]);
@@ -472,7 +472,7 @@ const sch = await import(pathToFileURL(path.join(js, "settings", "schemes.js")))
   }
 
   // A file for Vim.
-  const desert = sch.find("desert");
+  const desert = sch.schemeById("desert");
   // The plugin of the base is switched off: no mistake, the scheme waits (skip), a base that never was is still a mistake.
   {
     const keep = colors.schemes.slice();
@@ -594,7 +594,7 @@ const sch = await import(pathToFileURL(path.join(js, "settings", "schemes.js")))
   eq([sch.ids("light")[0], sch.ids("light").at(-1)], ["own:monaco/alpha", "own:vim/zeta"], "by name, with the others");
   eq(sch.ids("light").length, lightBefore.length + 2);
   eq(sch.ids("dark").some(id => id.startsWith("own:")), false, "the type decides the list");
-  eq([sch.nameOf("own:vim/zeta"), sch.find("own:monaco/alpha").own.kind], ["Zeta", "monaco"]);
+  eq([sch.nameOf("own:vim/zeta"), sch.schemeById("own:monaco/alpha").own.kind], ["Zeta", "monaco"]);
   eq(themepick.items("light").filter(item => item.kind).map(item => [item.id, item.kind]), [["own:monaco/alpha", "monaco"], ["own:vim/zeta", "vim"]]);
   // The settings accept them while they exist, and give the standard colors when not.
   eq(settings.normalize({ schemeLight: "own:vim/zeta" }).schemeLight, "own:vim/zeta");
@@ -602,7 +602,7 @@ const sch = await import(pathToFileURL(path.join(js, "settings", "schemes.js")))
   sch.setOwn([]);
   eq(settings.normalize({ schemeLight: "own:vim/zeta" }).schemeLight, sch.standard, "the file is gone");
   eq(sch.ids("light"), lightBefore);
-  eq(sch.find("own:vim/zeta"), undefined);
+  eq(sch.schemeById("own:vim/zeta"), undefined);
 }
 
 // ---------- Manual (frontend/manual/manual.<language>.md, Help > Manual) ----------

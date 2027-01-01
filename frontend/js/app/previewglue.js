@@ -21,7 +21,9 @@ export function showViewMode() {
 // What preview.js needs to make the page of the tab that is shown.
 export function previewColors() {
   const css = getComputedStyle(document.documentElement);
-  const read = name => css.getPropertyValue(name).trim();
+  function read(name) {
+    return css.getPropertyValue(name).trim();
+  }
   const colors = { bg: read("--bg"), fg: read("--fg"), bar: read("--bar"), line: read("--line") };
   colors.link = textOn(colors.bg, [read("--accent"), colors.fg]);
   return colors;
@@ -49,7 +51,12 @@ export function focusContent() {
 }
 
 // The editor has a new size after it was hidden: Monaco needs a moment before a line can be put at its top.
-export const afterLayout = run => requestAnimationFrame(() => requestAnimationFrame(run));
+export function afterLayout(run) {
+  function again() {
+    requestAnimationFrame(run);
+  }
+  requestAnimationFrame(again);
+}
 
 // The text, the colors or the name changed: the page is made again (after a short pause).
 export function previewSoon() {

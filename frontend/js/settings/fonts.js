@@ -15,7 +15,9 @@ export const fontNames = ["Cascadia Code", "Consolas", "JetBrains Mono", "Fira C
 const namePattern = /^[\p{L}\p{N} ._+-]{1,60}$/u;
 
 // validFont tells if a font name may be used.
-export const validFont = name => name === "monospace" || (typeof name === "string" && namePattern.test(name));
+export function validFont(name) {
+  return name === "monospace" || (typeof name === "string" && namePattern.test(name));
+}
 
 // stack: the value of the setting as the CSS list for font-family.
 export function stack(name) {

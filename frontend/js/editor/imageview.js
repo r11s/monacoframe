@@ -15,12 +15,16 @@ export function make(result, loaded) {
   const blob = toBlob(result.image, result.mime);
   const picture = { url: URL.createObjectURL(blob), mime: result.mime, type: typeName(result.mime), size: blob.size, width: 0, height: 0, name: result.name };
   const probe = new Image();
-  probe.onload = () => {
+  function onLoad() {
     picture.width = probe.naturalWidth;
     picture.height = probe.naturalHeight;
     loaded(picture, true);
-  };
-  probe.onerror = () => loaded(picture, false);
+  }
+  function onError() {
+    loaded(picture, false);
+  }
+  probe.onload = onLoad;
+  probe.onerror = onError;
   probe.src = picture.url;
   return picture;
 }
@@ -48,12 +52,15 @@ export function show(picture) {
 }
 
 // The status bar: "PNG", "800 × 600", "12.5 KB".
-export const info = picture => ({
-  type: picture.type,
-  dimensions: picture.width ? `${picture.width} × ${picture.height}` : "",
-  size: sizeText(picture.size),
-});
+export function info(picture) {
+  return {
+    type: picture.type,
+    dimensions: picture.width ? `${picture.width} × ${picture.height}` : "",
+    size: sizeText(picture.size),
+  };
+}
 
-img.addEventListener("click", () => {
+function toggleActual() {
   view.classList.toggle("actual");
-});
+}
+img.addEventListener("click", toggleActual);

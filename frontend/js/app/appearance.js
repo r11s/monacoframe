@@ -9,7 +9,9 @@ import { previewSoon } from "./previewglue.js";
 export const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 
 // Dark colors? The setting, or the system if the setting says so.
-export const wantsDark = s => s.theme === "dark" || (s.theme === "system" && darkQuery.matches);
+export function wantsDark(s) {
+  return s.theme === "dark" || (s.theme === "system" && darkQuery.matches);
+}
 
 // The variables of style.css that a color scheme sets (schemes.js: ui).
 const colorVariables = { bg: "--bg", fg: "--fg", bar: "--bar", line: "--line", accent: "--accent", errorBg: "--error-bg", errorFg: "--error-fg" };
@@ -17,7 +19,7 @@ const colorVariables = { bg: "--bg", fg: "--fg", bar: "--bar", line: "--line", a
 // Light or dark, and the color scheme of that look. The standard scheme is the colors of style.css.
 export function applyAppearance(s) {
   const dark = wantsDark(s);
-  const scheme = colors.find(dark ? s.schemeDark : s.schemeLight);
+  const scheme = colors.schemeById(dark ? s.schemeDark : s.schemeLight);
   const root = document.documentElement;
   root.dataset.theme = dark ? "dark" : "light";
   root.style.setProperty("--editor-font-size", `${s.fontSize}px`); // the hex view has the size and the font of the editor
@@ -29,7 +31,9 @@ export function applyAppearance(s) {
   }
   // The letters that are readable on these colors (contrast.js): a scheme of Vim does not care for our window.
   const computed = getComputedStyle(root);
-  const read = name => computed.getPropertyValue(name).trim();
+  function read(name) {
+    return computed.getPropertyValue(name).trim();
+  }
   const safe = derive({ bg: read("--bg"), fg: read("--fg"), bar: read("--bar"), accent: read("--accent"),
     errorBg: read("--error-bg"), errorFg: read("--error-fg") });
   for (const [key, variable] of Object.entries({ accentFg: "--accent-fg", errorText: "--error-text", dim: "--dim", hexLo: "--hex-lo", hexHi: "--hex-hi" })) {

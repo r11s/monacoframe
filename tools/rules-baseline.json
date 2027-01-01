@@ -1,11 +1,4 @@
 {
-  "frontend/js/app/appearance.js": {
-    "F1": 2,
-    "L2": 1
-  },
-  "frontend/js/app/appsettings.js": {
-    "F1": 1
-  },
   "frontend/js/app/closing.js": {
     "F1": 5,
     "L2": 3
@@ -25,20 +18,6 @@
   "frontend/js/app/menubar.js": {
     "F1": 26,
     "L2": 1
-  },
-  "frontend/js/app/message.js": {
-    "F1": 1
-  },
-  "frontend/js/app/pluginsui.js": {
-    "F1": 4
-  },
-  "frontend/js/app/previewglue.js": {
-    "F1": 3
-  },
-  "frontend/js/app/schemefiles.js": {
-    "F1": 1,
-    "L2": 2,
-    "T2": 1
   },
   "frontend/js/app/session.js": {
     "E3": 1,
@@ -68,11 +47,8 @@
   },
   "frontend/js/app/themes.js": {
     "F1": 9,
-    "L2": 5,
+    "L2": 3,
     "T2": 1
-  },
-  "frontend/js/app/viewmode.js": {
-    "F1": 2
   },
   "frontend/js/backend.js": {
     "F1": 56,
@@ -86,27 +62,14 @@
   "frontend/js/editor/hexview.js": {
     "F1": 7
   },
-  "frontend/js/editor/imageview.js": {
-    "F1": 4
-  },
   "frontend/js/editor/jsonformat.js": {
     "F1": 5,
     "F5": 3,
     "T2": 7
   },
-  "frontend/js/editor/picture.js": {
-    "L2": 1,
-    "T2": 1
-  },
   "frontend/js/editor/view.js": {
     "F1": 26,
     "L2": 10
-  },
-  "frontend/js/editor/vimcolor.js": {
-    "F1": 2
-  },
-  "frontend/js/i18n.js": {
-    "F1": 2
   },
   "frontend/js/preview/export.js": {
     "F1": 5,
@@ -142,9 +105,6 @@
     "F1": 8,
     "L2": 6
   },
-  "frontend/js/settings/fonts.js": {
-    "F1": 1
-  },
   "frontend/js/settings/ownschemes.js": {
     "F1": 7,
     "L2": 3
@@ -168,17 +128,13 @@
     "T2": 5
   },
   "frontend/js/settings/schemes.js": {
-    "F1": 12,
-    "L2": 5
+    "F1": 9,
+    "L2": 3
   },
   "frontend/js/settings/settings.js": {
     "F1": 22,
     "L2": 8,
     "T1": 2
-  },
-  "frontend/js/settings/themepick.js": {
-    "F1": 3,
-    "L2": 1
   },
   "frontend/js/ui/contextmenu.js": {
     "F1": 12,
@@ -190,10 +146,6 @@
   },
   "frontend/js/ui/dialog.js": {
     "F1": 12
-  },
-  "frontend/js/ui/fuzzy.js": {
-    "F1": 3,
-    "L2": 1
   },
   "frontend/js/ui/help.js": {
     "F1": 13,

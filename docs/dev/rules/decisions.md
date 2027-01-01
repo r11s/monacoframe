@@ -21,7 +21,9 @@ added and the old one moves to "Rejected" with the reason.
 | 2026-12-31 | The tools are built: `tools/check-rules.mjs` (own checker), `tools/testdata/rules/`, `tools/test-rules.mjs`, `biome.json`, the tasks `biome-lint` and `check-rules` in `check-all` and `check-window`. |
 | 2026-12-31 | Old code passes through a baseline (`tools/rules-baseline.json`): per file and rule, the numbers only go down; new code has none. |
 | 2026-12-31 | Biome starts with only the rules for real faults and the rules the code already follows; the loop rules of Biome come on with the conversion. |
+| 2027-01-01 | Tests lie in `tools/`, not next to the code (the program carries all of `frontend/js/`). TS2 is changed. |
 | 2027-01-01 | First conversion step: `clamp()` replaces eleven places, the last `forEach` with a returned value and the `||=` in an expression are gone; the loop rules of Biome are on. |
+| 2027-01-01 | Second step (group A, 14 files): all violations gone. `find` in `schemes.js` is now `schemeById` (`.find(` is a loop method for the checker, and the new name says more). |
 
 ## Open
 
@@ -42,5 +44,6 @@ added and the old one moves to "Rejected" with the reason.
 | --- | --- | --- |
 | 2026-12-31 | Types with TypeScript or JSDoc and `tsc` for MonacoFrame | Not needed: the rules, Biome, our checker and the tests carry the work (decided by the owner). |
 | 2026-12-31 | `map`, `filter`, `find` and the like for short code | They hide the steps; a loop with a name is read without knowing a trick. |
+| 2027-01-01 | Tests next to the code (`module.test.mjs` beside `module.js`) | The program carries all of `frontend/js/` (`go:embed`); a test file there would be carried too. The tests stay in `tools/`. |
 | 2026-12-31 | Arrow functions | No name, not removable, and `this` is not used. |
 | 2026-12-31 | Fixing all messages of Biome in one go with `--write --unsafe` | The "unsafe" fixes must be read; they are done by rule and then looked at. |
