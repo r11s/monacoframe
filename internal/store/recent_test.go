@@ -130,6 +130,58 @@ func TestRecentLimits(t *testing.T) {
 	}
 }
 
+// Many files that were opened must not push the folders out of the list, neither out of the file nor out
+// of what is offered (they had: the folders were behind the first 20 items).
+func TestRecentLimitsAreForEachKind(t *testing.T) {
+	s, dir := newRecentService(t)
+	for _, name := range []string{"one", "two", "three"} {
+		folder := filepath.Join(dir, name)
+		if err := os.MkdirAll(folder, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		s.NoteRecent("folder", folder)
+	}
+	for i := 0; i < maxRecentKept+5; i++ {
+		s.NoteRecent("file", mkFile(t, filepath.Join(dir, fmt.Sprintf("f%02d.txt", i))))
+	}
+	kept := map[string]int{}
+	for _, item := range loadRecent(s.recentFile) {
+		kept[item.Kind]++
+	}
+	if kept["folder"] != 3 || kept["file"] != maxRecentKept {
+		t.Fatalf("kept %v, want 3 folders and %d files", kept, maxRecentKept)
+	}
+	shown := map[string]int{}
+	var folders []string
+	for _, item := range s.Recent() {
+		shown[item.Kind]++
+		if item.Kind == "folder" {
+			folders = append(folders, filepath.Base(item.Path))
+		}
+	}
+	if shown["folder"] != 3 || shown["file"] != maxRecentShown {
+		t.Fatalf("shown %v, want 3 folders and %d files", shown, maxRecentShown)
+	}
+	if fmt.Sprint(folders) != "[three two one]" {
+		t.Fatalf("folders newest first, got %v", folders)
+	}
+	// And many folders do not push the files out either.
+	for i := 0; i < maxRecentKept+5; i++ {
+		folder := filepath.Join(dir, fmt.Sprintf("d%02d", i))
+		if err := os.MkdirAll(folder, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		s.NoteRecent("folder", folder)
+	}
+	kept = map[string]int{}
+	for _, item := range loadRecent(s.recentFile) {
+		kept[item.Kind]++
+	}
+	if kept["folder"] != maxRecentKept || kept["file"] != maxRecentKept {
+		t.Fatalf("kept %v, want %d of each", kept, maxRecentKept)
+	}
+}
+
 func TestRecentClear(t *testing.T) {
 	s, dir := newRecentService(t)
 	s.NoteRecent("file", mkFile(t, filepath.Join(dir, "a.txt")))

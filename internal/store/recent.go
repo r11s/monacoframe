@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	maxRecentKept  = 40   // items in the file (some may be gone: a drive can come back)
-	maxRecentShown = 20   // items offered
+	maxRecentKept  = 40   // items of each kind in the file (some may be gone: a drive can come back)
+	maxRecentShown = 20   // items of each kind offered
 	maxRecentPath  = 4096 // longer paths are not noted
 )
 
@@ -92,11 +92,21 @@ func sameRecent(a, b RecentItem) bool {
 	return errA == nil && errB == nil && os.SameFile(oa, ob)
 }
 
+// limitPerKind keeps the first most items of each kind; the order stays. The folders and the files have
+// a limit each: many files that were opened must not push the folders out of the list.
+func limitPerKind(list []RecentItem, most int) []RecentItem {
+	count := map[string]int{}
+	return slices.DeleteFunc(list, func(item RecentItem) bool {
+		count[item.Kind]++
+		return count[item.Kind] > most
+	})
+}
+
 // withRecent puts item in front of the list. It appears only once.
 func withRecent(list []RecentItem, item RecentItem) []RecentItem {
 	list = slices.DeleteFunc(slices.Clone(list), func(old RecentItem) bool { return sameRecent(old, item) })
 	list = slices.Insert(list, 0, item)
-	return list[:min(len(list), maxRecentKept)]
+	return limitPerKind(list, maxRecentKept)
 }
 
 // exists tells if the item is there now: a folder that is a folder, a file that is no folder.
@@ -126,7 +136,7 @@ func NoteRecent(file, kind, path string) {
 }
 
 // ListRecent gives the items for the menu, the newest first, without those that cannot be found now.
-// They stay in the file: a drive may come back.
+// They stay in the file: a drive may come back. At most maxRecentShown folders and maxRecentShown files.
 func ListRecent(file string) []RecentItem {
 	shown := []RecentItem{}
 	if file == "" {
@@ -135,12 +145,14 @@ func ListRecent(file string) []RecentItem {
 	recentMu.Lock()
 	list := loadRecent(file)
 	recentMu.Unlock()
+	count := map[string]int{}
 	for _, item := range list {
-		if len(shown) == maxRecentShown {
-			break
+		if count[item.Kind] == maxRecentShown {
+			continue
 		}
 		if item.exists() {
 			shown = append(shown, item)
+			count[item.Kind]++
 		}
 	}
 	return shown
