@@ -12,9 +12,11 @@ import { stack } from "../settings/fonts.js";
 
 // Monaco runs its heavy work (finding lines, folding ...) in a worker. It is
 // one file, built by tools/build-monaco.mjs, and loaded from the program.
-self.MonacoEnvironment = {
-  getWorker: () => new Worker(new URL("../../vendor/monaco/editor.worker.js", import.meta.url)),
-};
+function getWorker() {
+  return new Worker(new URL("../../vendor/monaco/editor.worker.js", import.meta.url));
+}
+
+self.MonacoEnvironment = { getWorker };
 
 jsonlanguage.register(monaco); // before the first text: the language comes from the name of the file
 
@@ -68,16 +70,34 @@ export function start(element, listeners, settings, dark) {
     stickyScroll: { enabled: false },
     ...editorOptions(settings),
   });
-  editor.onDidChangeCursorPosition(() => listeners.cursor(position()));
-  editor.onDidChangeModelContent(() => listeners.change());
+  function onCursor() {
+    listeners.cursor(position());
+  }
+  function onContent() {
+    listeners.change();
+  }
+  editor.onDidChangeCursorPosition(onCursor);
+  editor.onDidChangeModelContent(onContent);
 }
 
 // The first line that the editor shows, and the number of lines of a buffer (the preview follows the editor).
-export const topLine = () => (editor.getVisibleRanges()[0] || { startLineNumber: 1 }).startLineNumber;
-export const lineCount = buffer => buffer.model.getLineCount();
-export const onScroll = listener => editor.onDidScrollChange(listener);
+export function topLine() {
+  const ranges = editor.getVisibleRanges();
+  return (ranges[0] || { startLineNumber: 1 }).startLineNumber;
+}
+
+export function lineCount(buffer) {
+  return buffer.model.getLineCount();
+}
+
+export function onScroll(listener) {
+  return editor.onDidScrollChange(listener);
+}
+
 // The editor shows `line` (from 1) at its top: the preview was scrolled.
-export const scrollToLine = line => editor.setScrollTop(editor.getTopForLineNumber(Math.max(1, line)));
+export function scrollToLine(line) {
+  editor.setScrollTop(editor.getTopForLineNumber(Math.max(1, line)));
+}
 // The cursor goes to the line and the editor gets the focus (a double click in the preview).
 export function goToLine(line) {
   editor.setPosition({ lineNumber: line, column: 1 });
@@ -91,17 +111,20 @@ let menuActions = [];
 const conditions = {};
 export function setMenuActions(items) {
   for (const action of menuActions) action.dispose();
-  menuActions = items.map((item, index) => {
+  const actions = [];
+  for (let index = 0; index < items.length; index++) {
+    const item = items[index];
     conditions[item.when] ||= editor.createContextKey(item.when, false);
-    return editor.addAction({
+    actions.push(editor.addAction({
       id: `monacoframe.${item.id}`,
       label: item.label,
       precondition: item.when,
       contextMenuGroupId: "9_monacoframe",
       contextMenuOrder: index,
       run: item.run,
-    });
-  });
+    }));
+  }
+  menuActions = actions;
 }
 export function setCondition(name, value) {
   if (!conditions[name]) conditions[name] = editor.createContextKey(name, false);
@@ -124,21 +147,32 @@ export function applySettings(settings) {
 
 // The colors of Vim's groups as rules for the tokens of vimcolor.js.
 function semanticRules(scheme) {
-  return Object.entries(scheme.editor.semantic || {}).map(([group, value]) => {
+  const rules = [];
+  for (const [group, value] of Object.entries(scheme.editor.semantic || {})) {
     const [color, flags = ""] = value.split(" ");
-    const fontStyle = [flags.includes("b") && "bold", flags.includes("i") && "italic", flags.includes("u") && "underline"].filter(Boolean).join(" ");
-    return { token: `vim_${group}`, foreground: color, fontStyle };
-  });
+    const styles = [];
+    if (flags.includes("b")) styles.push("bold");
+    if (flags.includes("i")) styles.push("italic");
+    if (flags.includes("u")) styles.push("underline");
+    rules.push({ token: `vim_${group}`, foreground: color, fontStyle: styles.join(" ") });
+  }
+  return rules;
 }
 
 // The colors of the editor: dark or light, or a color scheme (schemes.js; undefined for
 // the standard colors). A scheme is told to Monaco when it is first used.
 const defined = new Map(); // theme name -> the scheme that was told (a scheme of the user is read again and again)
 let colorScheme = null; // the scheme of Vim that colors now (setColors), null for the standard colors
+
+function escapeChar(c) {
+  const code = c.charCodeAt(0).toString(16);
+  return `-x${code}-`;
+}
+
 // vim: color with the rules of Vim as well (vimcolor.js), for a scheme of Vim.
 export function setColors(dark, scheme, vim = true) {
   // a scheme in Monaco's form has no groups of Vim; without the plugin nothing colors by them
-  const byVim = !!scheme && vim && !!scheme.editor.semantic && vimcolor.available();
+  const byVim = Boolean(scheme) && vim && Boolean(scheme.editor.semantic) && vimcolor.available();
   colorScheme = byVim ? scheme : null;
   vimcolor.setScheme(byVim ? scheme : null);
   // Vim does not color brackets by depth, and Monaco's colors would cover the colors of Vim.
@@ -150,10 +184,6 @@ export function setColors(dark, scheme, vim = true) {
     return;
   }
   // Monaco allows letters, digits and "-" in the name of a theme; the id of a scheme of the user has more.
-  const escapeChar = c => {
-    const code = c.charCodeAt(0).toString(16);
-    return `-x${code}-`;
-  };
   const safeId = scheme.id.replace(/[^a-z0-9-]/gi, escapeChar);
   const name = `scheme-${safeId}`;
   if (defined.get(name) !== scheme) {
@@ -187,28 +217,44 @@ export async function coloredLines(buffer) {
   const groups = colorScheme ? await vimcolor.groupsOf(model) : null;
   if (groups) return { lines: byVim(lines, groups, colorScheme), colors };
   // Otherwise the colors of Monaco: it makes HTML with classes, and the styles of the page tell what they mean.
-  if (text.length > 4e6 || model.getLanguageId() === "plaintext") return { lines: lines.map(line => [{ text: line }]), colors };
+  if (text.length > 4e6 || model.getLanguageId() === "plaintext") return { lines: plainLines(lines), colors };
   const html = await monaco.editor.colorize(text, model.getLanguageId(), { tabSize: model.getOptions().tabSize });
   // As many lines as the text has (the HTML ends with a line break of its own).
   const made = fromHtml(html);
-  while (made.length < lines.length) made.push([]);
+  for (; made.length < lines.length; ) made.push([]);
   made.length = lines.length;
   return { lines: made, colors };
+}
+
+// Every line as one piece without a color.
+function plainLines(lines) {
+  const made = [];
+  for (const line of lines) made.push([{ text: line }]);
+  return made;
+}
+
+// A list of `count` empty lists.
+function emptyLists(count) {
+  const lists = [];
+  for (let i = 0; i < count; i++) lists.push([]);
+  return lists;
 }
 
 // The lines cut into pieces by the groups of Vim (list: line, start, length, type for each piece).
 function byVim(lines, { list, names }, scheme) {
   const semantic = scheme.editor.semantic;
-  const style = group => {
+  function style(group) {
     const [color = "", flags = ""] = (semantic[group] || "").split(" ");
     // The schemes write colors without "#".
     return { color: /^[0-9a-f]{3,8}$/i.test(color) ? `#${color}` : color, bold: flags.includes("b"), italic: flags.includes("i"), underline: flags.includes("u") };
-  };
-  const pieces = lines.map(() => []);
+  }
+  const pieces = emptyLists(lines.length);
   for (let i = 0; i < list.length; i += 4) {
     if (list[i] < pieces.length) pieces[list[i]].push([list[i + 1], list[i + 2], list[i + 3]]);
   }
-  return lines.map((line, n) => {
+  const made = [];
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n];
     const out = [];
     let at = 0;
     for (const [start, length, type] of pieces[n]) {
@@ -218,8 +264,9 @@ function byVim(lines, { list, names }, scheme) {
       at = start + length;
     }
     if (at < line.length) out.push({ text: line.slice(at) });
-    return out;
-  });
+    made.push(out);
+  }
+  return made;
 }
 
 // What monaco.editor.colorize made: <span class="mtk3">text</span> ... <br/> ... Each piece gets the color
@@ -240,9 +287,9 @@ function fromHtml(html) {
     lines[lines.length - 1].push({
       text: node.textContent.replace(/\u00a0/g, " "),
       color: style ? style.color : "",
-      bold: !!style && Number(style.fontWeight) >= 600,
-      italic: !!style && style.fontStyle === "italic",
-      underline: !!style && style.textDecorationLine.includes("underline"),
+      bold: Boolean(style) && Number(style.fontWeight) >= 600,
+      italic: Boolean(style) && style.fontStyle === "italic",
+      underline: Boolean(style) && style.textDecorationLine.includes("underline"),
     });
   }
   host.remove();
@@ -256,7 +303,9 @@ function fromHtml(html) {
 // The colors of the brackets by depth: the editor option does not reach the texts that are open
 // (the options of a text are its own), so each text is told.
 let bracketColors = true;
-const bracketsOf = model => model.updateOptions({ bracketColorizationOptions: { enabled: bracketColors, independentColorPoolPerBracketType: false } });
+function bracketsOf(model) {
+  model.updateOptions({ bracketColorizationOptions: { enabled: bracketColors, independentColorPoolPerBracketType: false } });
+}
 
 export function createBuffer(text, path) {
   const uri = path ? monaco.Uri.file(path) : undefined;
@@ -287,13 +336,27 @@ export function dispose(buffer) {
   buffer.model.dispose();
 }
 
-export const text = buffer => buffer.model.getValue();
+export function text(buffer) {
+  return buffer.model.getValue();
+}
+
 // Changed since the last time the file was saved or loaded? Undo back to the
 // saved state counts as not changed.
-export const isDirty = buffer => buffer.model.getAlternativeVersionId() !== buffer.saved;
-export const markSaved = buffer => { buffer.saved = buffer.model.getAlternativeVersionId(); };
-export const isEmpty = buffer => buffer.model.getValueLength() === 0;
-export const focus = () => editor.focus();
+export function isDirty(buffer) {
+  return buffer.model.getAlternativeVersionId() !== buffer.saved;
+}
+
+export function markSaved(buffer) {
+  buffer.saved = buffer.model.getAlternativeVersionId();
+}
+
+export function isEmpty(buffer) {
+  return buffer.model.getValueLength() === 0;
+}
+
+export function focus() {
+  editor.focus();
+}
 
 // run does a command of the editor by its name: "undo", "editor.action.commentLine" ...
 // (the menu Edit; the names are those of Monaco).
@@ -303,7 +366,9 @@ export function run(command) {
 }
 
 // Can the text of this file be formatted (Edit > Format Document)? Today: JSON (jsonformat.js).
-export const canFormat = buffer => !!buffer && buffer.model.getLanguageId() === "json";
+export function canFormat(buffer) {
+  return Boolean(buffer) && buffer.model.getLanguageId() === "json";
+}
 
 // formatDocument formats the text of the file that is shown, as one step that undo takes back, and keeps the cursor
 // on its line. The answer is { done: true }, { same: true } (it was formatted already), { unsupported: true } or
@@ -349,14 +414,26 @@ export function rename(buffer, path) {
   vimcolor.setPath(buffer.model, path); // the file type of Vim follows the name (the model keeps its first one)
   if (!path) return;
   const name = path.split(/[\\/]/).pop().toLowerCase();
-  const found = monaco.languages.getLanguages().find(l =>
-    (l.filenames || []).some(f => f.toLowerCase() === name) ||
-    (l.extensions || []).some(e => name.endsWith(e.toLowerCase())));
+  const found = languageOfName(name);
   monaco.editor.setModelLanguage(buffer.model, found ? found.id : "plaintext");
 }
 
-export const language = buffer => buffer.model.getLanguageId();
-export const eol = buffer => (buffer.model.getEOL() === "\r\n" ? "CRLF" : "LF");
+// The first language that knows the file name (whole or its end), or undefined.
+function languageOfName(name) {
+  for (const l of monaco.languages.getLanguages()) {
+    for (const f of l.filenames || []) if (f.toLowerCase() === name) return l;
+    for (const e of l.extensions || []) if (name.endsWith(e.toLowerCase())) return l;
+  }
+  return undefined;
+}
+
+export function language(buffer) {
+  return buffer.model.getLanguageId();
+}
+
+export function eol(buffer) {
+  return buffer.model.getEOL() === "\r\n" ? "CRLF" : "LF";
+}
 // The cursor of a buffer, also of one that is not shown (from where it was left).
 export function cursorOf(buffer) {
   const p = buffer === current

@@ -1,18 +1,1 @@
-{
-  "frontend/js/editor/jsonformat.js": {
-    "F1": 5,
-    "F5": 3,
-    "T2": 7
-  },
-  "frontend/js/editor/view.js": {
-    "F1": 26,
-    "L2": 10
-  },
-  "frontend/js/preview/preview.js": {
-    "E3": 1,
-    "F1": 19,
-    "L2": 2,
-    "T1": 1,
-    "T2": 2
-  }
-}
+{}

@@ -364,6 +364,11 @@ eq(mac.shortcut("Mod+K Mod+T"), "⌘K ⌘T");
   eq(formatJson('[1, "x"]', "\t").text, '[\n\t1,\n\t"x"\n]', "tabs");
   eq(formatJson(" \n 5 ").text, "5", "a plain value; no new line at the end if there was none");
   eq(formatJson("{}\r\n").text, "{}\n", "an empty object, a line end");
+  // A mistake of the program is thrown, it is not taken for an error of the text.
+  let thrown = null;
+  try { formatJson("[1]", null); } catch (error) { thrown = error; }
+  ok(thrown instanceof TypeError, "a wrong indent is a mistake of the program, not a message about the text");
+  eq(formatJson("[1,]"), { error: 'unexpected "]", a value is needed', line: 1, column: 4 }, "an error of the text has the place");
   // Nothing of the content changes.
   const odd = '{"2":1,"1":2,"1":3,"big":12345678901234567890.123e+5,"s":"\\u00e4\\n\\/","n":-0.0}';
   eq(formatJson(odd).text.replace(/\s+(?=(?:[^"]|"(?:[^"\\]|\\.)*")*$)/g, ""), odd, "same keys in the same order, same numbers and strings");

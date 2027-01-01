@@ -18,8 +18,14 @@ const frame = document.getElementById("preview-frame");
 
 const sanitizer = makeSanitizer(DOMPurify);
 const DELAY = 200;       // ms after the last keystroke
-let hooks = { openFile: () => {}, openWeb: () => {}, contextMenu: () => {}, edit: () => {} };
-let pageResource = async () => ({ err: "internal" }); // reads a file that a page refers to (Go), see init
+function nobody() {}
+
+async function noResource() {
+  return { err: "internal" };
+}
+
+let hooks = { openFile: nobody, openWeb: nobody, contextMenu: nobody, edit: nobody };
+let pageResource = noResource; // reads a file that a page refers to (Go), see init
 let request = null;      // what is shown (the last show or update)
 let shown = "";          // "markdown" or "svg": what the frame holds now (or is about to)
 let loaded = false;      // the page of the frame is loaded (only then can its text be replaced in place)
@@ -35,15 +41,19 @@ export function init(options) {
   hooks = { ...hooks, ...options };
   // Every page that is loaded gets the listeners, however many pages were started before it: a page that was
   // replaced while it loaded must not be left without them.
-  frame.addEventListener("load", () => {
-    if (!shown) return; // the empty page after hide()
-    loaded = true;
-    listen(frame.contentDocument);
-    scrollTo(request);
-  });
+  frame.addEventListener("load", onLoad);
 }
 
-export const visible = () => !pane.hidden;
+function onLoad() {
+  if (!shown) return; // the empty page after hide()
+  loaded = true;
+  listen(frame.contentDocument);
+  scrollTo(request);
+}
+
+export function visible() {
+  return !pane.hidden;
+}
 
 // show(req): the pane is shown and gets the page of req = { kind, text, path, folder, colors, fontSize,
 // line, lineCount, alt }: line is the first line that the editor showed.
@@ -59,7 +69,11 @@ export function update(req) {
   if (pane.hidden) return;
   request = req;
   clearTimeout(timer);
-  timer = setTimeout(() => build(request), DELAY);
+  timer = setTimeout(rebuild, DELAY);
+}
+
+function rebuild() {
+  build(request);
 }
 
 export function hide() {
@@ -117,14 +131,19 @@ function move(view, top) {
 function blocks(doc) {
   const view = doc.defaultView;
   const markers = [...doc.body.querySelectorAll("span[data-line]")];
-  const tops = markers.map(el => el.getBoundingClientRect().top + view.scrollY);
+  const tops = [];
+  for (const el of markers) tops.push(el.getBoundingClientRect().top + view.scrollY);
   const bottom = doc.documentElement.scrollHeight;
-  return markers.map((el, i) => ({
-    line: Number(el.dataset.line),
-    end: Number(el.dataset.end),
-    top: tops[i],
-    bottom: i + 1 < markers.length ? tops[i + 1] : bottom,
-  }));
+  const list = [];
+  for (let i = 0; i < markers.length; i++) {
+    list.push({
+      line: Number(markers[i].dataset.line),
+      end: Number(markers[i].dataset.end),
+      top: tops[i],
+      bottom: i + 1 < markers.length ? tops[i + 1] : bottom,
+    });
+  }
+  return list;
 }
 
 // The line (counted from 1) of the text at a place of the page (y in the coordinates of the page), or 0.
@@ -140,18 +159,35 @@ function lineAt(doc, y) {
   return block.line + Math.floor(share * Math.max(block.end - block.line - 1, 0)) + 1;
 }
 
-const escapeText = text => String(text).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+
+function escapeChar(ch) {
+  return ESCAPES[ch];
+}
+
+function escapeText(text) {
+  return String(text).replace(/[&<>"]/g, escapeChar);
+}
 
 // makePage(req, options) makes the page of a file as it is shown (or printed): { page, css }. req: see show.
 // options.print: with the rules for the printer; options.title: for the title of the page. Pictures from the web are
 // never loaded: they are shown by their description.
 export async function makePage(req, options = {}) {
   if (req.kind === "svg") return { page: svgPage(req.text, req.alt || ""), css: svgCss };
-  const resource = (doc, base, ref) => pageResource(doc, base, ref, req.folder || "").then(r => (r.err ? null : r));
-  const css = markdownCss(req.colors, req.fontSize) + (options.print ? printCss : "");
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeText(options.title || "")}</title>` +
-    `<style>${css}</style></head><body>${render(req.text, sanitizer)}</body></html>`;
-  const page = await prepare(html, req.path, resource, description => t("previewImage", description));
+  async function resource(doc, base, ref) {
+    const read = await pageResource(doc, base, ref, req.folder || "");
+    return read.err ? null : read;
+  }
+  function imageText(description) {
+    return t("previewImage", description);
+  }
+  const screenCss = markdownCss(req.colors, req.fontSize);
+  const printPart = options.print ? printCss : "";
+  const css = `${screenCss}${printPart}`;
+  const title = escapeText(options.title || "");
+  const body = render(req.text, sanitizer);
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>${body}</body></html>`;
+  const page = await prepare(html, req.path, resource, imageText);
   return { page, css };
 }
 
@@ -175,32 +211,36 @@ async function build(req) {
 // A click on a link and the keys of the program in the frame (it hears no scripts, but we can listen to it).
 function listen(doc) {
   // A double click on a block of Markdown: back to the source, at its line.
-  doc.addEventListener("dblclick", event => {
+  function onDoubleClick(event) {
     if (shown !== "markdown" || !request || event.target.closest?.("a[data-link]")) return;
     const y = event.clientY + doc.defaultView.scrollY;
     hooks.edit(lineAt(doc, y));
-  });
-  doc.addEventListener("click", event => {
+  }
+  function onClick(event) {
     const link = event.target.closest?.("a[data-link]");
     if (!link) return;
     event.preventDefault();
     follow_(link.getAttribute("data-href"), doc);
-  });
-  doc.addEventListener("contextmenu", event => {
+  }
+  function onContextMenu(event) {
     event.preventDefault();
     const box = frame.getBoundingClientRect();
     hooks.contextMenu(box.left + event.clientX, box.top + event.clientY);
-  });
+  }
   // Ctrl/Cmd and Alt keys belong to the program (Ctrl+S ...), as when the editor has the focus; so do all
   // keys while a context menu is open (Esc, arrows, Enter).
-  doc.addEventListener("keydown", event => {
+  function onKeydown(event) {
     if (!(event.ctrlKey || event.metaKey || event.altKey || popup.isOpen())) return;
     const copy = new KeyboardEvent("keydown", {
       key: event.key, code: event.code, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey,
       shiftKey: event.shiftKey, bubbles: true, cancelable: true,
     });
     if (!document.dispatchEvent(copy)) event.preventDefault();
-  });
+  }
+  doc.addEventListener("dblclick", onDoubleClick);
+  doc.addEventListener("click", onClick);
+  doc.addEventListener("contextmenu", onContextMenu);
+  doc.addEventListener("keydown", onKeydown);
 }
 
 // Where does a link lead?
