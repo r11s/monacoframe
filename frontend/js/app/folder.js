@@ -12,7 +12,7 @@ import { clearError, showError, showInfo } from "./message.js";
 import { focusContent } from "./previewglue.js";
 import { schemeFileSaved } from "./schemefiles.js";
 import { noteRecent, remember } from "./session.js";
-import { $, folderName, isWindows, sameFolder, samePath, state } from "./state.js";
+import { $, folderName, isWindows, sameFolder, state, tabOfPath } from "./state.js";
 import { layout, refresh } from "./tabs.js";
 
 // Shows a file in the file tree: opens the side bar and the folders above it.
@@ -93,40 +93,53 @@ async function switchFolder(result) {
   await showFolder(result);
 }
 
+// The list of recent folders shows nothing while the user moves through it.
+function noPreview() {}
+
+// The list or the window is gone: the focus goes back to where the user works.
+function returnFocus() {
+  focusContent();
+}
+
 // File > Recent Folders / Recent Files: the folders or the files opened last, newest first, in a list to
 // search in (picker.js). What is open already is left out. The last line empties both lists.
 export async function openRecent(kind) {
   const folders = kind === "folder";
   const list = (await backend.recent()) || [];
-  const wanted = list.filter(item => item.kind === kind && (folders
-    ? !(state.folderPath && sameFolder(item.path, state.folderPath))
-    : !state.tabs.some(tab => tab.path && samePath(tab.path, item.path))));
+  const wanted = [];
+  for (const item of list) {
+    if (item.kind !== kind) continue;
+    const isOpen = folders ? Boolean(state.folderPath && sameFolder(item.path, state.folderPath)) : tabOfPath(item.path) !== undefined;
+    if (!isOpen) wanted.push(item);
+  }
   if (wanted.length === 0) {
     showInfo(t(folders ? "recentNoneFolders" : "recentNoneFiles"));
     return;
   }
-  const items = wanted.map(item => {
+  const items = [];
+  for (const item of wanted) {
     const name = folderName(item.path);
     const parent = item.path.slice(0, item.path.length - name.length).replace(/[\\/]+$/, "");
-    return { name, detail: parent, value: item };
-  });
+    items.push({ name, detail: parent, value: item });
+  }
   items.push({ name: t("recentClear"), detail: "", value: null });
+  async function accept(item, shift) {
+    if (!item) await backend.clearRecent();
+    else if (folders && shift) {
+      const result = await backend.openFolderWindow(item.path);
+      if (result.err) showError(result.err, result.detail, result.name);
+    } else if (folders) await switchFolder({ path: item.path, name: folderName(item.path) });
+    else openResult(await backend.readFile(item.path));
+    focusContent();
+  }
   picker.open({
     placeholder: t(folders ? "recentPlaceholderFolders" : "recentPlaceholderFiles"),
     hint: t(folders ? "recentHintFolders" : "recentHint"),
     items,
     current: 0,
-    preview: () => {},
-    accept: async (item, shift) => {
-      if (!item) await backend.clearRecent();
-      else if (folders && shift) {
-        const result = await backend.openFolderWindow(item.path);
-        if (result.err) showError(result.err, result.detail, result.name);
-      } else if (folders) await switchFolder({ path: item.path, name: folderName(item.path) });
-      else openResult(await backend.readFile(item.path));
-      focusContent();
-    },
-    cancel: () => focusContent(),
+    preview: noPreview,
+    accept,
+    cancel: returnFocus,
   });
 }
 
@@ -140,15 +153,20 @@ export async function quickOpen() {
   const root = state.folderPath;
   const sep = isWindows ? "\\" : "/";
   const prefix = root.replace(/[\\/]+$/, "") + sep;
-  const inside = path => path && (isWindows ? path.toLowerCase().startsWith(prefix.toLowerCase()) : path.startsWith(prefix));
+  function inside(path) {
+    return path && (isWindows ? path.toLowerCase().startsWith(prefix.toLowerCase()) : path.startsWith(prefix));
+  }
   // The files of the open tabs come first, the newest tab first.
-  const recent = state.tabs.map(tab => tab.path).filter(inside).reverse()
-    .map(path => path.slice(prefix.length).replaceAll("\\", "/"));
-  quick.open({
-    files: backend.listFiles(root),
-    recent,
-    choose: async relative => openResult(await backend.readFile(prefix + (isWindows ? relative.replaceAll("/", "\\") : relative))),
-  });
+  const recent = [];
+  for (let i = state.tabs.length - 1; i >= 0; i--) {
+    const path = state.tabs[i].path;
+    if (inside(path)) recent.push(path.slice(prefix.length).replaceAll("\\", "/"));
+  }
+  async function choose(relative) {
+    const native = isWindows ? relative.replaceAll("/", "\\") : relative;
+    return openResult(await backend.readFile(prefix + native));
+  }
+  quick.open({ files: backend.listFiles(root), recent, choose });
 }
 
 export function toggleSide() {
@@ -168,18 +186,21 @@ export function sideWidth(width) {
 // The splitter between side bar and editor: drag to change the width.
 export function setupSplitter() {
   const splitter = $("splitter");
-  splitter.addEventListener("pointerdown", event => {
+  function onDown(event) {
     splitter.setPointerCapture(event.pointerId);
     splitter.classList.add("drag");
-  });
-  splitter.addEventListener("pointermove", event => {
+  }
+  function onMove(event) {
     if (!splitter.hasPointerCapture(event.pointerId)) return;
     const width = clamp(event.clientX, 140, window.innerWidth - 200);
     sideWidth(width);
-  });
-  splitter.addEventListener("pointerup", event => {
+  }
+  function onUp(event) {
     splitter.releasePointerCapture(event.pointerId);
     splitter.classList.remove("drag");
     remember();
-  });
+  }
+  splitter.addEventListener("pointerdown", onDown);
+  splitter.addEventListener("pointermove", onMove);
+  splitter.addEventListener("pointerup", onUp);
 }

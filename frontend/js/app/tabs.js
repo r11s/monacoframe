@@ -18,79 +18,129 @@ import { $, canBrowse, folderName, isWindows, kindOf, label, previewing, samePat
 
 let shownTitle = "";
 
+// Before start.js puts its functions here: a tab cannot be closed and has no menu.
+function noClose() {}
+
+function noMenu() {
+  return [];
+}
+
 // What a click on a tab does that needs the modules above this one: start.js puts them here.
 // close(tab) closes it (with the question), menu(tab) gives the entries of its context menu.
-export const tabbar = { close: () => {}, menu: () => [] };
+export const tabbar = { close: noClose, menu: noMenu };
+
+// The middle button closes a tab, as in browsers: it must not start the scrolling of the browser.
+function noMiddleMouseDown(event) {
+  if (event.button === 1) event.preventDefault();
+}
+
+function closeSettings() {
+  settings.close();
+}
+
+// The button with the cross of a tab.
+function closeButton(onClick) {
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "tab-close";
+  close.tabIndex = -1;
+  close.setAttribute("aria-label", t("closeTab"));
+  close.addEventListener("click", onClick);
+  return close;
+}
+
+// The tab of a file. hintText: the folder, for files of the same name. active: it is the one that is shown.
+function tabItem(tab, hintText, active) {
+  const item = document.createElement("div");
+  const kinds = ["tab"];
+  if (active) kinds.push("active");
+  if (view.isDirty(tab.buffer)) kinds.push("dirty");
+  if (tab.unsafe) kinds.push("unsafe");
+  item.className = kinds.join(" ");
+  const fullName = tab.path || label(tab);
+  const warning = tab.unsafe ? t("svgUnsafeTitle", tab.unsafe) : null;
+  item.title = warning === null ? fullName : `${fullName}\n${warning}`;
+  item.setAttribute("role", "tab");
+
+  const name = document.createElement("span");
+  name.className = "tab-name";
+  name.textContent = label(tab);
+
+  function onCloseClick(event) {
+    event.stopPropagation();
+    tabbar.close(tab);
+  }
+  function onItemClick() {
+    show(tab);
+  }
+  function onContextMenu(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    popup.show(event.clientX, event.clientY, tabbar.menu(tab));
+  }
+  function onAuxClick(event) {
+    if (event.button === 1) tabbar.close(tab);
+  }
+  const close = closeButton(onCloseClick);
+
+  item.append(name);
+  if (hintText) {
+    const hint = document.createElement("span");
+    hint.className = "tab-hint";
+    hint.textContent = hintText;
+    item.append(hint);
+  }
+  item.append(close);
+  item.addEventListener("click", onItemClick);
+  item.addEventListener("contextmenu", onContextMenu);
+  // The middle button closes, as in browsers.
+  item.addEventListener("auxclick", onAuxClick);
+  item.addEventListener("mousedown", noMiddleMouseDown);
+  return item;
+}
+
+// The tab of the settings page, at the end.
+function settingsItem() {
+  const item = document.createElement("div");
+  item.className = "tab settings-tab active";
+  item.setAttribute("role", "tab");
+  const name = document.createElement("span");
+  name.className = "tab-name";
+  name.textContent = t("settingsTitle");
+  function onCloseClick(event) {
+    event.stopPropagation();
+    settings.close();
+  }
+  function onAuxClick(event) {
+    if (event.button === 1) settings.close();
+  }
+  function onContextMenu(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    popup.show(event.clientX, event.clientY, [{ label: t("cmClose"), keys: "Mod+W", run: closeSettings }]);
+  }
+  item.append(name, closeButton(onCloseClick));
+  item.addEventListener("auxclick", onAuxClick);
+  item.addEventListener("contextmenu", onContextMenu);
+  item.addEventListener("mousedown", noMiddleMouseDown);
+  return item;
+}
 
 export function renderTabs() {
   const bar = $("tabs");
   bar.replaceChildren();
   const page = settings.visible(); // the settings page has a tab of its own, at the end
-  const where = hints(state.tabs.map(tab => tab.path || "")); // the folder, for files of the same name
+  const paths = [];
+  for (const tab of state.tabs) paths.push(tab.path || "");
+  const where = hints(paths); // the folder, for files of the same name
   for (const [index, tab] of state.tabs.entries()) {
-    const item = document.createElement("div");
-    const kinds = ["tab"];
-    if (tab === state.active && !page) kinds.push("active");
-    if (view.isDirty(tab.buffer)) kinds.push("dirty");
-    if (tab.unsafe) kinds.push("unsafe");
-    item.className = kinds.join(" ");
-    const fullName = tab.path || label(tab);
-    const warning = tab.unsafe ? t("svgUnsafeTitle", tab.unsafe) : null;
-    item.title = warning === null ? fullName : `${fullName}\n${warning}`;
-    item.setAttribute("role", "tab");
-
-    const name = document.createElement("span");
-    name.className = "tab-name";
-    name.textContent = label(tab);
-
-    const close = document.createElement("button");
-    close.type = "button";
-    close.className = "tab-close";
-    close.tabIndex = -1;
-    close.setAttribute("aria-label", t("closeTab"));
-    close.addEventListener("click", event => { event.stopPropagation(); tabbar.close(tab); });
-
-    item.append(name);
-    if (where[index]) {
-      const hint = document.createElement("span");
-      hint.className = "tab-hint";
-      hint.textContent = where[index];
-      item.append(hint);
-    }
-    item.append(close);
-    item.addEventListener("click", () => show(tab));
-    item.addEventListener("contextmenu", event => {
-      event.preventDefault();
-      event.stopPropagation();
-      popup.show(event.clientX, event.clientY, tabbar.menu(tab));
-    });
-    // The middle button closes, as in browsers.
-    item.addEventListener("auxclick", event => { if (event.button === 1) tabbar.close(tab); });
-    item.addEventListener("mousedown", event => { if (event.button === 1) event.preventDefault(); });
+    const active = tab === state.active && !page;
+    const item = tabItem(tab, where[index], active);
     bar.append(item);
-    if (tab === state.active && !page) item.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (active) item.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   if (page) {
-    const item = document.createElement("div");
-    item.className = "tab settings-tab active";
-    item.setAttribute("role", "tab");
-    const name = document.createElement("span");
-    name.className = "tab-name";
-    name.textContent = t("settingsTitle");
-    const close = document.createElement("button");
-    close.type = "button";
-    close.className = "tab-close";
-    close.tabIndex = -1;
-    close.setAttribute("aria-label", t("closeTab"));
-    close.addEventListener("click", event => { event.stopPropagation(); settings.close(); });
-    item.append(name, close);
-    item.addEventListener("auxclick", event => { if (event.button === 1) settings.close(); });
-    item.addEventListener("contextmenu", event => {
-      event.preventDefault();
-      event.stopPropagation();
-      popup.show(event.clientX, event.clientY, [{ label: t("cmClose"), keys: "Mod+W", run: () => settings.close() }]);
-    });
-    item.addEventListener("mousedown", event => { if (event.button === 1) event.preventDefault(); });
+    const item = settingsItem();
     bar.append(item);
     item.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
@@ -147,7 +197,9 @@ export function refresh() {
 export function showPosition({ line, column }) {
   if (state.active && kindOf(state.active) !== "editor") return; // a picture or the bytes have no cursor
   if (previewing()) return; // the rendered view has no cursor
-  $("position").textContent = `${t("line")} ${line}, ${t("column")} ${column}`;
+  const lineWord = t("line");
+  const columnWord = t("column");
+  $("position").textContent = `${lineWord} ${line}, ${columnWord} ${column}`;
   remember(CURSOR_DELAY); // the cursor moves all the time: save it calmly
 }
 
@@ -191,7 +243,13 @@ function setEditorConditions() {
 
 // A picture is decoded (or cannot be): its size is known now.
 function pictureLoaded(picture, ok) {
-  const tab = state.tabs.find(x => x.picture === picture);
+  let tab = null;
+  for (const candidate of state.tabs) {
+    if (candidate.picture === picture) {
+      tab = candidate;
+      break;
+    }
+  }
   if (!tab) return;
   if (!ok) {
     // Not a picture after all (damaged, or the ending lies): no tab with nothing in it.
@@ -235,10 +293,14 @@ export function discard(tab) {
   remember();
 }
 
+// Does the path start with this? (Windows does not tell capitals apart.)
+function startsWith(path, start) {
+  return isWindows ? path.toLowerCase().startsWith(start.toLowerCase()) : path.startsWith(start);
+}
+
 // An item of the file tree has another path (renamed, moved): the tabs of the files in it follow.
 export function pathChanged(from, to) {
   const prefix = from + (isWindows ? "\\" : "/");
-  const startsWith = (path, start) => (isWindows ? path.toLowerCase().startsWith(start.toLowerCase()) : path.startsWith(start));
   for (const tab of state.tabs) {
     if (!tab.path) continue;
     let target = "";
@@ -259,8 +321,10 @@ export function pathChanged(from, to) {
 // stays, without a path: its text is not lost, and saving asks for a name.
 export function pathGone(path) {
   const prefix = path + (isWindows ? "\\" : "/");
-  const startsWith = (p, start) => (isWindows ? p.toLowerCase().startsWith(start.toLowerCase()) : p.startsWith(start));
-  const gone = state.tabs.filter(tab => tab.path && (samePath(tab.path, path) || startsWith(tab.path, prefix)));
+  const gone = [];
+  for (const tab of state.tabs) {
+    if (tab.path && (samePath(tab.path, path) || startsWith(tab.path, prefix))) gone.push(tab);
+  }
   for (const tab of gone) {
     if (view.isDirty(tab.buffer)) {
       tab.path = "";

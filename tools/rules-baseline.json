@@ -1,28 +1,7 @@
 {
-  "frontend/js/app/folder.js": {
-    "F1": 13,
-    "L2": 6
-  },
   "frontend/js/app/menubar.js": {
     "F1": 26,
     "L2": 1
-  },
-  "frontend/js/app/start.js": {
-    "F1": 20,
-    "L2": 1
-  },
-  "frontend/js/app/tabmenus.js": {
-    "F1": 15,
-    "L2": 2
-  },
-  "frontend/js/app/tabs.js": {
-    "F1": 17,
-    "L2": 3,
-    "T2": 2
-  },
-  "frontend/js/backend.js": {
-    "F1": 56,
-    "T4": 1
   },
   "frontend/js/editor/jsonformat.js": {
     "F1": 5,

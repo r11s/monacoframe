@@ -24,7 +24,7 @@ import { pluginsChanged, useColorizer } from "./pluginsui.js";
 import { focusContent, previewSoon } from "./previewglue.js";
 import { showSchemeProblems } from "./schemefiles.js";
 import { noteRecent, remember } from "./session.js";
-import { $, folderName, samePath, state, viewKindOf } from "./state.js";
+import { $, folderName, state, tabOfPath, viewKindOf } from "./state.js";
 import { inspectSvg, markUnsafeSoon } from "./svg.js";
 import { initKeys } from "./keys.js";
 import { layout, pathChanged, pathGone, refresh, show, showPosition, tabbar } from "./tabs.js";
@@ -59,9 +59,70 @@ async function restore(json) {
       refresh();
     }
   }
-  const wanted = state.tabs.find(tab => tab.path && saved.active && samePath(tab.path, saved.active));
+  const wanted = saved.active ? tabOfPath(saved.active) : undefined;
   if (wanted) show(wanted);
   clearError();
+}
+
+// The handlers of the window. They are here, each with its own name, and main() puts them in place.
+
+function onStartRecent() {
+  openRecent("folder");
+}
+
+function reloadTree() {
+  tree.reload();
+}
+
+function returnFocus() {
+  focusContent();
+}
+
+function onEditorChange() {
+  refresh();
+  previewSoon();
+  markUnsafeSoon();
+}
+
+async function openFileAt(path) {
+  return openResult(await backend.readFile(path));
+}
+
+async function openWeb(url) {
+  const result = await backend.openURL(url);
+  if (result.err) showError(result.err, result.detail, result.name);
+}
+
+function onViewmodeClick() {
+  togglePreview();
+}
+
+function onThemeChord() {
+  pickTheme();
+}
+
+function reportError(code, detail, name) {
+  showError(code, detail, name);
+}
+
+function onSystemColorsChange() {
+  if (settings.get().theme === "system") applyAppearance(settings.get());
+}
+
+function browsePath(path) {
+  browse(path);
+}
+
+function noContextMenu(event) {
+  event.preventDefault();
+}
+
+function noRightMouseDown(event) {
+  if (event.button === 2) event.preventDefault();
+}
+
+async function onAbout() {
+  help.showAbout(await backend.version());
 }
 
 export async function main() {
@@ -81,51 +142,49 @@ export async function main() {
   $("start-folder").addEventListener("click", openFolder);
   $("start-open").addEventListener("click", open);
   $("start-new").addEventListener("click", newTab);
-  $("start-recent").addEventListener("click", () => openRecent("folder"));
-  $("refresh").addEventListener("click", () => tree.reload());
-  $("quick").addEventListener("close", () => focusContent());
-  $("help").addEventListener("close", () => focusContent());
+  $("start-recent").addEventListener("click", onStartRecent);
+  $("refresh").addEventListener("click", reloadTree);
+  $("quick").addEventListener("close", returnFocus);
+  $("help").addEventListener("close", returnFocus);
   settings.init(settingsChanged, settingsShown);
-  menu.init($("menubar"), buildMenus, () => focusContent());
+  menu.init($("menubar"), buildMenus, returnFocus);
   state.shownLanguage = settings.get().language;
 
-  view.start($("editor"), { change: () => { refresh(); previewSoon(); markUnsafeSoon(); }, cursor: showPosition }, settings.get(), wantsDark(settings.get()));
-  preview.init({ openFile: async path => openResult(await backend.readFile(path)), openWeb: async url => {
-      const result = await backend.openURL(url);
-      if (result.err) showError(result.err, result.detail, result.name);
-    }, contextMenu: previewMenu,
+  view.start($("editor"), { change: onEditorChange, cursor: showPosition }, settings.get(), wantsDark(settings.get()));
+  preview.init({
+    openFile: openFileAt,
+    openWeb,
+    contextMenu: previewMenu,
     edit: editAt,
     pageResource: backend.pageResource,
   });
-  $("viewmode").addEventListener("click", () => togglePreview());
+  $("viewmode").addEventListener("click", onViewmodeClick);
   view.setMenuActions(editorMenuActions());
-  view.chord(() => pickTheme());
+  view.chord(onThemeChord);
   view.formatKey(formatDocument);
-  hexview.init((code, detail, name) => showError(code, detail, name), backend.fileSection);
+  hexview.init(reportError, backend.fileSection);
   applyAppearance(settings.get());
-  darkQuery.addEventListener("change", () => {
-    if (settings.get().theme === "system") applyAppearance(settings.get());
-  });
+  darkQuery.addEventListener("change", onSystemColorsChange);
   setupSplitter();
   tree.init($("tree"), {
-    open: async path => openResult(await backend.readFile(path)),
-    error: (code, detail, path) => showError(code, detail, path),
+    open: openFileAt,
+    error: reportError,
     renamed: pathChanged,
     deleted: pathGone,
-    browse: path => browse(path),
+    browse: browsePath,
     inspect: inspectSvg,
   }, {
     listDir: backend.listDir, rename: backend.rename, createFile: backend.createFile, createFolder: backend.createFolder,
     move: backend.move, copy: backend.copy, trash: backend.trash, remove: backend.remove, reveal: backend.reveal,
   });
   // The web view's own menu never opens over the tabs, and a right click leaves the focus where it is.
-  $("tabs").addEventListener("contextmenu", event => event.preventDefault());
-  $("tabs").addEventListener("mousedown", event => { if (event.button === 2) event.preventDefault(); });
+  $("tabs").addEventListener("contextmenu", noContextMenu);
+  $("tabs").addEventListener("mousedown", noRightMouseDown);
   // The files may have changed while another program was in front.
-  window.addEventListener("focus", () => tree.reload());
+  window.addEventListener("focus", reloadTree);
   // Closing the window, Cmd+Q: Go keeps the program open and asks us first.
   backend.onClosing(closeWindow);
-  backend.onAbout(async () => help.showAbout(await backend.version()));
+  backend.onAbout(onAbout);
   backend.onSettingsChanged(settingsKeptElsewhere);
   backend.onPluginsChanged(pluginsChanged);
 
