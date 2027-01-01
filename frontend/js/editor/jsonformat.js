@@ -9,6 +9,7 @@
 // formatJson(text, indent) -> { text } or { error, line, column }
 
 const MAX_DEPTH = 200;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what JSON does not allow inside a string
 const STRING = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
 const NUMBER = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
 const WHITE = /[ \t\r\n]*/y;

@@ -37,7 +37,7 @@ export function linkTarget(base, href) {
   const drive = /^[a-z]:$/i.test(parts[0]) ? parts.shift() : null; // "C:"
   const absolute = parts[0] === "" ; // "/home/..." (the first part is empty)
   parts.pop(); // the name of the file: the folder remains
-  let walk = plain.startsWith("/") ? [] : parts.filter(part => part !== "");
+  const walk = plain.startsWith("/") ? [] : parts.filter(part => part !== "");
   for (const part of plain.split("/")) {
     if (part === "" || part === ".") continue;
     if (part === "..") walk.pop();

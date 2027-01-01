@@ -5,8 +5,8 @@ JavaScript has types for values (number, string, ...) but not for variables, and
 
 **T1. Text is built with templates, never with `+`.** `` `MonacoFrame ${version}` ``, not `"MonacoFrame " + version`.
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `useTemplate` (and our own checker for
-the cases that Biome does not see)
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `useTemplate` and our own checker
+(a `+` or `+=` next to a text; a text with `.length` or `[0]` is a number and is let through)
 
 **T2. In `${...}` stand only names or simple accesses** (`${version}`, `${plugin.name}`). No calculation, no condition, no
 call. What has to be calculated is calculated first and gets a name:
@@ -14,7 +14,7 @@ call. What has to be calculated is calculated first and gets a name:
     const left = Math.max(0, Math.min(x, maxLeft));
     list.style.left = `${left}px`;
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (planned)
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (`tools/check-rules.mjs`)
 
 **T3. Calculations only with numbers.** `+`, `-`, `*`, `/` are used between numbers. Numbers and text are not mixed;
 a number that goes into a text goes in through a template (T1).
@@ -23,11 +23,11 @@ Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: revie
 
 **T4. Only `===` and `!==`.**
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `noDoubleEquals`
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `noDoubleEquals` and our own checker (it also finds `== null`)
 
 **T5. `const` unless the name is set again, then `let`. Never `var`.**
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `noVar`, `useConst`
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `noVar`, `useConst`, and our own checker (`var`)
 
 **T6. `?.` instead of `a && a.b`.** `before?.focus` is the newer, shorter way to ask "is there something, and has it
 this?". It is used where the value is an object, `null` or `undefined`.

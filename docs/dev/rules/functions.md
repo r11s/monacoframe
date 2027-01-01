@@ -7,13 +7,13 @@ Why: a function that is passed on directly has no name. It shows up as "anonymou
 `removeEventListener` cannot take it away again, because nobody holds it. An arrow function exists mainly to keep
 `this` of the outside, and we do not use `this` (F5).
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (planned). The rule of Biome
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker. The rule of Biome
 that asks for arrow functions (`useArrowFunction`) stays off.
 
 **F2. Handlers and callbacks are named functions.** What is given to `addEventListener`, `setTimeout`, `sort`, `replace`
 and the like is a function with a name that can be kept and, when needed, removed again.
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (planned)
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker
 
 **F3. What is repeated, or cannot be read at a glance, is a function with a name.** A calculation that stands in more than
 one place, or that a reader has to work out, gets a name that says what it is. Example: the same "keep a value between a
@@ -28,7 +28,7 @@ Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: revie
 
 **F5. No classes, no inheritance, no `this`.** The building blocks are functions, plain objects and modules.
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (planned)
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker
 
 **F6. Names are written out.** A name says what a thing is (`unsavedNote`, not `un`). Short names (`i`, `n`) are for
 counters in a small loop only.

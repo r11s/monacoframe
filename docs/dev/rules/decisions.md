@@ -18,6 +18,9 @@ added and the old one moves to "Rejected" with the reason.
 | 2026-12-31 | `tsc` is not used for MonacoFrame. |
 | 2026-12-31 | Existing code is converted step by step, one module at a time, the smallest first. Each step: all tests green, one commit. |
 | 2026-12-31 | Rules and tests have a start date and a review date (or an end date). |
+| 2026-12-31 | The tools are built: `tools/check-rules.mjs` (own checker), `tools/testdata/rules/`, `tools/test-rules.mjs`, `biome.json`, the tasks `biome-lint` and `check-rules` in `check-all` and `check-window`. |
+| 2026-12-31 | Old code passes through a baseline (`tools/rules-baseline.json`): per file and rule, the numbers only go down; new code has none. |
+| 2026-12-31 | Biome starts with only the rules for real faults and the rules the code already follows; the loop rules of Biome come on with the conversion. |
 
 ## Open
 
@@ -26,7 +29,7 @@ added and the old one moves to "Rejected" with the reason.
 | Formatter like `gofmt` | Not for MonacoFrame now; for new projects yes. |
 | Names (F6) | Written out; short names only for counters. |
 | Comments (F7) | English, one sentence above a function. |
-| Which help for tests (TS4) | `node:test` of Node or our own helper; decided when the tools are built. |
+| Which help for tests (TS4) | `node:test` of Node or our own helper. `tools/test-rules.mjs` uses `node:assert` and a small `check(name, got, want)`; to be confirmed. |
 | A test for import cycles (M3) | Planned. |
 | A `catch` that does nothing says why (E4) | As written. |
 | Time as a parameter (TS6) | As written. |

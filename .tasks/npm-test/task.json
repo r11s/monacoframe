@@ -1,6 +1,6 @@
 {
   "title": "Tests of the page",
-  "description": "The tests of frontend/js and tools: search, texts, settings, shortcuts, Vim colors (needs Node, not npm install).",
+  "description": "The tests of frontend/js and tools: search, texts, settings, shortcuts, Vim colors, and the checker of the rules (needs Node, not npm install).",
   "group": "Check",
   "order": 3,
   "command": ["npm", "test"],

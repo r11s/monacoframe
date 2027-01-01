@@ -304,6 +304,7 @@ export function inFolder(dir, path, windows) {
 // The name of the file for a name that the user typed: characters that a file name cannot have are
 // dropped, blanks become "-" ("My Desert" -> "My-Desert.json"). "" if nothing is left.
 export function fileNameOf(name) {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what a file name must not contain
   const clean = String(name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim().replace(/\s+/g, "-").replace(/^\.+/, "").replace(/[. ]+$/, "").slice(0, 60);
   return clean ? `${clean}.json` : "";
 }

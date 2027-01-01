@@ -12,9 +12,9 @@ There the exception is turned into an answer (E1) at once, and nothing is thrown
 Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: review
 
 **E3. `async` and `await` are allowed, because the calls of the back end need them.** They are written as
-`async function name() { ... }` (F1). There are no `.then` chains.
+`async function name() { ... }` (F1). There are no `.then`, `.catch` or `.finally` chains.
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (planned)
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker
 
 **E4. A `catch` that does nothing says why.** `catch { /* not allowed */ }` is fine; an empty `catch` without a word is not.
 

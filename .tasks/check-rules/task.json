@@ -1,0 +1,13 @@
+{
+  "title": "Rules of the code",
+  "description": "Our own checker (tools/check-rules.mjs): the rules of docs/dev/rules/ that Biome does not know. Stops at a violation that is not in tools/rules-baseline.json yet; the numbers there can only go down.",
+  "group": "Check",
+  "order": 5,
+  "command": [
+    "node",
+    "tools/check-rules.mjs"
+  ],
+  "when": {
+    "exists": "tools/check-rules.mjs"
+  }
+}

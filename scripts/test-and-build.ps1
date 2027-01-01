@@ -29,6 +29,7 @@ if (-not $SkipTests) {
     # The tests of the interface (fuzzy search, logic, Vim coloring) need Node.js.
     if (Get-Command node -ErrorAction SilentlyContinue) {
         Step 'Tests of the interface (npm test)' { npm --prefix $root test }
+        Step 'Rules of the code (node tools/check-rules.mjs)' { node (Join-Path $root 'tools/check-rules.mjs') }
     } else {
         Write-Host "Node.js not found: the tests of the interface are skipped." -ForegroundColor Yellow
     }

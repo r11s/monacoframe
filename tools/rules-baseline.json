@@ -1,0 +1,224 @@
+{
+  "frontend/js/app/appearance.js": {
+    "F1": 2,
+    "L2": 1
+  },
+  "frontend/js/app/appsettings.js": {
+    "F1": 1
+  },
+  "frontend/js/app/closing.js": {
+    "F1": 5,
+    "L2": 3
+  },
+  "frontend/js/app/files.js": {
+    "F1": 3,
+    "L2": 3,
+    "T2": 1
+  },
+  "frontend/js/app/folder.js": {
+    "F1": 13,
+    "L2": 6
+  },
+  "frontend/js/app/keys.js": {
+    "F1": 11
+  },
+  "frontend/js/app/menubar.js": {
+    "F1": 26,
+    "L2": 1
+  },
+  "frontend/js/app/message.js": {
+    "F1": 1
+  },
+  "frontend/js/app/pluginsui.js": {
+    "F1": 4
+  },
+  "frontend/js/app/previewglue.js": {
+    "F1": 3
+  },
+  "frontend/js/app/schemefiles.js": {
+    "F1": 1,
+    "L2": 2,
+    "T2": 1
+  },
+  "frontend/js/app/session.js": {
+    "E3": 1,
+    "F1": 3,
+    "L2": 2
+  },
+  "frontend/js/app/start.js": {
+    "F1": 20,
+    "L2": 1
+  },
+  "frontend/js/app/state.js": {
+    "F1": 11,
+    "L2": 1
+  },
+  "frontend/js/app/svg.js": {
+    "F1": 4,
+    "L2": 2
+  },
+  "frontend/js/app/tabmenus.js": {
+    "F1": 15,
+    "L2": 2
+  },
+  "frontend/js/app/tabs.js": {
+    "F1": 17,
+    "L2": 3,
+    "T2": 2
+  },
+  "frontend/js/app/themes.js": {
+    "F1": 9,
+    "L2": 5,
+    "T2": 1
+  },
+  "frontend/js/app/viewmode.js": {
+    "F1": 2
+  },
+  "frontend/js/backend.js": {
+    "F1": 56,
+    "T4": 1
+  },
+  "frontend/js/editor/hexdump.js": {
+    "F1": 5,
+    "L2": 1,
+    "T2": 3
+  },
+  "frontend/js/editor/hexview.js": {
+    "F1": 7
+  },
+  "frontend/js/editor/imageview.js": {
+    "F1": 4
+  },
+  "frontend/js/editor/jsonformat.js": {
+    "F1": 5,
+    "F5": 3,
+    "T2": 7
+  },
+  "frontend/js/editor/picture.js": {
+    "L2": 1,
+    "T2": 1
+  },
+  "frontend/js/editor/view.js": {
+    "F1": 26,
+    "L2": 10
+  },
+  "frontend/js/editor/vimcolor.js": {
+    "F1": 2
+  },
+  "frontend/js/i18n.js": {
+    "F1": 2
+  },
+  "frontend/js/preview/export.js": {
+    "F1": 5,
+    "L2": 3,
+    "T2": 6
+  },
+  "frontend/js/preview/markdown.js": {
+    "F1": 5,
+    "F5": 1,
+    "T1": 1,
+    "T2": 6
+  },
+  "frontend/js/preview/page.js": {
+    "E3": 1,
+    "F1": 8,
+    "L2": 1,
+    "T1": 1,
+    "T2": 3
+  },
+  "frontend/js/preview/preview.js": {
+    "E3": 1,
+    "F1": 19,
+    "L2": 2,
+    "T1": 1,
+    "T2": 2
+  },
+  "frontend/js/preview/previewlib.js": {
+    "F1": 3,
+    "L2": 1,
+    "T1": 2,
+    "T2": 2
+  },
+  "frontend/js/preview/svgprofile.js": {
+    "F1": 8,
+    "L2": 6
+  },
+  "frontend/js/settings/fonts.js": {
+    "F1": 1
+  },
+  "frontend/js/settings/ownschemes.js": {
+    "F1": 7,
+    "L2": 3
+  },
+  "frontend/js/settings/pluginparse.js": {
+    "F1": 2,
+    "T2": 4
+  },
+  "frontend/js/settings/plugins.js": {
+    "F1": 6,
+    "L2": 3,
+    "T2": 2
+  },
+  "frontend/js/settings/schemebuild.js": {
+    "F1": 15,
+    "L2": 9
+  },
+  "frontend/js/settings/schemeimport.js": {
+    "F1": 13,
+    "L2": 6,
+    "T2": 5
+  },
+  "frontend/js/settings/schemes.js": {
+    "F1": 12,
+    "L2": 5
+  },
+  "frontend/js/settings/settings.js": {
+    "F1": 22,
+    "L2": 8,
+    "T1": 2
+  },
+  "frontend/js/settings/themepick.js": {
+    "F1": 3,
+    "L2": 1
+  },
+  "frontend/js/ui/contextmenu.js": {
+    "F1": 13,
+    "L2": 4
+  },
+  "frontend/js/ui/contrast.js": {
+    "F1": 12,
+    "L2": 10
+  },
+  "frontend/js/ui/dialog.js": {
+    "F1": 12
+  },
+  "frontend/js/ui/fuzzy.js": {
+    "F1": 3,
+    "L2": 1
+  },
+  "frontend/js/ui/help.js": {
+    "F1": 13,
+    "L2": 2
+  },
+  "frontend/js/ui/menu.js": {
+    "F1": 22,
+    "L2": 12
+  },
+  "frontend/js/ui/picker.js": {
+    "F1": 12,
+    "L2": 5
+  },
+  "frontend/js/ui/quickopen.js": {
+    "E3": 1,
+    "F1": 12,
+    "L2": 5
+  },
+  "frontend/js/ui/tablabels.js": {
+    "F1": 7,
+    "L2": 8
+  },
+  "frontend/js/ui/tree.js": {
+    "F1": 35,
+    "L2": 7
+  }
+}

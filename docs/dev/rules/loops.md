@@ -9,14 +9,14 @@
 | `for cond { ... }` | `for (; cond; )` | as long as something holds |
 | `for { ... }` | `for (;;)` | without end; it leaves with `break` or `return` |
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (planned), Biome `noForIn`,
-`noForEach`, `useForOf`. The rule of Biome that asks for `while` (`useWhile`) stays off.
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker, and later Biome `noForIn`,
+`noForEach`, `useForOf` (see [checks.md](checks.md)). The rule of Biome that asks for `while` (`useWhile`) stays off.
 
 **L2. These are not used:** `while`, `do ... while`, `for ... in`, `forEach`, `map`, `filter`, `find`, `findIndex`,
 `some`, `every`, `reduce`. A loop that collects things is a `for` with a `push`. The short forms are not clear to a reader
 who does not know the trick, and they do not show the steps.
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (planned)
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker
 
 **L3. A loop that answers a question is a function with a name.** "Is there an entry with this path?" is
 `findEntry(list, path)`, a `for` with a `return` inside. The name says what is asked, and the loop is written once.
@@ -26,4 +26,4 @@ Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: revie
 **L4. Methods that take a function get a function with a name (F2).** Sorting needs a comparison; it is written as
 `function byName(a, b) { ... }` and given to `sort`.
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (planned)
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (F1 finds a function without a name)

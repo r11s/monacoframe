@@ -13,6 +13,8 @@ if [ "$mode" != build ]; then
   if command -v node > /dev/null 2>&1; then
     echo "== Tests of the interface (npm test)"
     npm test
+    echo "== Rules of the code (node tools/check-rules.mjs)"
+    node tools/check-rules.mjs
   else
     echo "Node.js not found: the tests of the interface are skipped."
   fi

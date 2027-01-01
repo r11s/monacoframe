@@ -1,0 +1,14 @@
+{
+  "title": "Biome",
+  "description": "Looks for faults in frontend/js with the rules of biome.json. Only reads, changes nothing. Needs the program Biome (2.6.12) on the PATH; it is not part of npm install.",
+  "group": "Check",
+  "order": 6,
+  "command": [
+    "biome",
+    "lint",
+    "frontend/js"
+  ],
+  "when": {
+    "exists": "biome.json"
+  }
+}

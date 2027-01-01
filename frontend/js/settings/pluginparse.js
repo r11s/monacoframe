@@ -23,6 +23,7 @@ const FONT_STYLE = /^(bold|italic|underline|strikethrough)( (bold|italic|underli
 const UI_KEYS = ["bg", "fg", "bar", "line", "accent", "errorBg", "errorFg"];
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what a plugin must not bring into the window
 const clean = (text, max) => String(text).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
 
 // One scheme: { scheme } (rebuilt, so nothing else gets through) or { error }.

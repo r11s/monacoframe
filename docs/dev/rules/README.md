@@ -40,10 +40,21 @@ Each rule has an id (`F1`, `L2`, ...), the rule itself, the reason in one or two
   green and is one commit of its own, so that it can be taken back alone.
 - A change of a rule is a new version with a date. The old version stays in [decisions.md](decisions.md).
 
+## The tools
+
+    node tools/check-rules.mjs                     the rules of these documents, against tools/rules-baseline.json
+    node tools/check-rules.mjs --list              every violation with file, line and column
+    node tools/check-rules.mjs --write-baseline    write the baseline after a conversion (the numbers only go down)
+    node tools/test-rules.mjs                      the tests of the checker (also part of npm test)
+    biome lint frontend/js                         Biome, with biome.json (the program Biome 2.6.12 is needed)
+
+In TaskFrame: the tasks "Rules of the code" and "Biome", and as steps of "Check everything". More in
+[checks.md](checks.md).
+
 ## Order of work
 
-1. These documents.
-2. The tools: our own checker, `testdata/`, the configuration of Biome, a step for them in the tasks `check-all` and `check-window`
-   (see [checks.md](checks.md)).
-3. A count of what breaks the rules today.
-4. The conversion of the modules, step by step.
+1. These documents. (done 2026-12-31)
+2. The tools: our own checker, `testdata/`, the configuration of Biome, a step for them in the tasks `check-all` and
+   `check-window` (see [checks.md](checks.md)). (done 2026-12-31)
+3. A count of what breaks the rules today (in [checks.md](checks.md); `--list` shows every place). (done 2026-12-31)
+4. The conversion of the modules, step by step, the smallest first; each step lowers the baseline.

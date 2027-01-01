@@ -160,6 +160,7 @@ function seen(value) {
       const code = hex ? parseInt(hex, 16) : parseInt(dec, 10);
       return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
     })
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what a link in an SVG must not contain
     .replace(/[\s\u0000-\u001f\u007f]+/g, "");
 }
 
