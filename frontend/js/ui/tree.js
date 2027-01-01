@@ -17,7 +17,12 @@ import { isMac } from "./menu.js";
 import { t } from "../i18n.js";
 
 const isWindows = /Windows/i.test(navigator.userAgent);
-const same = (a, b) => (isWindows ? a.toLowerCase() === b.toLowerCase() : a === b);
+
+// The same path? (Windows does not tell capitals apart.)
+function same(a, b) {
+  return isWindows ? a.toLowerCase() === b.toLowerCase() : a === b;
+}
+
 const sep = isWindows ? "\\" : "/";
 
 let element = null;
@@ -41,8 +46,15 @@ let rendering = false;      // the rows are being made again (a name field going
 const marks = new Map();
 const asked = new Set();    // the files that were handed to inspect since the folders were read
 const MAX_INSPECT = 200;    // at most so many files per drawing
-const markKey = path => (isWindows ? path.toLowerCase() : path);
-const inspectable = entry => !entry.dir && /\.svg$/i.test(entry.name);
+
+function markKey(path) {
+  return isWindows ? path.toLowerCase() : path;
+}
+
+// Files that can be checked (an SVG may hold a script).
+function inspectable(entry) {
+  return !entry.dir && /\.svg$/i.test(entry.name);
+}
 
 // init: operations = what Go does with files { listDir, rename, createFile, createFolder, move, copy, trash, remove, reveal }
 // (app/start.js gives them from backend.js); listeners = { open(path), error(code, detail, name), renamed(old, new), deleted(path) }.
@@ -54,11 +66,19 @@ export function init(el, handlers, operations) {
   element.addEventListener("contextmenu", onContext);
 }
 
-export const hasRoot = () => root !== null;
-export const rootPath = () => (root ? root.path : "");
+export function hasRoot() {
+  return root !== null;
+}
+
+export function rootPath() {
+  return root ? root.path : "";
+}
 
 // The label of "show in the file manager": every system calls it by its own name.
-export const revealLabel = () => t(isWindows ? "cmRevealWindows" : isMac ? "cmRevealMac" : "cmRevealLinux");
+export function revealLabel() {
+  if (isWindows) return t("cmRevealWindows");
+  return t(isMac ? "cmRevealMac" : "cmRevealLinux");
+}
 export const revealKeys = isMac ? "Alt+Mod+R" : "Shift+Alt+R";
 
 // The path of an item below the root, with the separator of the system; null if it is not below it.
@@ -97,7 +117,7 @@ export function setActive(path) {
   activePath = path || "";
   if (!root) return;
   for (const row of element.children) {
-    row.classList.toggle("current", !!activePath && same(row.dataset.path || "", activePath));
+    row.classList.toggle("current", Boolean(activePath) && same(row.dataset.path || "", activePath));
   }
 }
 
@@ -106,17 +126,24 @@ export function mark(path, marked) {
   const key = markKey(path);
   if (marks.get(key) === marked) return;
   marks.set(key, marked);
-  const row = [...element.querySelectorAll(".row")].find(r => r.dataset.path && same(r.dataset.path, path));
-  if (row) row.classList.toggle("unsafe", marked);
+  for (const row of element.querySelectorAll(".row")) {
+    if (row.dataset.path && same(row.dataset.path, path)) {
+      row.classList.toggle("unsafe", marked);
+      return;
+    }
+  }
 }
 // reload reads the open folders again (files may have changed outside). Not while a name is typed.
 export async function reload() {
   if (!root || edit) return;
   const paths = [root.path, ...expanded];
-  const results = await Promise.all(paths.map(path => fileOps.listDir(path)));
+  const pending = [];
+  for (const path of paths) pending.push(fileOps.listDir(path));
+  const results = await Promise.all(pending);
   if (edit) return;
   let changed = false;
-  results.forEach((result, i) => {
+  for (let i = 0; i < results.length; i++) {
+    const result = results[i];
     if (result.err) {
       // The folder is gone or unreadable: close it (the root stays, empty).
       changed = changed || expanded.has(paths[i]) || (lists.get(paths[i]) || []).length > 0;
@@ -126,7 +153,7 @@ export async function reload() {
       changed = changed || JSON.stringify(lists.get(paths[i])) !== JSON.stringify(result.entries);
       lists.set(paths[i], result.entries);
     }
-  });
+  }
   // Nothing changed (the usual case when the window gets the focus): leave the rows alone. A new
   // drawing between the press and the release of the mouse button would swallow the click.
   if (changed) render();
@@ -185,7 +212,7 @@ function nameField() {
   input.autocomplete = "off";
   input.setAttribute("aria-label", t(edit.kind === "rename" ? "cmRename" : edit.kind === "file" ? "cmNewFile" : "cmNewFolder"));
   const state = edit;
-  input.addEventListener("input", () => {
+  function onInput() {
     state.value = input.value;
     if (state.error) {
       state.error = "";
@@ -193,8 +220,8 @@ function nameField() {
       const note = input.parentElement?.nextElementSibling;
       if (note?.classList.contains("row-note")) note.remove();
     }
-  });
-  input.addEventListener("keydown", event => {
+  }
+  function onKeydown(event) {
     event.stopPropagation();
     if (event.key === "Enter") {
       event.preventDefault();
@@ -203,9 +230,17 @@ function nameField() {
       event.preventDefault();
       cancel(state);
     }
-  });
-  input.addEventListener("blur", () => { if (!rendering) cancel(state); });
-  input.addEventListener("click", event => event.stopPropagation());
+  }
+  function onBlur() {
+    if (!rendering) cancel(state);
+  }
+  function onClick(event) {
+    event.stopPropagation();
+  }
+  input.addEventListener("input", onInput);
+  input.addEventListener("keydown", onKeydown);
+  input.addEventListener("blur", onBlur);
+  input.addEventListener("click", onClick);
   return input;
 }
 
@@ -262,10 +297,11 @@ function render(scroll = false) {
     name.textContent = entry.name;
     row.append(name);
     if (inspectable(entry) && marks.get(markKey(entry.path)) === true) row.classList.add("unsafe");
-    row.addEventListener("click", () => {
+    function onRowClick() {
       focusPath = entry.path;
       activate(entry);
-    });
+    }
+    row.addEventListener("click", onRowClick);
     element.append(row);
   }
   if (field) {
@@ -282,15 +318,23 @@ function render(scroll = false) {
 
 // The files that are shown and not checked yet are handed to folder.js and svg.js (inspect(path) answers with mark()).
 let inspectTimer = 0;
+
+// Hands the files that were not asked about yet to inspect (at most MAX_INSPECT at a time).
+function askAboutFiles() {
+  const todo = [];
+  for (const row of rows) {
+    if (todo.length >= MAX_INSPECT) break;
+    if (inspectable(row.entry) && !asked.has(markKey(row.entry.path))) todo.push(row.entry);
+  }
+  for (const entry of todo) {
+    asked.add(markKey(entry.path));
+    listeners.inspect(entry.path);
+  }
+}
+
 function inspectSoon() {
   clearTimeout(inspectTimer);
-  inspectTimer = setTimeout(() => {
-    const todo = rows.map(r => r.entry).filter(e => inspectable(e) && !asked.has(markKey(e.path))).slice(0, MAX_INSPECT);
-    for (const entry of todo) {
-      asked.add(markKey(entry.path));
-      listeners.inspect(entry.path);
-    }
-  }, 150);
+  inspectTimer = setTimeout(askAboutFiles, 150);
 }
 
 // --- Actions ---
@@ -320,7 +364,13 @@ function move(index) {
   render(true);
 }
 
-const rowIndex = path => rows.findIndex(row => !row.input && same(row.entry.path, path));
+// The number of the row of this path, or -1 (the row of a name that is typed has no path).
+function rowIndex(path) {
+  for (let i = 0; i < rows.length; i++) {
+    if (!rows[i].input && same(rows[i].entry.path, path)) return i;
+  }
+  return -1;
+}
 
 // The folder that something is put into when the row is chosen: a folder itself, the folder of a file.
 function folderFor(index) {
@@ -334,7 +384,11 @@ function folderFor(index) {
 }
 
 // Is path the folder `from` itself or below it? Gives the part of path that follows `from` (or null).
-const below = (path, from) => (same(path, from) ? "" : path.length > from.length && same(path.slice(0, from.length + 1), from + sep) ? path.slice(from.length) : null);
+function below(path, from) {
+  if (same(path, from)) return "";
+  if (path.length > from.length && same(path.slice(0, from.length + 1), from + sep)) return path.slice(from.length);
+  return null;
+}
 
 // An item has another path (rename, move): the open folders below it follow.
 function rebase(from, to) {
@@ -353,7 +407,9 @@ function forget(path) {
   if (clip && below(clip.path, path) !== null) clip = null;
 }
 
-const fail = result => listeners.error(result.err, result.detail, result.name);
+function fail(result) {
+  listeners.error(result.err, result.detail, result.name);
+}
 
 // newItem asks for the name of a new file or folder in a folder (the row appears at its top).
 async function newItem(dir, kind) {
@@ -380,7 +436,14 @@ function cancel(state) {
   element.focus();
 }
 
-const basename = path => path.split(/[\\/]/).filter(Boolean).pop() || path;
+// The last part of a path (the path itself when it has none).
+function basename(path) {
+  const parts = path.split(/[\\/]/);
+  for (let i = parts.length - 1; i >= 0; i--) {
+    if (parts[i]) return parts[i];
+  }
+  return path;
+}
 
 // commit takes the name that was typed. A failure stays in the row, so the name can be changed.
 async function commit(state) {
@@ -470,8 +533,14 @@ async function showInManager(path) {
   if (result.err) fail(result);
 }
 
-const copyPath = path => copyText(path);
-const copyRelative = path => { const rel = relative(path); if (rel !== null) copyText(rel); };
+function copyPath(path) {
+  return copyText(path);
+}
+
+function copyRelative(path) {
+  const rel = relative(path);
+  if (rel !== null) copyText(rel);
+}
 
 // --- Context menu ---
 
@@ -482,25 +551,25 @@ function menuFor(index) {
   const dir = row ? folderFor(index) : root.path;
   const items = [];
   if (!entry || entry.dir) {
-    items.push({ label: t("cmNewFile"), run: () => newItem(dir, "file") });
-    items.push({ label: t("cmNewFolder"), run: () => newItem(dir, "folder") });
+    items.push({ label: t("cmNewFile"), run() { newItem(dir, "file"); } });
+    items.push({ label: t("cmNewFolder"), run() { newItem(dir, "folder"); } });
     items.push("-");
   }
-  items.push({ label: revealLabel(), keys: revealKeys, run: () => showInManager(entry ? entry.path : root.path) });
-  if (entry && !entry.dir) items.push({ label: t("mOpenBrowser"), run: () => listeners.browse(entry.path) });
+  items.push({ label: revealLabel(), keys: revealKeys, run() { showInManager(entry ? entry.path : root.path); } });
+  if (entry && !entry.dir) items.push({ label: t("mOpenBrowser"), run() { listeners.browse(entry.path); } });
   items.push("-");
   if (entry) {
-    items.push({ label: t("mCut"), keys: "Mod+X", run: () => cut(entry) });
-    items.push({ label: t("mCopy"), keys: "Mod+C", run: () => copy(entry) });
+    items.push({ label: t("mCut"), keys: "Mod+X", run() { cut(entry); } });
+    items.push({ label: t("mCopy"), keys: "Mod+C", run() { copy(entry); } });
   }
-  if (!entry || entry.dir) items.push({ label: t("mPaste"), keys: "Mod+V", disabled: !clip, run: () => paste(dir) });
+  if (!entry || entry.dir) items.push({ label: t("mPaste"), keys: "Mod+V", disabled: !clip, run() { paste(dir); } });
   if (entry) {
     items.push("-");
-    items.push({ label: t("cmCopyPath"), keys: "Shift+Alt+C", run: () => copyPath(entry.path) });
-    items.push({ label: t("cmCopyRelative"), run: () => copyRelative(entry.path) });
+    items.push({ label: t("cmCopyPath"), keys: "Shift+Alt+C", run() { copyPath(entry.path); } });
+    items.push({ label: t("cmCopyRelative"), run() { copyRelative(entry.path); } });
     items.push("-");
-    items.push({ label: t("cmRename"), keys: "F2", run: () => startRename(entry) });
-    items.push({ label: t("cmDelete"), keys: isMac ? "Mod+⌫" : "Delete", run: () => remove(entry) });
+    items.push({ label: t("cmRename"), keys: "F2", run() { startRename(entry); } });
+    items.push({ label: t("cmDelete"), keys: isMac ? "Mod+⌫" : "Delete", run() { remove(entry); } });
   }
   return items;
 }

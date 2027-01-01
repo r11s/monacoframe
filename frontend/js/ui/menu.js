@@ -11,8 +11,15 @@ import { language } from "../i18n.js";
 export const isMac = typeof navigator !== "undefined" && (/Mac/i.test(navigator.platform) || /Mac OS/i.test(navigator.userAgent));
 
 let bar = null;
-let build = () => [];
-let done = () => {};
+// Before init: no menus, and nothing to do when a menu is closed.
+function noMenus() {
+  return [];
+}
+
+function nothingToDo() {}
+
+let build = noMenus;
+let done = nothingToDo;
 let menus = [];
 let openMenu = -1;   // index of the open menu, -1: none
 let chosen = -1;     // index of the chosen item in it
@@ -24,17 +31,31 @@ const arrows = { Up: "↑", Down: "↓", Left: "←", Right: "→", Plus: "+" };
 export function shortcut(keys) {
   if (!keys) return "";
   // Two keys one after the other ("Mod+K Mod+T").
-  if (keys.includes(" ")) return keys.split(" ").map(shortcut).join(" ");
-  const parts = keys.split("+").map(key => arrows[key] || key);
+  if (keys.includes(" ")) {
+    const texts = [];
+    for (const one of keys.split(" ")) texts.push(shortcut(one));
+    return texts.join(" ");
+  }
+  const parts = [];
+  for (const key of keys.split("+")) parts.push(arrows[key] || key);
   if (isMac) {
     const symbols = { Mod: "⌘", Shift: "⇧", Alt: "⌥", Ctrl: "⌃" };
     const order = ["Ctrl", "Alt", "Shift", "Mod"];
-    const mods = order.filter(m => parts.includes(m)).map(m => symbols[m]);
-    return mods.join("") + parts.filter(p => !order.includes(p)).join("");
+    const mods = [];
+    for (const m of order) {
+      if (parts.includes(m)) mods.push(symbols[m]);
+    }
+    const others = [];
+    for (const p of parts) {
+      if (!order.includes(p)) others.push(p);
+    }
+    return mods.join("") + others.join("");
   }
   const german = language === "de";
   const names = { Mod: german ? "Strg" : "Ctrl", Ctrl: german ? "Strg" : "Ctrl", Shift: german ? "Umschalt" : "Shift" };
-  return parts.map(p => names[p] || p).join("+");
+  const texts = [];
+  for (const p of parts) texts.push(names[p] || p);
+  return texts.join("+");
 }
 
 // "&Datei" -> { before: "", letter: "D", after: "atei" }
@@ -44,7 +65,9 @@ function split(label) {
   return { before: label.slice(0, i), letter: label[i + 1], after: label.slice(i + 2) };
 }
 
-export const plain = label => label.replace("&", "");
+export function plain(label) {
+  return label.replace("&", "");
+}
 
 // init(element, build, done): element is the <nav> for the titles, build() gives
 // the menus (asked again whenever a menu opens, so that checks are right), done()
@@ -56,15 +79,29 @@ export function init(element, buildMenus, afterwards) {
   render();
 
   // The editor keeps the focus while the mouse works the menu.
-  bar.addEventListener("mousedown", event => event.preventDefault());
-  document.addEventListener("mousedown", event => {
-    if (openMenu >= 0 && !bar.contains(event.target) && !drop?.contains(event.target)) close();
-  }, true);
-  window.addEventListener("blur", () => { close(); document.body.classList.remove("alt"); });
+  bar.addEventListener("mousedown", keepFocus);
+  document.addEventListener("mousedown", onDocumentMouseDown, true);
+  window.addEventListener("blur", onBlur);
   document.addEventListener("keydown", onKey, true);
-  document.addEventListener("keyup", event => {
-    if (event.key === "Alt") document.body.classList.remove("alt");
-  }, true);
+  document.addEventListener("keyup", onKeyUp, true);
+}
+
+function keepFocus(event) {
+  event.preventDefault();
+}
+
+// A click outside of the menu closes it.
+function onDocumentMouseDown(event) {
+  if (openMenu >= 0 && !bar.contains(event.target) && !drop?.contains(event.target)) close();
+}
+
+function onBlur() {
+  close();
+  document.body.classList.remove("alt");
+}
+
+function onKeyUp(event) {
+  if (event.key === "Alt") document.body.classList.remove("alt");
 }
 
 // render writes the titles again (a language change).
@@ -72,17 +109,25 @@ export function render() {
   if (!bar) return; // before init
   menus = build();
   bar.replaceChildren();
-  menus.forEach((menu, index) => {
+  for (let index = 0; index < menus.length; index++) {
+    const menu = menus[index];
     const button = document.createElement("button");
     button.type = "button";
     button.className = "menu-title";
     button.dataset.menu = menu.id;
     button.setAttribute("aria-haspopup", "true");
     fillLabel(button, menu.label);
-    button.addEventListener("click", () => (openMenu === index ? close() : open(index, false)));
-    button.addEventListener("mouseenter", () => { if (openMenu >= 0 && openMenu !== index) open(index, false); });
+    function onClick() {
+      if (openMenu === index) close();
+      else open(index, false);
+    }
+    function onEnter() {
+      if (openMenu >= 0 && openMenu !== index) open(index, false);
+    }
+    button.addEventListener("click", onClick);
+    button.addEventListener("mouseenter", onEnter);
     bar.append(button);
-  });
+  }
   if (openMenu >= 0) close();
 }
 
@@ -98,7 +143,17 @@ function fillLabel(element, label) {
   element.append(document.createTextNode(after));
 }
 
-const selectable = item => item !== "-" && !item.disabled;
+function selectable(item) {
+  return item !== "-" && !item.disabled;
+}
+
+// Is there an item that can be chosen?
+function hasSelectable(list) {
+  for (const item of list) {
+    if (selectable(item)) return true;
+  }
+  return false;
+}
 
 // open shows menu number `index`. first: choose its first item (keyboard).
 function open(index, first) {
@@ -109,13 +164,14 @@ function open(index, first) {
   drop = document.createElement("div");
   drop.className = "menu-drop";
   drop.setAttribute("role", "menu");
-  drop.addEventListener("mousedown", event => event.preventDefault());
-  menu.items.forEach((item, i) => {
+  drop.addEventListener("mousedown", keepFocus);
+  for (let i = 0; i < menu.items.length; i++) {
+    const item = menu.items[i];
     if (item === "-") {
       const line = document.createElement("div");
       line.className = "menu-sep";
       drop.append(line);
-      return;
+      continue;
     }
     const row = document.createElement("div");
     row.className = item.disabled ? "menu-item disabled" : "menu-item";
@@ -131,10 +187,16 @@ function open(index, first) {
     keys.className = "menu-keys";
     keys.textContent = shortcut(item.keys);
     row.append(check, label, keys);
-    row.addEventListener("mouseenter", () => { if (selectable(item)) choose(i); });
-    row.addEventListener("click", () => run(item));
+    function onEnter() {
+      if (selectable(item)) choose(i);
+    }
+    function onClick() {
+      run(item);
+    }
+    row.addEventListener("mouseenter", onEnter);
+    row.addEventListener("click", onClick);
     drop.append(row);
-  });
+  }
   document.body.append(drop);
   const title = bar.children[index];
   title.classList.add("open");
@@ -163,19 +225,21 @@ function items() {
 
 function choose(index) {
   chosen = index;
-  items().forEach((item, i) => {
-    if (item !== "-") drop.children[i].classList.toggle("chosen", i === index);
-  });
+  const list = items();
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] !== "-") drop.children[i].classList.toggle("chosen", i === index);
+  }
 }
 
 // Moves the choice by one item, around the end, over lines and disabled items.
 function move(step) {
   const list = items();
-  if (!list.some(selectable)) return;
+  if (!hasSelectable(list)) return;
   let i = chosen < 0 && step < 0 ? list.length : chosen;
-  do {
+  for (;;) {
     i = (i + step + list.length) % list.length;
-  } while (!selectable(list[i]));
+    if (selectable(list[i])) break;
+  }
   choose(i);
 }
 
@@ -183,6 +247,15 @@ function run(item) {
   if (!selectable(item)) return;
   close(true);
   item.run();
+}
+
+// The number of the menu whose letter for Alt is this one, or -1.
+function menuWithLetter(letter) {
+  const list = build();
+  for (let i = 0; i < list.length; i++) {
+    if (split(list[i].label).letter.toLowerCase() === letter) return i;
+  }
+  return -1;
 }
 
 function onKey(event) {
@@ -193,7 +266,7 @@ function onKey(event) {
   if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !isMac && event.key.length === 1) {
     if (document.querySelector("dialog[open]")) return;
     const letter = event.key.toLowerCase();
-    const index = build().findIndex(menu => split(menu.label).letter.toLowerCase() === letter);
+    const index = menuWithLetter(letter);
     if (index >= 0) {
       event.preventDefault();
       event.stopPropagation();

@@ -12,9 +12,26 @@ import { shortcut } from "./menu.js";
 
 let open = null; // { list, items, stop, before } of the menu that is shown
 
-const selectable = item => item !== "-" && !item.disabled;
+function selectable(item) {
+  return item !== "-" && !item.disabled;
+}
 
-export const isOpen = () => open !== null;
+// Is there an item that can be chosen?
+function hasSelectable(items) {
+  for (const item of items) {
+    if (selectable(item)) return true;
+  }
+  return false;
+}
+
+// The menu itself takes no focus and has no context menu of its own.
+function keepFocus(event) {
+  event.preventDefault();
+}
+
+export function isOpen() {
+  return open !== null;
+}
 
 // close closes the menu. ran: an item was chosen (the focus is then left to what it does).
 export function close(ran = false) {
@@ -28,21 +45,24 @@ export function close(ran = false) {
 
 export function show(x, y, items) {
   close();
-  if (!items.some(selectable)) return;
+  if (!hasSelectable(items)) return;
   const list = document.createElement("div");
   list.className = "menu-drop context";
   list.setAttribute("role", "menu");
   // The mouse does not take the focus away from the editor or the tree.
-  list.addEventListener("mousedown", event => event.preventDefault());
-  list.addEventListener("contextmenu", event => event.preventDefault());
+  list.addEventListener("mousedown", keepFocus);
+  list.addEventListener("contextmenu", keepFocus);
   let chosen = -1;
-  const rows = items.map((item, i) => {
+  const rows = [];
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
     if (item === "-") {
       const line = document.createElement("div");
       line.className = "menu-sep";
       line.setAttribute("role", "separator");
       list.append(line);
-      return line;
+      rows.push(line);
+      continue;
     }
     const row = document.createElement("div");
     row.className = item.disabled ? "menu-item disabled" : "menu-item";
@@ -57,11 +77,17 @@ export function show(x, y, items) {
     keys.className = "menu-keys";
     keys.textContent = shortcut(item.keys);
     row.append(check, label, keys);
-    row.addEventListener("mouseenter", () => { if (selectable(item)) choose(i); });
-    row.addEventListener("click", () => run(item));
+    function onEnter() {
+      if (selectable(item)) choose(i);
+    }
+    function onClick() {
+      run(item);
+    }
+    row.addEventListener("mouseenter", onEnter);
+    row.addEventListener("click", onClick);
     list.append(row);
-    return row;
-  });
+    rows.push(row);
+  }
 
   function choose(index) {
     chosen = index;
@@ -69,9 +95,10 @@ export function show(x, y, items) {
   }
   function move(step) {
     let i = chosen < 0 && step < 0 ? items.length : chosen;
-    do {
+    for (;;) {
       i = (i + step + items.length) % items.length;
-    } while (!selectable(items[i]));
+      if (selectable(items[i])) break;
+    }
     choose(i);
   }
   function run(item) {
@@ -90,11 +117,20 @@ export function show(x, y, items) {
   list.style.left = `${placeLeft}px`;
   list.style.top = `${placeTop}px`;
 
-  const outside = event => { if (!list.contains(event.target)) close(); };
-  const key = event => {
+  function outside(event) {
+    if (!list.contains(event.target)) close();
+  }
+  // The handlers that close the menu get an event: close() itself must not (its argument means "an item was chosen").
+  function closeMenu() {
+    close();
+  }
+  function key(event) {
     if (event.key === "Shift" || event.key === "Alt" || event.key === "Control" || event.key === "Meta") return;
     const handled = ["ArrowDown", "ArrowUp", "Home", "End", "Enter", " ", "Escape"].includes(event.key);
-    if (!handled) { close(); return; }
+    if (!handled) {
+      close();
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     switch (event.key) {
@@ -105,13 +141,13 @@ export function show(x, y, items) {
       case "Escape": close(); break;
       default: if (chosen >= 0) run(items[chosen]);
     }
-  };
+  }
   const stop = [
     ["mousedown", outside, true],
     ["keydown", key, true],
-    ["wheel", () => close(), { capture: true, passive: true }],
-    ["resize", () => close(), false],
-    ["blur", () => close(), false],
+    ["wheel", closeMenu, { capture: true, passive: true }],
+    ["resize", closeMenu, false],
+    ["blur", closeMenu, false],
   ];
   for (const [type, handler, options] of stop) addEventListener(type, handler, options);
   open = { list, items, stop, before: document.activeElement };

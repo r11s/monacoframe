@@ -8,10 +8,14 @@ const title = document.getElementById("help-title");
 const body = document.getElementById("help-body");
 const close = document.getElementById("help-close");
 
+function closeDialog() {
+  dialog.close();
+}
+
 function show(heading) {
   title.textContent = heading;
   close.textContent = t("close");
-  close.onclick = () => dialog.close();
+  close.onclick = closeDialog;
   if (!dialog.open) dialog.showModal();
   close.focus();
 }
@@ -20,7 +24,10 @@ function show(heading) {
 export function showKeys(menus) {
   body.replaceChildren();
   for (const menu of menus) {
-    const rows = menu.items.filter(item => item !== "-" && item.keys);
+    const rows = [];
+    for (const item of menu.items) {
+      if (item !== "-" && item.keys) rows.push(item);
+    }
     if (rows.length === 0) continue;
     const heading = document.createElement("h3");
     heading.textContent = plain(menu.label);
@@ -56,12 +63,12 @@ export function showAbout(version) {
     "https://github.com/r11s/monacoframe",
     t("aboutNotices"),
   ];
-  lines.forEach((line, index) => {
+  for (let index = 0; index < lines.length; index++) {
     const p = document.createElement("p");
-    p.textContent = line;
+    p.textContent = lines[index];
     if (index === 0) p.className = "help-name";
     text.append(p);
-  });
+  }
   const about = document.createElement("div");
   about.className = "help-about";
   about.append(icon, text);
@@ -84,11 +91,12 @@ function button(label, onClick) {
 function renderPlugins() {
   const { plugins, folder, actions } = pluginsView;
   body.replaceChildren();
-  const run = async job => {
+  // A job of the window (switch on or off, remove, install) answers with the text for the line at the top.
+  async function run(job) {
     const status = await job();
     if (pluginsView) pluginsView.status = status || "";
     if (pluginsView && status !== undefined) renderPlugins();
-  };
+  }
   if (pluginsView.status) {
     const status = document.createElement("p");
     status.className = "help-status";
@@ -124,14 +132,37 @@ function renderPlugins() {
     }
     const row = document.createElement("div");
     row.className = "help-actions";
-    row.append(button(plugin.disabled ? t("pluginEnable") : t("pluginDisable"), () => run(() => actions.toggle(plugin))));
-    if (plugin.source === "user") row.append(button(t("pluginRemove"), () => run(() => actions.remove(plugin))));
+    function toggle() {
+      return actions.toggle(plugin);
+    }
+    function remove() {
+      return actions.remove(plugin);
+    }
+    function onToggle() {
+      run(toggle);
+    }
+    function onRemove() {
+      run(remove);
+    }
+    row.append(button(plugin.disabled ? t("pluginEnable") : t("pluginDisable"), onToggle));
+    if (plugin.source === "user") row.append(button(t("pluginRemove"), onRemove));
     body.append(row);
   }
   const install = document.createElement("div");
   install.className = "help-actions help-install";
-  install.append(button(t("pluginInstallFolder"), () => run(() => actions.install("folder"))),
-    button(t("pluginInstallZip"), () => run(() => actions.install("zip"))));
+  function installFolder() {
+    return actions.install("folder");
+  }
+  function installZip() {
+    return actions.install("zip");
+  }
+  function onInstallFolder() {
+    run(installFolder);
+  }
+  function onInstallZip() {
+    run(installZip);
+  }
+  install.append(button(t("pluginInstallFolder"), onInstallFolder), button(t("pluginInstallZip"), onInstallZip));
   body.append(install);
   if (folder) {
     const note = document.createElement("p");
@@ -141,11 +172,16 @@ function renderPlugins() {
   }
 }
 
+// The window is closed: nothing is left to update.
+function forgetPlugins() {
+  pluginsView = null;
+}
+
 export function showPlugins(plugins, folder, actions) {
   pluginsView = { plugins, folder, actions, status: "" };
   renderPlugins();
   show(t("pluginsTitle"));
-  dialog.addEventListener("close", () => { pluginsView = null; }, { once: true });
+  dialog.addEventListener("close", forgetPlugins, { once: true });
 }
 
 // The plugins changed (this window did it, or another one): the open window shows the new list.

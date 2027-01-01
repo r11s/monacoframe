@@ -10,7 +10,7 @@ import * as view from "../editor/view.js";
 import { wantsDark } from "./appearance.js";
 import { openInBrowser, showAsHtml, showManual } from "./browser.js";
 import { closeTab, quitAll } from "./closing.js";
-import { formatDocument, newTab, open, save, saveAll, saveAs } from "./files.js";
+import { dirtyTabs, formatDocument, newTab, open, save, saveAll, saveAs } from "./files.js";
 import { closeFolder, newWindow, openFolder, openFolderInNewWindow, openRecent, quickOpen, toggleSide } from "./folder.js";
 import { pluginActions } from "./pluginsui.js";
 import { $, canBrowse, isWindows, kindOf, previewKindOfTab, state, switchLabel, viewKindOf } from "./state.js";
@@ -19,13 +19,78 @@ import { step } from "./tabs.js";
 import { newColorScheme, pickTheme } from "./themes.js";
 import { toggleHex, togglePreview, toggleWrap } from "./viewmode.js";
 
+// What the entries do. Each has a name: the functions they call take arguments that a menu must not give them.
+function runTogglePreview() {
+  togglePreview();
+}
+
+function runOpenInBrowser() {
+  openInBrowser();
+}
+
+function runShowAsHtml() {
+  showAsHtml();
+}
+
+function runSave() {
+  save();
+}
+
+function runSaveAs() {
+  saveAs();
+}
+
+function runCloseTab() {
+  closeTab(state.active);
+}
+
+function recentFolders() {
+  openRecent("folder");
+}
+
+function recentFiles() {
+  openRecent("file");
+}
+
+function lightThemes() {
+  pickTheme("light");
+}
+
+function darkThemes() {
+  pickTheme("dark");
+}
+
+function goToNextTab() {
+  step(1);
+}
+
+function goToPreviousTab() {
+  step(-1);
+}
+
+// The entry that runs an editor command (undo, paste ...).
+function edit(command) {
+  function runCommand() {
+    view.run(command);
+  }
+  return runCommand;
+}
+
+// The entry that sets the size of the font.
+function font(size) {
+  function setSize() {
+    settings.update({ fontSize: size });
+  }
+  return setSize;
+}
+
 // The entries of the context menu of the editor (Monaco shows them where the conditions hold).
 export function editorMenuActions() {
   return [
-    { id: "preview", label: t("mViewRendered"), when: "mfPreviewable", run: () => togglePreview() },
+    { id: "preview", label: t("mViewRendered"), when: "mfPreviewable", run: runTogglePreview },
     { id: "svgclean", label: t("mSvgClean"), when: "mfSvg", run: cleanSvgTab },
-    { id: "browser", label: t("mOpenBrowser"), when: "mfBrowse", run: () => openInBrowser() },
-    { id: "showhtml", label: t("mShowHtml"), when: "mfShowHtml", run: () => showAsHtml() },
+    { id: "browser", label: t("mOpenBrowser"), when: "mfBrowse", run: runOpenInBrowser },
+    { id: "showhtml", label: t("mShowHtml"), when: "mfShowHtml", run: runShowAsHtml },
     { id: "format", label: t("mFormat"), when: "mfFormat", run: formatDocument },
     // The word wrap: the entry says what a click does (a menu of Monaco has no check marks).
     { id: "wrap", label: t(settings.get().wordWrap === "on" ? "cmWrapOff" : "cmWrapOn"), when: "mfAlways", run: toggleWrap },
@@ -38,8 +103,24 @@ const quitKeys = isWindows ? "Alt+F4" : "Mod+Q";
 // Only the keys of the menu are shown here; Ctrl+Z and the like are Monaco's own.
 export function buildMenus() {
   const s = settings.get();
-  const edit = command => () => view.run(command);
-  const font = size => () => settings.update({ fontSize: size });
+  function toggleMinimap() {
+    settings.update({ minimap: !s.minimap });
+  }
+  function toggleScrollbar() {
+    settings.update({ scrollbar: !s.scrollbar });
+  }
+  function toggleWhitespace() {
+    settings.update({ renderWhitespace: s.renderWhitespace === "all" ? "none" : "all" });
+  }
+  function showPluginsPage() {
+    help.showPlugins(plugins.all(), plugins.folder(), pluginActions);
+  }
+  function showKeysPage() {
+    help.showKeys(buildMenus());
+  }
+  async function showAboutPage() {
+    help.showAbout(await backend.version());
+  }
   return [
     { id: "file", label: t("menuFile"), items: [
       { id: "new", label: t("mNew"), keys: "Mod+N", run: newTab },
@@ -47,20 +128,20 @@ export function buildMenus() {
       { id: "open", label: t("mOpen"), keys: "Mod+O", run: open },
       { id: "openFolder", label: t("mOpenFolder"), run: openFolder },
       { id: "openFolderWindow", label: t("mOpenFolderWindow"), run: openFolderInNewWindow },
-      { id: "recentFolders", label: t("mRecentFolders"), run: () => openRecent("folder") },
-      { id: "recentFiles", label: t("mRecentFiles"), run: () => openRecent("file") },
+      { id: "recentFolders", label: t("mRecentFolders"), run: recentFolders },
+      { id: "recentFiles", label: t("mRecentFiles"), run: recentFiles },
       { id: "quick", label: t("mQuick"), keys: "Mod+P", run: quickOpen },
       "-",
-      { id: "save", label: t("mSave"), keys: "Mod+S", disabled: !state.active, run: () => save() },
-      { id: "saveAs", label: t("mSaveAs"), keys: "Mod+Shift+S", disabled: !state.active, run: () => saveAs() },
-      { id: "saveAll", label: t("mSaveAll"), disabled: !state.tabs.some(tab => view.isDirty(tab.buffer)), run: saveAll },
+      { id: "save", label: t("mSave"), keys: "Mod+S", disabled: !state.active, run: runSave },
+      { id: "saveAs", label: t("mSaveAs"), keys: "Mod+Shift+S", disabled: !state.active, run: runSaveAs },
+      { id: "saveAll", label: t("mSaveAll"), disabled: dirtyTabs().length === 0, run: saveAll },
       "-",
-      { id: "closeFile", label: t("mCloseFile"), keys: "Mod+W", disabled: !state.active, run: () => closeTab(state.active) },
+      { id: "closeFile", label: t("mCloseFile"), keys: "Mod+W", disabled: !state.active, run: runCloseTab },
       { id: "closeFolder", label: t("mCloseFolder"), disabled: !state.folderPath, run: closeFolder },
       { id: "settings", label: t("mSettings"), keys: "Mod+,", run: settings.open },
       // Ctrl+K Ctrl+T opens the list of the look that is shown: the key is on its entry.
-      { id: "themeLight", label: t("mThemeLight"), keys: wantsDark(s) ? undefined : "Mod+K Mod+T", run: () => pickTheme("light") },
-      { id: "themeDark", label: t("mThemeDark"), keys: wantsDark(s) ? "Mod+K Mod+T" : undefined, run: () => pickTheme("dark") },
+      { id: "themeLight", label: t("mThemeLight"), keys: wantsDark(s) ? undefined : "Mod+K Mod+T", run: lightThemes },
+      { id: "themeDark", label: t("mThemeDark"), keys: wantsDark(s) ? "Mod+K Mod+T" : undefined, run: darkThemes },
       { id: "newScheme", label: t("mNewScheme"), run: newColorScheme },
       "-",
       { id: "quit", label: t("mQuit"), keys: quitKeys, run: quitAll },
@@ -87,14 +168,14 @@ export function buildMenus() {
     ] },
     { id: "view", label: t("menuView"), items: [
       { id: "side", label: t("mSide"), keys: "Mod+B", checked: !$("side").hidden, run: toggleSide },
-      { id: "minimap", label: t("mMinimap"), checked: s.minimap, run: () => settings.update({ minimap: !s.minimap }) },
+      { id: "minimap", label: t("mMinimap"), checked: s.minimap, run: toggleMinimap },
       { id: "wrap", label: t("mWrap"), checked: s.wordWrap === "on", run: toggleWrap },
-      { id: "scrollbar", label: t("mScrollbar"), checked: s.scrollbar, run: () => settings.update({ scrollbar: !s.scrollbar }) },
-      { id: "preview", label: previewKindOfTab() ? switchLabel(state.active) : t("mPreview"), keys: "Mod+Shift+V", disabled: !previewKindOfTab(), run: () => togglePreview() },
-      { id: "browser", label: t("mOpenBrowser"), disabled: !canBrowse(state.active), run: () => openInBrowser() },
-      { id: "showhtml", label: t("mShowHtml"), disabled: !state.active || kindOf(state.active) !== "editor", run: () => showAsHtml() },
-      { id: "hex", label: t("mHex"), checked: !!state.active && kindOf(state.active) === "hex", disabled: !state.active || state.active.binary || !state.active.path, run: toggleHex },
-      { id: "whitespace", label: t("mWhitespace"), checked: s.renderWhitespace === "all", run: () => settings.update({ renderWhitespace: s.renderWhitespace === "all" ? "none" : "all" }) },
+      { id: "scrollbar", label: t("mScrollbar"), checked: s.scrollbar, run: toggleScrollbar },
+      { id: "preview", label: previewKindOfTab() ? switchLabel(state.active) : t("mPreview"), keys: "Mod+Shift+V", disabled: !previewKindOfTab(), run: runTogglePreview },
+      { id: "browser", label: t("mOpenBrowser"), disabled: !canBrowse(state.active), run: runOpenInBrowser },
+      { id: "showhtml", label: t("mShowHtml"), disabled: !state.active || kindOf(state.active) !== "editor", run: runShowAsHtml },
+      { id: "hex", label: t("mHex"), checked: Boolean(state.active) && kindOf(state.active) === "hex", disabled: !state.active || state.active.binary || !state.active.path, run: toggleHex },
+      { id: "whitespace", label: t("mWhitespace"), checked: s.renderWhitespace === "all", run: toggleWhitespace },
       "-",
       { id: "zoomIn", label: t("mZoomIn"), keys: "Mod+Plus", run: font(s.fontSize + 1) },
       { id: "zoomOut", label: t("mZoomOut"), keys: "Mod+-", run: font(s.fontSize - 1) },
@@ -104,14 +185,14 @@ export function buildMenus() {
       { id: "goFile", label: t("mGoFile"), keys: "Mod+P", run: quickOpen },
       { id: "goLine", label: t("mGoLine"), keys: "Mod+G", run: edit("editor.action.gotoLine") },
       "-",
-      { id: "nextTab", label: t("mNextTab"), keys: "Ctrl+Tab", run: () => step(1) },
-      { id: "prevTab", label: t("mPrevTab"), keys: "Ctrl+Shift+Tab", run: () => step(-1) },
+      { id: "nextTab", label: t("mNextTab"), keys: "Ctrl+Tab", run: goToNextTab },
+      { id: "prevTab", label: t("mPrevTab"), keys: "Ctrl+Shift+Tab", run: goToPreviousTab },
     ] },
     { id: "help", label: t("menuHelp"), items: [
       { id: "manual", label: t("mManual"), run: showManual },
-      { id: "plugins", label: t("mPlugins"), run: () => help.showPlugins(plugins.all(), plugins.folder(), pluginActions) },
-      { id: "keys", label: t("mKeys"), run: () => help.showKeys(buildMenus()) },
-      { id: "about", label: t("mAbout"), run: async () => help.showAbout(await backend.version()) },
+      { id: "plugins", label: t("mPlugins"), run: showPluginsPage },
+      { id: "keys", label: t("mKeys"), run: showKeysPage },
+      { id: "about", label: t("mAbout"), run: showAboutPage },
     ] },
   ];
 }

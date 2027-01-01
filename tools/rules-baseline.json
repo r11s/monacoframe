@@ -1,8 +1,4 @@
 {
-  "frontend/js/app/menubar.js": {
-    "F1": 26,
-    "L2": 1
-  },
   "frontend/js/editor/jsonformat.js": {
     "F1": 5,
     "F5": 3,
@@ -33,28 +29,8 @@
     "L2": 8,
     "T1": 2
   },
-  "frontend/js/ui/contextmenu.js": {
-    "F1": 12,
-    "L2": 3
-  },
   "frontend/js/ui/contrast.js": {
     "F1": 12,
     "L2": 10
-  },
-  "frontend/js/ui/help.js": {
-    "F1": 13,
-    "L2": 2
-  },
-  "frontend/js/ui/menu.js": {
-    "F1": 22,
-    "L2": 12
-  },
-  "frontend/js/ui/tablabels.js": {
-    "F1": 7,
-    "L2": 8
-  },
-  "frontend/js/ui/tree.js": {
-    "F1": 35,
-    "L2": 7
   }
 }
