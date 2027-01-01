@@ -916,6 +916,24 @@ const tablabels = await import(pathToFileURL(path.join(js, "ui", "tablabels.js")
   eq(ex.codePage({ title: "x", lines: [] }).includes('<div class="code">'), true, "empty text");
 }
 
+// ---------- clamp ----------
+
+const { clamp } = await import(pathToFileURL(path.join(js, "clamp.js")));
+const clampCases = [
+  { name: "inside", value: 5, low: 0, high: 10, want: 5 },
+  { name: "below", value: -3, low: 0, high: 10, want: 0 },
+  { name: "above", value: 12, low: 0, high: 10, want: 10 },
+  { name: "on the low limit", value: 0, low: 0, high: 10, want: 0 },
+  { name: "on the high limit", value: 10, low: 0, high: 10, want: 10 },
+  { name: "high smaller than low", value: 5, low: 0, high: -2, want: 0 },
+  { name: "high smaller than low, value below", value: -5, low: 0, high: -2, want: 0 },
+  { name: "empty list: index 0 of 0 entries", value: 0, low: 0, high: -1, want: 0 },
+  { name: "decimal", value: 0.5, low: 0, high: 1, want: 0.5 },
+  { name: "equal limits", value: 7, low: 3, high: 3, want: 3 },
+];
+for (const item of clampCases) eq(clamp(item.value, item.low, item.high), item.want, `clamp: ${item.name}`);
+ok(Number.isNaN(clamp(NaN, 0, 10)), "clamp: a value that is not a number stays as it is");
+
 eq(pc.plain("&Datei"), "Datei");
 eq(pc.plain("Datei"), "Datei");
 

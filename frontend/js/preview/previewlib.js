@@ -2,6 +2,7 @@
 // tested with node: tools/test-logic.mjs): what kind of file it is, where a link leads, the style sheet
 // of a Markdown page, the page of a picture.
 
+import { clamp } from "../clamp.js";
 
 // "markdown", "svg" or "" (no rendered view) for the name of a file. A HTML file has none: it is shown as
 // source, and a page with scripts is for the browser (View > Open in Browser).
@@ -50,7 +51,7 @@ export function linkTarget(base, href) {
 
 // The style sheet of a Markdown page. colors: { bg, fg, bar, line, link } (hex texts), fontSize in px.
 export function markdownCss(colors, fontSize) {
-  const size = Math.max(8, Math.min(40, Number(fontSize) || 14));
+  const size = clamp(Number(fontSize) || 14, 8, 40);
   return `
 :root { color-scheme: ${isDark(colors.bg) ? "dark" : "light"}; }
 html { background: ${colors.bg}; }

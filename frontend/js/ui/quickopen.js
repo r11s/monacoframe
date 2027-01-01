@@ -1,6 +1,7 @@
 // quickopen.js: Quick Open (Ctrl+P). A small window with a text field: the
 // files of the folder, found while typing (fuzzy.js). Enter opens the chosen file.
 
+import { clamp } from "../clamp.js";
 import { search } from "./fuzzy.js";
 import { t } from "../i18n.js";
 
@@ -62,7 +63,7 @@ function compute() {
 function render() {
   list.replaceChildren();
   shown = message ? [] : compute();
-  selected = Math.min(selected, Math.max(0, shown.length - 1));
+  selected = clamp(selected, 0, shown.length - 1);
   if (message || shown.length === 0) {
     const item = document.createElement("li");
     item.className = "quick-empty";
@@ -70,7 +71,7 @@ function render() {
     list.append(item);
     return;
   }
-  shown.forEach((entry, index) => list.append(row(entry, index)));
+  for (let index = 0; index < shown.length; index++) list.append(row(shown[index], index));
   mark();
 }
 
@@ -115,7 +116,7 @@ function fill(element, text, indexes, offset) {
 
 // Shows which line is chosen.
 function mark() {
-  [...list.children].forEach((item, index) => item.classList.toggle("chosen", index === selected));
+  for (let index = 0; index < list.children.length; index++) list.children[index].classList.toggle("chosen", index === selected);
   list.children[selected]?.scrollIntoView({ block: "nearest" });
 }
 

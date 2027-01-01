@@ -2,6 +2,7 @@
 // 64 KB at a time (Go: internal/app/hex.go), with buttons to move between them. The lines come from hexdump.js.
 // What is shown is the file on the disk, also for a tab with changes that are not saved yet.
 
+import { clamp } from "../clamp.js";
 import { t } from "../i18n.js";
 import { SECTION, sectionCount, lines, addressWidth } from "./hexdump.js";
 import { sizeText } from "./picture.js";
@@ -31,7 +32,8 @@ export function init(onError, readSection) {
     const at = Math.floor((tab.hexOffset || 0) / SECTION);
     const last = sectionCount(size) - 1;
     const to = { first: 0, previous: at - 1, next: at + 1, last }[name];
-    load(Math.max(0, Math.min(last, to)) * SECTION);
+    const section = clamp(to, 0, last);
+    load(section * SECTION);
   });
   // Ctrl+A selects the lines, not the whole window.
   view.addEventListener("keydown", event => {

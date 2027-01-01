@@ -9,7 +9,7 @@
 | `for cond { ... }` | `for (; cond; )` | as long as something holds |
 | `for { ... }` | `for (;;)` | without end; it leaves with `break` or `return` |
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker, and later Biome `noForIn`,
+Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker and Biome `noForIn`,
 `noForEach`, `useForOf` (see [checks.md](checks.md)). The rule of Biome that asks for `while` (`useWhile`) stays off.
 
 **L2. These are not used:** `while`, `do ... while`, `for ... in`, `forEach`, `map`, `filter`, `find`, `findIndex`,

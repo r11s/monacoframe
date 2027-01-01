@@ -78,7 +78,7 @@ export async function prepare(text, path, resource, imageText = description => d
   }
 
   const doc = new DOMParser().parseFromString(text, "text/html");
-  doc.querySelectorAll(removed).forEach(el => el.remove());
+  for (const el of doc.querySelectorAll(removed)) el.remove();
 
   // Style sheets of their own become part of the page.
   const done = new Set();

@@ -7,6 +7,7 @@
 // its title, a short explanation and its control. A setting that differs from the
 // default is marked and can be taken back.
 
+import { clamp } from "../clamp.js";
 import { t } from "../i18n.js";
 import { ids, find, nameOf, standard } from "./schemes.js";
 import { fontNames, validFont } from "./fonts.js";
@@ -68,7 +69,7 @@ export function normalize(raw) {
       const given = typeof value === "number" ? value
         : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
       const number = Math.round(given);
-      result[item.key] = Number.isFinite(number) ? Math.min(item.max, Math.max(item.min, number)) : item.value;
+      result[item.key] = Number.isFinite(number) ? clamp(number, item.min, item.max) : item.value;
     }
   }
   return result;

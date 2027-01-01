@@ -9,6 +9,7 @@
 // copy and paste (Cmd on macOS), Shift+Alt+C copies the path, Shift+Alt+R shows the item in the
 // file manager.
 
+import { clamp } from "../clamp.js";
 import { ask } from "./dialog.js";
 import { copyText } from "./clipboard.js";
 import * as popup from "./contextmenu.js";
@@ -314,7 +315,8 @@ function activate(entry) {
 
 function move(index) {
   if (rows.length === 0) return;
-  focusPath = rows[Math.max(0, Math.min(rows.length - 1, index))].entry.path;
+  const at = clamp(index, 0, rows.length - 1);
+  focusPath = rows[at].entry.path;
   render(true);
 }
 

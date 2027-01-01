@@ -4,6 +4,7 @@
 // dark color scheme the colors are left out too (they are made for a dark background), a light scheme
 // keeps them.
 
+import { clamp } from "../clamp.js";
 import { defaultStack } from "../settings/fonts.js";
 
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
@@ -42,7 +43,7 @@ export function codePage({ title, lines, colors = {}, dark = false, fontSize = 1
     }).join("");
     return `<div class="l"><span class="n">${i + 1}</span><span class="c">${text}</span></div>`;
   }).join("\n");
-  const size = Math.max(8, Math.min(40, Number(fontSize) || 14));
+  const size = clamp(Number(fontSize) || 14, 8, 40);
   const family = String(fontFamily).replace(/[;{}<>\\]/g, " ");
   return `<!DOCTYPE html>
 <html lang="en">

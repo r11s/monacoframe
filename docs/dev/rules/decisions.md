@@ -21,6 +21,7 @@ added and the old one moves to "Rejected" with the reason.
 | 2026-12-31 | The tools are built: `tools/check-rules.mjs` (own checker), `tools/testdata/rules/`, `tools/test-rules.mjs`, `biome.json`, the tasks `biome-lint` and `check-rules` in `check-all` and `check-window`. |
 | 2026-12-31 | Old code passes through a baseline (`tools/rules-baseline.json`): per file and rule, the numbers only go down; new code has none. |
 | 2026-12-31 | Biome starts with only the rules for real faults and the rules the code already follows; the loop rules of Biome come on with the conversion. |
+| 2027-01-01 | First conversion step: `clamp()` replaces eleven places, the last `forEach` with a returned value and the `||=` in an expression are gone; the loop rules of Biome are on. |
 
 ## Open
 

@@ -57,10 +57,9 @@ Rules that exist in Biome 2.6.12 (looked up on 2026-12-31) and what they are use
 These rules of Biome must stay **off**, because they ask for the opposite of what we write: `useArrowFunction` (F1) and
 `useWhile` (L1).
 
-These rules of Biome are **not on yet**, because the code still has places they would find: `noForEach`, `noForIn`,
-`useForOf`, `useIterableCallbackReturn` and `noAssignInExpressions` (the loops, L1 and L2). They are switched on in
-`biome.json` when `frontend/js` is converted, in the same step as the conversion. Until then our own checker finds `while`,
-`for ... in`, `forEach` and the other loop methods (L2).
+The rules of Biome for loops and for an assignment inside an expression (`noForEach`, `noForIn`, `useForOf`,
+`useIterableCallbackReturn`, `noAssignInExpressions`) are on since 2027-01-01, after the last places that broke them
+were converted. Our own checker finds what Biome does not: `while`, `do`, and the other loop methods like `map` (L2).
 
 An intended exception in the code is written at the place, with the reason: the four expressions that keep control
 characters out of a file name, a text, a link or a JSON string (`noControlCharactersInRegex`, in `settings/pluginparse.js`,

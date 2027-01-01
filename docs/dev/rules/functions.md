@@ -17,7 +17,8 @@ Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our o
 
 **F3. What is repeated, or cannot be read at a glance, is a function with a name.** A calculation that stands in more than
 one place, or that a reader has to work out, gets a name that says what it is. Example: the same "keep a value between a
-low and a high" is written in four places today; it is one function `clamp(value, low, high)`.
+low and a high" was written in eleven places; it is one function now, `clamp(value, low, high)` in `frontend/js/clamp.js`
+(since 2027-01-01; when `high` is smaller than `low` the answer is `low`, the test `test-logic.mjs` checks it).
 
 Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: review
 

@@ -7,6 +7,7 @@
 // (and "checked": a check mark) or "-" for a line. The menu is closed before run() is called. If it closes without an item, the
 // focus goes back to where it was.
 
+import { clamp } from "../clamp.js";
 import { shortcut } from "./menu.js";
 
 let open = null; // { list, items, stop, before } of the menu that is shown
@@ -64,7 +65,7 @@ export function show(x, y, items) {
 
   function choose(index) {
     chosen = index;
-    rows.forEach((row, i) => row.classList.toggle("chosen", i === index));
+    for (let i = 0; i < rows.length; i++) rows[i].classList.toggle("chosen", i === index);
   }
   function move(step) {
     let i = chosen < 0 && step < 0 ? items.length : chosen;
@@ -84,8 +85,8 @@ export function show(x, y, items) {
   const box = list.getBoundingClientRect();
   const maxLeft = document.documentElement.clientWidth - box.width - 4;
   const maxTop = document.documentElement.clientHeight - box.height - 4;
-  const placeLeft = Math.max(0, Math.min(x, maxLeft));
-  const placeTop = Math.max(0, Math.min(y, maxTop));
+  const placeLeft = clamp(x, 0, maxLeft);
+  const placeTop = clamp(y, 0, maxTop);
   list.style.left = `${placeLeft}px`;
   list.style.top = `${placeTop}px`;
 

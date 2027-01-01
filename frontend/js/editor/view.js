@@ -104,7 +104,8 @@ export function setMenuActions(items) {
   });
 }
 export function setCondition(name, value) {
-  (conditions[name] ||= editor.createContextKey(name, false)).set(!!value);
+  if (!conditions[name]) conditions[name] = editor.createContextKey(name, false);
+  conditions[name].set(Boolean(value));
 }
 
 // chord(run): Ctrl+K Ctrl+T (Cmd on macOS) in the editor calls run. Monaco keeps Ctrl+K for its own

@@ -2,6 +2,7 @@
 // themes). Moving through the list is shown at once (preview), Enter keeps the choice, Esc or a
 // click outside takes it back.
 
+import { clamp } from "../clamp.js";
 import { search } from "./fuzzy.js";
 
 const dialog = document.getElementById("pick");
@@ -44,8 +45,8 @@ function compute() {
 function render() {
   list.replaceChildren();
   shown = compute();
-  selected = Math.min(selected, Math.max(0, shown.length - 1));
-  shown.forEach((entry, index) => list.append(row(entry, index)));
+  selected = clamp(selected, 0, shown.length - 1);
+  for (let index = 0; index < shown.length; index++) list.append(row(shown[index], index));
   mark(false);
 }
 
@@ -87,7 +88,7 @@ function fill(element, value, indexes, offset) {
 
 // Shows which line is chosen; `preview`: show what it does.
 function mark(preview) {
-  [...list.children].forEach((li, index) => li.classList.toggle("chosen", index === selected));
+  for (let index = 0; index < list.children.length; index++) list.children[index].classList.toggle("chosen", index === selected);
   list.children[selected]?.scrollIntoView({ block: "nearest" });
   if (preview && shown[selected]) options.preview(shown[selected].item.value);
 }

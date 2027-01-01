@@ -1,6 +1,7 @@
 // folder.js: the folder of the file tree, the side bar, the other windows, Quick Open.
 
 import * as backend from "../backend.js";
+import { clamp } from "../clamp.js";
 import * as picker from "../ui/picker.js";
 import * as quick from "../ui/quickopen.js";
 import { t } from "../i18n.js";
@@ -173,7 +174,7 @@ export function setupSplitter() {
   });
   splitter.addEventListener("pointermove", event => {
     if (!splitter.hasPointerCapture(event.pointerId)) return;
-    const width = Math.max(140, Math.min(window.innerWidth - 200, event.clientX));
+    const width = clamp(event.clientX, 140, window.innerWidth - 200);
     sideWidth(width);
   });
   splitter.addEventListener("pointerup", event => {

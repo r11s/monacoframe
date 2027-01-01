@@ -35,15 +35,20 @@
         "noFallthroughSwitchClause": "error",
         "noShadowRestrictedNames": "error",
         "noControlCharactersInRegex": "error",
-        "noVar": "error"
+        "noVar": "error",
+        "noForIn": "error",
+        "useIterableCallbackReturn": "error",
+        "noAssignInExpressions": "error"
       },
       "style": {
         "useConst": "error",
-        "useTemplate": "error"
+        "useTemplate": "error",
+        "useForOf": "error"
       },
       "complexity": {
         "noUselessCatch": "error",
-        "useOptionalChain": "error"
+        "useOptionalChain": "error",
+        "noForEach": "error"
       }
     }
   }
