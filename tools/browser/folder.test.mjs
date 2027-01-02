@@ -48,6 +48,7 @@ export default async function (ctx) {
     tabs: [{ path: "/proj/readme.md", line: 1, column: 1 }, { path: "/proj/src/util.go", line: 2, column: 4 }, { path: "/proj/gone.txt", line: 1, column: 1 }],
     active: "/proj/readme.md" } });
   same(await h.tabs(), [{ name: "readme.md", active: true, dirty: false }, { name: "util.go", active: false, dirty: false }], "tabs of the session");
+  ok((await h.calls()).filter(name => name === "SetTitle").length <= 3, "the session is built in one go: the title is not set once per tab");
   is(await h.text("#side-title"), "proj");
   noErrors(h);
   // Saved again after a change: opening another tab and waiting for the write.
@@ -86,6 +87,32 @@ export default async function (ctx) {
   same(await h.tabs(), [], "Close Folder closes the tabs");
   same(await h.models(), [], "and frees their texts");
   same(await rows(h), [], "and the tree is empty");
+  noErrors(h);
+  await h.close();
+
+  // Deleting a folder closes the tabs of its files in one go; one with changes stays, without a name.
+  h = await openPage(ctx, { files, startFolder: "/proj", startFiles: ["/proj/readme.md", "/proj/src/main.go", "/proj/src/util.go", "/proj/docs/guide.txt"], settings: { language: "en" } });
+  await h.click("#tabs .tab:nth-child(2)", 200);
+  const titlesBefore = (await h.calls()).filter(name => name === "SetTitle").length;
+  await h.page.click("#tree .row:has-text('src')");
+  await h.settle(200);
+  await h.key("Delete", 300);
+  ok(await h.visible("#ask"), "Delete asks");
+  await h.click("#ask-buttons button:nth-child(1)", 500);
+  same((await h.tabs()).map(x => x.name), ["readme.md", "guide.txt"], "the tabs of the deleted folder are closed");
+  is((await h.tabs()).filter(x => x.active).map(x => x.name).join(), "guide.txt", "the next tab that stays is shown");
+  const titleCount = (await h.calls()).filter(name => name === "SetTitle").length - titlesBefore;
+  ok(titleCount <= 1, `the title is set once for all tabs: ${titleCount}`);
+  noErrors(h);
+  await h.close();
+
+  h = await openPage(ctx, { files, startFolder: "/proj", startFiles: ["/proj/readme.md", "/proj/src/main.go", "/proj/src/util.go"], settings: { language: "en" } });
+  await h.type("X"); // util.go is shown: changes
+  await h.page.click("#tree .row:has-text('src')");
+  await h.settle(200);
+  await h.key("Delete", 300);
+  await h.click("#ask-buttons button:nth-child(1)", 500);
+  same(await h.tabs(), [{ name: "readme.md", active: false, dirty: false }, { name: "util.go", active: true, dirty: true }], "a tab with changes stays");
   noErrors(h);
   await h.close();
 

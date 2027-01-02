@@ -208,6 +208,7 @@ export function show(tab) {
   settings.close(); // the page of the settings makes room
   state.active = tab;
   view.activate(tab.buffer);
+  if (state.quiet) return; // the session is built: the bar, the page and the title are made once at the end
   layout();
   tree.setActive(tab.path);
   refresh();
@@ -347,15 +348,17 @@ export function pathGone(path) {
   for (const tab of state.tabs) {
     if (tab.path && (samePath(tab.path, path) || startsWith(tab.path, prefix))) gone.push(tab);
   }
+  const clean = [];
   for (const tab of gone) {
     if (view.isDirty(tab.buffer)) {
       tab.path = "";
       tab.stamp = "";
       view.rename(tab.buffer, "");
     } else {
-      discard(tab);
+      clean.push(tab);
     }
   }
+  discardMany(clean);
   tree.setActive(state.active ? state.active.path : "");
   refresh();
   remember();

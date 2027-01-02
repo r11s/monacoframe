@@ -15,6 +15,7 @@ export const state = {
   folderPath: "",
   viewTab: null,
   restoring: true,
+  quiet: false, // tabs are opened one after the other and only the last one is shown
   currentSideWidth: 260,
   shownLanguage: "",
 };

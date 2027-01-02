@@ -48,19 +48,21 @@ async function restore(json) {
     const listing = await backend.listDir(saved.folder);
     if (!listing.err) await showFolder({ path: saved.folder, name: folderName(saved.folder) });
   }
-  for (const item of Array.isArray(saved.tabs) ? saved.tabs : []) {
-    if (!item || typeof item.path !== "string") continue;
-    const result = await backend.readFile(item.path);
-    if (result.err || !openResult(result)) continue;
-    view.setCursor({ line: item.line, column: item.column });
-    if (item.source === true && state.active && viewKindOf(state.active)) { // the source was shown, not the view
-      state.active.source = true;
-      layout();
-      refresh();
+  state.quiet = true; // the tabs come one after the other: the page is made once, for the one that is shown
+  try {
+    for (const item of Array.isArray(saved.tabs) ? saved.tabs : []) {
+      if (!item || typeof item.path !== "string") continue;
+      const result = await backend.readFile(item.path);
+      if (result.err || !openResult(result)) continue;
+      view.setCursor({ line: item.line, column: item.column });
+      if (item.source === true && state.active && viewKindOf(state.active)) state.active.source = true; // the source was shown, not the view
     }
+  } finally {
+    state.quiet = false;
   }
   const wanted = saved.active ? tabOfPath(saved.active) : undefined;
   if (wanted) show(wanted);
+  else if (state.active) show(state.active);
   clearError();
 }
 
