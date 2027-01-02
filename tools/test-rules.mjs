@@ -49,6 +49,19 @@ function shortOf(source) {
 
 // ---------- The rules, one piece of code each ----------
 
+// The code of a constant that holds the text in backticks.
+function inTemplate(text) {
+  return ["const s = `", text, "`;"].join("");
+}
+
+// A template of `lines` lines, each the same text.
+function markup(text, lines) {
+  return inTemplate(Array(lines).fill(text).join("\n"));
+}
+
+// A long template inside the ${...} of another one.
+const innerLong = ["`", Array(9).fill("<p>x</p>").join("\n"), "`"].join("");
+
 const ruleCases = [
   // F1: every function has a name
   { name: "arrow", source: "const f = x => x;", want: ["F1"] },
@@ -179,6 +192,20 @@ const ruleCases = [
   { name: "unary plus after case and throw", source: "switch (a) { case +b: break; } throw +c;", want: ["T8", "T8"] },
   { name: "minus and the others are fine", source: "const n = -text; const m = !text; a += 1; i++; ++i; a--;", want: [] },
   { name: "a name that is no call", source: "const o = { parseInt: 1 }; use(o.parseInt, parseFloat);", want: [] },
+
+  // T9: HTML or CSS of more than 8 lines is a file
+  { name: "CSS of nine lines", source: markup("a { b: c; }", 9), want: ["T9"] },
+  { name: "CSS of eight lines", source: markup("a { b: c; }", 8), want: [] },
+  { name: "HTML of nine lines", source: markup("<div>x</div>", 9), want: ["T9"] },
+  { name: "HTML of eight lines", source: markup("<div>x</div>", 8), want: [] },
+  { name: "a closing tag is markup", source: markup("</p>", 9), want: ["T9"] },
+  { name: "a comment of HTML is markup", source: markup("<!-- x -->", 9), want: ["T9"] },
+  { name: "a list of words is no markup", source: markup("id class style transform viewBox xml:space", 20), want: [] },
+  { name: "a long text is no markup", source: markup("one sentence, a < b and a > b; that is all", 20), want: [] },
+  { name: "a long text with a brace is no markup", source: markup("the {name} of the file", 20), want: [] },
+  { name: "markup in a string of one line", source: 'const s = "<div>x</div> a { b: c; }";', want: [] },
+  { name: "markup with places", source: markup("<p>${a}</p>", 9), want: ["T9"] },
+  { name: "a long text in a place is its own text", source: inTemplate(`\${${innerLong}}`), want: ["T9", "T2", "T9"] },
 
   // What the lexer must not mix up
   { name: "slashes in a text", source: 'const u = "http://x";\nwhile (a) {}', want: ["L2"] },

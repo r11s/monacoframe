@@ -9,7 +9,7 @@ look at what it changes.
 **C2. Our own checker does the rest.** A small script in Node, `tools/check-rules.mjs`, reads the files of
 `frontend/js/` and says file, line and column for every violation of a rule that Biome does not know: arrow functions
 and functions without a name, `class`, `this`, `while`, `forEach`, `map`, `.then`, a calculation or a call in `${...}`,
-a `+` next to a text, a `catch` that does nothing and says nothing (E4), a name of one or two letters (F6), a `parseInt`, `parseFloat` or a `+` in front of a value (T8), and the like. It cuts the text into tokens (`tools/rules/lexer.mjs`, no parser), so it is not
+a `+` next to a text, a `catch` that does nothing and says nothing (E4), a name of one or two letters (F6), a `parseInt`, `parseFloat` or a `+` in front of a value (T8), HTML or CSS of more than 8 lines in the code (T9), and the like. It cuts the text into tokens (`tools/rules/lexer.mjs`, no parser), so it is not
 fooled by the same words in texts, comments and regular expressions. There is no way to switch a rule off in the code;
 an exception is a rule that is changed in these documents.
 

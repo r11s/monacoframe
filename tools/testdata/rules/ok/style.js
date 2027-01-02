@@ -50,3 +50,19 @@ try {
 } catch (error) {
   report(error);
 }
+const shortStyle = `
+a { color: red; }
+b { color: blue; }
+i { color: green; }
+u { color: black; }
+p { margin: 0; }
+li { margin: 0; }
+`;
+const words = `id class style transform viewBox preserveAspectRatio
+  width height x y x1 y1 x2 y2 cx cy r rx ry fx fy fr
+  d points pathLength version baseProfile xml:space xml:lang lang role
+  fill fill-opacity fill-rule stroke stroke-width stroke-opacity
+  stroke-dasharray stroke-dashoffset opacity color display
+  marker-start marker-mid marker-end paint-order mix-blend-mode
+  image-rendering color-interpolation color-interpolation-filters
+  font-family font-size font-style font-weight font-variant`;

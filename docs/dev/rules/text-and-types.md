@@ -47,3 +47,13 @@ checked first.
 
 Since 2027-01-02 · decided 2027-01-02 · review by 2027-06-30 · status: decided · checked by: our own checker (`parseInt`,
 `parseFloat`, a `+` in front of a value)
+
+**T9. HTML and CSS of more than 8 lines is a file.** A page or a style sheet is a file in `frontend/templates/`
+(`code-page.html`, `markdown.css`, ...) with places `{{name}}`, read when the window starts (`preview/template.js`). In the
+code stays what is short: a tag or a few rules in one to eight lines. The checker counts the lines of a template (a text in
+backticks) that holds a tag (`<div`, `</p>`, `<!--`) or a block of CSS (`{ ... : ... ; }`). A long list of words or a long
+sentence is no markup and stays. The reason is reading: HTML and CSS are read in a file with the tools for them, and the
+JavaScript holds only the calculation.
+
+Since 2027-01-02 · decided 2027-01-02 · review by 2027-06-30 · status: decided · checked by: our own checker (a template of
+more than 8 lines with a tag or a CSS block; a list of pieces that is put together with `join` is not found: review)

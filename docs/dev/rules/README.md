@@ -19,6 +19,7 @@ use what we learn here.
 | Comparing | `===` and `!==` (T4) |
 | Waiting | `await`, no `.then` (E3) |
 | Text | a template, not `+` (T1); only a name or a simple access in `${...}` (T2, advice) |
+| HTML and CSS | more than 8 lines is a file in `frontend/templates/` (T9) |
 | Text to number | `Number(input)`, no `parseInt`, `parseFloat` or `+input` (T8) |
 | Tidying | no unused names (T7), a `catch` that does nothing says why (E4) |
 | Names | three letters at least (F6, advice) |

@@ -18,6 +18,7 @@ export const MESSAGES = {
   T4: "only === and !==",
   T5: "const or let, never var",
   T8: "text to number with Number(...): no parseInt, no parseFloat, no unary +",
+  T9: "HTML or CSS of more than 8 lines is a file in frontend/templates/ (template.js), not a text in the code",
 };
 
 // Rules that are advice: they are shown, but they do not stop the check (docs/dev/rules/README.md).
@@ -30,6 +31,11 @@ const LOOP_METHODS = new Set([
 ]);
 const CHAIN_METHODS = new Set(["then", "catch", "finally"]);
 const PARSE_FUNCTIONS = new Set(["parseInt", "parseFloat"]);
+
+// A text of more lines than this that holds HTML or CSS belongs in a file (T9).
+const MAX_MARKUP_LINES = 8;
+const HTML_TAG = /<[a-z!/]/i;
+const CSS_BLOCK = /\{[^{}]*:[^{}]*;[^{}]*\}/;
 
 // Names that make an expression more than a name.
 const OPERATOR_WORDS = new Set([
@@ -111,6 +117,12 @@ function isEmptyCatch(tokens, index, source) {
   return source.slice(tokens[at].offset + 1, tokens[at + 1].offset).trim() === "";
 }
 
+// A template (a text with ${...} or in backticks) of more than MAX_MARKUP_LINES lines that holds a tag or a block of CSS.
+function isLongMarkup(token) {
+  if (token.value.split("\n").length <= MAX_MARKUP_LINES) return false;
+  return HTML_TAG.test(token.value) || CSS_BLOCK.test(token.value);
+}
+
 function checkTokens(tokens, found, source) {
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
@@ -118,6 +130,7 @@ function checkTokens(tokens, found, source) {
     const before = tokens[index - 1];
 
     if (token.type === "template") {
+      if (isLongMarkup(token)) add(found, "T9", token);
       for (const expr of token.exprs) {
         if (!isSimpleAccess(expr)) add(found, "T2", expr.length > 0 ? expr[0] : token);
         checkTokens(expr, found, source);
