@@ -59,6 +59,9 @@ type FileService struct {
 	pluginsDir   string // the plugins of the user (plugins.go), "" for nowhere
 	pluginsFile  string // which plugins are switched off (plugininstall.go), "" for nowhere
 	bundled      fs.FS  // the plugins that come with the program (frontend/plugins), nil for none
+
+	codeMu      sync.Mutex
+	codePending string // the plugin with code that the user chose and is asked about (pluginservice.go), "" for none
 }
 
 // fail turns an error into a Result.

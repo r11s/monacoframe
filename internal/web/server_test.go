@@ -3,6 +3,7 @@ package web
 import (
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -166,6 +167,66 @@ func TestLinkToHiddenFile(t *testing.T) {
 	// A link to an ordinary file stays possible.
 	if got := get(t, port, "GET", host, "/fine.js"); got.status != 200 {
 		t.Errorf("link to a file: %d %q", got.status, got.body)
+	}
+}
+
+// A request that another site makes for a script, style or picture is refused; a click on a link is not.
+func TestCrossSite(t *testing.T) {
+	_, _, port := site(t)
+	host := "localhost:" + strconv.Itoa(port)
+	ask := func(site, mode string) int {
+		req, err := http.NewRequest("GET", "http://127.0.0.1:"+strconv.Itoa(port)+"/index.html", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Host = host
+		if site != "" {
+			req.Header.Set("Sec-Fetch-Site", site)
+		}
+		if mode != "" {
+			req.Header.Set("Sec-Fetch-Mode", mode)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	for _, c := range []struct {
+		site, mode string
+		want       int
+	}{
+		{"", "", 200},                   // an older browser, a tool
+		{"none", "navigate", 200},       // typed address
+		{"same-origin", "no-cors", 200}, // our own page
+		{"same-site", "no-cors", 200},   // a.localhost and localhost
+		{"cross-site", "navigate", 200}, // a link on another site
+		{"cross-site", "no-cors", 403},  // <script src>, <img>
+		{"cross-site", "cors", 403},
+	} {
+		if got := ask(c.site, c.mode); got != c.want {
+			t.Errorf("Sec-Fetch-Site %q, mode %q: %d, want %d", c.site, c.mode, got, c.want)
+		}
+	}
+}
+
+// The text of a Markdown file cannot leave its data block: there is no "<" in it.
+func TestMarkdownDataBlock(t *testing.T) {
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/a.md", nil)
+	writeMarkdown(rec, req, "</title><script>x</script>", "</script><script>alert(1)</script><!-- <img onerror=1>")
+	body := rec.Body.String()
+	start := strings.Index(body, `id="source">`)
+	if start < 0 {
+		t.Fatal("no data block")
+	}
+	block := body[start : start+strings.Index(body[start:], "</script>")]
+	if strings.Contains(block, "<") {
+		t.Errorf("a < in the data block: %s", block)
+	}
+	if strings.Count(body, "<script") != 2 {
+		t.Errorf("%d script tags, want 2", strings.Count(body, "<script"))
 	}
 }
 

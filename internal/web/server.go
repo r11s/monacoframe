@@ -214,6 +214,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "421 Misdirected Request", http.StatusMisdirectedRequest)
 		return
 	}
+	// A page of another site must not embed our files (<script src>, <link>, <img>): such a request says
+	// "cross-site" and is no navigation. A click on a link from another site is a navigation and stays possible.
+	if r.Header.Get("Sec-Fetch-Site") == "cross-site" && r.Header.Get("Sec-Fetch-Mode") != "navigate" {
+		http.Error(w, "403 Forbidden", http.StatusForbidden)
+		return
+	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		h.Set("Allow", "GET, HEAD")
 		http.Error(w, "405 Method Not Allowed", http.StatusMethodNotAllowed)
@@ -512,8 +518,8 @@ func (s *Server) markdown(w http.ResponseWriter, r *http.Request, file string) {
 // replaced by the first heading of the text, when the page runs.
 func writeMarkdown(w http.ResponseWriter, r *http.Request, title, text string) {
 	encoded, _ := json.Marshal(text)
-	// "<" must not appear: not "</script>", not "<!--".
-	source := strings.ReplaceAll(string(encoded), "<", `<`)
+	// json.Marshal writes "<" as \u003c, so "</script>" and "<!--" cannot end the data block (tested).
+	source := string(encoded)
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	// The page runs only its own scripts (md.js filters the HTML of the text with

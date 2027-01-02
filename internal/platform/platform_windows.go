@@ -38,6 +38,9 @@ const (
 
 // Trash moves a path into the Recycle Bin.
 func Trash(path string) error {
+	if err := checkWindowsPath(path); err != nil {
+		return err
+	}
 	from, err := syscall.UTF16FromString(filepath.Clean(path))
 	if err != nil {
 		return err
@@ -59,6 +62,9 @@ func Trash(path string) error {
 // put quotes around the whole of "/select,path", which Explorer does not understand. Explorer also
 // ends with an error code when it worked, so the end is not looked at.)
 func Reveal(path string) error {
+	if err := checkWindowsPath(path); err != nil {
+		return err
+	}
 	cmd := exec.Command("explorer.exe")
 	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: `explorer.exe /select,"` + filepath.Clean(path) + `"`}
 	if err := cmd.Start(); err != nil {

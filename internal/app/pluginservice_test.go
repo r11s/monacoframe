@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -40,5 +41,72 @@ func TestPluginServiceMethods(t *testing.T) {
 	}
 	if r := s.RemovePlugin("none"); r.Err != "pluginMissing" {
 		t.Errorf("%+v", r)
+	}
+}
+
+// A plugin with code is installed only for the path that InstallPlugin has answered pluginCode with, once.
+func TestInstallPluginAtNeedsTheQuestion(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "src", "codey")
+	for name, text := range map[string]string{
+		"plugin.json":  `{"api":1,"id":"codey","name":"Codey","version":"1","description":"d","license":"MIT","contributes":{"colorizer":"colorizer.js"}}`,
+		"colorizer.js": "export function start() {}\n",
+	} {
+		if err := os.MkdirAll(src, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(src, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := &FileService{pluginsDir: filepath.Join(dir, "plugins"), pluginsFile: filepath.Join(dir, "plugins.json")}
+	installed := func() bool {
+		_, err := os.Stat(filepath.Join(s.pluginsDir, "codey", "colorizer.js"))
+		return err == nil
+	}
+	// Not asked about: refused.
+	if r := s.InstallPluginAt(src); r.Err != "pluginNotAsked" || installed() {
+		t.Fatalf("without the question: %+v installed=%v", r, installed())
+	}
+	// Asked about another path: refused, and the answer is used up.
+	if r := s.installChosen(src); r.Err != plugins.ErrCode {
+		t.Fatalf("installChosen: %+v", r)
+	}
+	if r := s.InstallPluginAt(filepath.Join(dir, "src", "codey", ".")); r.Err != "" || !installed() {
+		t.Fatalf("after the question: %+v installed=%v", r, installed())
+	}
+	// Once only.
+	if err := os.RemoveAll(filepath.Join(s.pluginsDir, "codey")); err != nil {
+		t.Fatal(err)
+	}
+	if r := s.InstallPluginAt(src); r.Err != "pluginNotAsked" || installed() {
+		t.Fatalf("second time: %+v installed=%v", r, installed())
+	}
+	// Another path than the asked one.
+	s.installChosen(src)
+	other := filepath.Join(dir, "other")
+	if err := os.Rename(src, other); err != nil {
+		t.Fatal(err)
+	}
+	if r := s.InstallPluginAt(other); r.Err != "pluginNotAsked" {
+		t.Fatalf("other path: %+v", r)
+	}
+}
+
+// A plugin without code needs no question.
+func TestInstallPluginAtWithoutCode(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "src")
+	if err := os.MkdirAll(src, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{"plugin.json": goodManifest, "schemes.json": "{}"} {
+		if err := os.WriteFile(filepath.Join(src, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := &FileService{pluginsDir: filepath.Join(dir, "plugins"), pluginsFile: filepath.Join(dir, "plugins.json")}
+	if r := s.InstallPluginAt(src); r.Err != "" || r.Name != "demo" {
+		t.Fatalf("%+v", r)
 	}
 }

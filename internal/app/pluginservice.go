@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"monacoframe/internal/plugins"
+	"monacoframe/internal/problem"
 )
 
 // PluginFiles gives the plugins: the bundled ones and those of ~/.monacoframe/plugins.
@@ -37,20 +38,45 @@ func (s *FileService) InstallPlugin(ctx context.Context, kind string) Result {
 	}
 	abs, _ := filepath.Abs(path)
 	s.rememberDir(filepath.Dir(abs))
+	return s.installChosen(abs)
+}
+
+// installChosen installs the plugin in abs, which the user has chosen. A plugin with code is not installed
+// yet: the answer is pluginCode, the window asks, and InstallPluginAt goes on.
+func (s *FileService) installChosen(abs string) Result {
 	name, code, err := plugins.HasCode(abs)
 	if err != nil {
 		return fail(err, filepath.Base(abs))
 	}
 	if code {
+		s.codeMu.Lock()
+		s.codePending = abs
+		s.codeMu.Unlock()
 		return Result{Err: plugins.ErrCode, Name: name, Path: abs}
 	}
 	return s.installAt(abs)
 }
 
 // InstallPluginAt installs the plugin in a folder or .zip that the user has chosen, after he or she said yes to the
-// question about its code (InstallPlugin answered pluginCode with this path).
+// question about its code (InstallPlugin answered pluginCode with this path). The question is not only the
+// window's business: a plugin with code is installed only for the path that InstallPlugin has just answered with,
+// and only once. Whatever else the window sends is refused.
 func (s *FileService) InstallPluginAt(path string) Result {
-	return s.installAt(path)
+	abs, _ := filepath.Abs(path)
+	_, code, err := plugins.HasCode(abs)
+	if err != nil {
+		return fail(err, filepath.Base(abs))
+	}
+	if code {
+		s.codeMu.Lock()
+		allowed := s.codePending != "" && s.codePending == abs
+		s.codePending = ""
+		s.codeMu.Unlock()
+		if !allowed {
+			return fail(problem.New("pluginNotAsked", filepath.Base(abs)), filepath.Base(abs))
+		}
+	}
+	return s.installAt(abs)
 }
 
 func (s *FileService) installAt(path string) Result {
