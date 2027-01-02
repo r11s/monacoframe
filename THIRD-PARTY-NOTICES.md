@@ -17,14 +17,14 @@ MonacoFrame program (the `.exe` or any other build) should pass these files on w
 
 The Go standard library (BSD-3-Clause, The Go Authors) is part of every Go program.
 `go.sum` also lists test-only modules of these components (testify, go-spew, go-difflib,
-yaml.v3); they are not part of the program.  
+yaml.v3); they are not part of the program.
 
 ## In the preview (`frontend/vendor/markdown/`)
 
 | Component | Version | License | Text |
 | --- | --- | --- | --- |
 | [marked](https://github.com/markedjs/marked) (Markdown to HTML, bundled by `tools/build-markdown.mjs`; also in `web/assets/md.js`) | 14.0.0 | MIT | `licenses/marked-MIT.txt` |
-| [DOMPurify](https://github.com/cure53/DOMPurify) (cleans the HTML in a Markdown text; same bundles) | 3.4.17 | MPL-2.0 or Apache-2.0 (our choice: Apache-2.0) | `licenses/dompurify-MPL-2.0-or-Apache-2.0.txt` |
+| [DOMPurify](https://github.com/cure53/DOMPurify) (cleans the HTML in a Markdown text; same bundles) | 3.5.3 | MPL-2.0 or Apache-2.0 (our choice: Apache-2.0) | `licenses/dompurify-MPL-2.0-or-Apache-2.0.txt` |
 
 ## In the editor bundle (`frontend/vendor/monaco/`)
 

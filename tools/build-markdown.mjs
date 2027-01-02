@@ -1,5 +1,5 @@
 // build-markdown.mjs: makes the Markdown renderer in frontend/vendor/markdown/: `marked` and
-// DOMPurify (the versions that Monaco brings along), bundled into one file. And the files of the web
+// DOMPurify (the versions of package.json; Monaco keeps its own copy of DOMPurify in its bundle), bundled into one file. And the files of the web
 // server for the Markdown page: internal/web/assets/md.js (this renderer and the script web-md.js in one file)
 // and internal/web/assets/md.css.
 //

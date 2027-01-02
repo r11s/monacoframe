@@ -15,7 +15,7 @@
     "test:browser": "node tools/browser/run.mjs"
   },
   "devDependencies": {
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.3",
     "esbuild": "^0.28.0",
     "marked": "14.0.0",
     "monaco-editor": "0.58.0",
