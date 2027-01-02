@@ -322,6 +322,17 @@ func isDirEntry(base string, e os.DirEntry) bool {
 	return err == nil && info.IsDir()
 }
 
+// hiddenPart tells whether one part of a path is a name that locate refuses: empty, beginning with a
+// dot, or ending with a dot or a blank.
+func hiddenPart(parts []string) bool {
+	for _, p := range parts {
+		if strings.HasPrefix(p, ".") || p == "" || strings.HasSuffix(p, " ") || strings.HasSuffix(p, ".") {
+			return true
+		}
+	}
+	return false
+}
+
 // locate turns the path of a request into a file or folder inside root. It
 // refuses names that begin with a dot (.git, .env), characters that mean
 // something to the system, and every way out of root, also through links.
@@ -333,10 +344,8 @@ func locate(root, urlPath string) (file string, dir, ok bool) {
 	var rel string
 	if clean != "/" {
 		parts := strings.Split(clean[1:], "/")
-		for _, p := range parts {
-			if strings.HasPrefix(p, ".") || p == "" || strings.HasSuffix(p, " ") || strings.HasSuffix(p, ".") {
-				return "", false, false
-			}
+		if hiddenPart(parts) {
+			return "", false, false
 		}
 		rel = filepath.Join(parts...)
 	}
@@ -349,7 +358,12 @@ func locate(root, urlPath string) (file string, dir, ok bool) {
 	if err != nil {
 		return "", false, false
 	}
-	if r, err := filepath.Rel(realRoot, real); err != nil || !filepath.IsLocal(r) {
+	r, err := filepath.Rel(realRoot, real)
+	if err != nil || !filepath.IsLocal(r) {
+		return "", false, false
+	}
+	// A link must not lead to a hidden file or folder either (name -> .git, page.txt -> .env).
+	if r != "." && hiddenPart(strings.Split(filepath.ToSlash(r), "/")) {
 		return "", false, false
 	}
 	info, err := os.Stat(real)

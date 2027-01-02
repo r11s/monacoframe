@@ -2,6 +2,7 @@ package page
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -44,6 +45,47 @@ func TestResourcePath(t *testing.T) {
 	bad("x")
 	if _, err := ResourcePath(folder, "relative.md", base, "a.png"); codeOf(err) != ErrOutside {
 		t.Errorf("relative doc: got %v", err)
+	}
+}
+
+// A link named like a picture must not lead to a file outside the folder.
+func TestResourcePathLinks(t *testing.T) {
+	base := t.TempDir()
+	folder := filepath.Join(base, "proj")
+	outside := filepath.Join(base, "other")
+	for _, dir := range []string{folder, outside} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	doc := filepath.Join(folder, "a.md")
+	write := func(path string) {
+		if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(outside, "secret.txt"))
+	write(filepath.Join(outside, "secret.png"))
+	write(filepath.Join(folder, "real.png"))
+	if os.Symlink(filepath.Join(outside, "secret.txt"), filepath.Join(folder, "leak.png")) != nil {
+		t.Skip("no links here")
+	}
+	if err := os.Symlink(filepath.Join(folder, "real.png"), filepath.Join(folder, "same.png")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(folder, "dirlink")); err != nil {
+		t.Fatal(err)
+	}
+	for _, ref := range []string{"leak.png", "dirlink/secret.png"} {
+		if got, err := ResourcePath(folder, doc, doc, ref); codeOf(err) != ErrOutside {
+			t.Errorf("%q: got %q, %v; want refused", ref, got, err)
+		}
+	}
+	if got, err := ResourcePath(folder, doc, doc, "same.png"); err != nil || got != filepath.Join(folder, "same.png") {
+		t.Errorf("link inside the folder: got %q, %v", got, err)
+	}
+	if _, err := ResourcePath(folder, doc, doc, "missing.png"); err != nil {
+		t.Errorf("a file that is not there: %v", err)
 	}
 }
 

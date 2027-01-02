@@ -82,11 +82,27 @@ func ResourcePath(folder, doc, base, ref string) (string, error) {
 		if root == "" {
 			continue
 		}
-		if rel, err := filepath.Rel(root, file); err == nil && filepath.IsLocal(rel) {
+		if rel, err := filepath.Rel(root, file); err == nil && filepath.IsLocal(rel) && staysIn(root, file) {
 			return file, nil
 		}
 	}
 	return "", refused
+}
+
+// staysIn tells whether file, with its links resolved, is still below root (resolved too). A link
+// named like a picture must not lead to a file elsewhere. A file that does not exist passes: reading
+// it fails later.
+func staysIn(root, file string) bool {
+	real, err := filepath.EvalSymlinks(file)
+	if err != nil {
+		return true
+	}
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		realRoot = root
+	}
+	rel, err := filepath.Rel(realRoot, real)
+	return err == nil && filepath.IsLocal(rel)
 }
 
 // CheckURL accepts only the addresses that the browser of the system is sent to: web pages and mail.

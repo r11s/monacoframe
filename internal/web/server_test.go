@@ -145,6 +145,30 @@ func TestNoWayOut(t *testing.T) {
 	}
 }
 
+// A link inside the folder must not open what a name refused: a hidden file or folder (.env, .git).
+func TestLinkToHiddenFile(t *testing.T) {
+	folder, _, port := site(t)
+	host := "localhost:" + strconv.Itoa(port)
+	if os.Symlink(filepath.Join(folder, ".git"), filepath.Join(folder, "gitlink")) != nil {
+		t.Skip("no links here")
+	}
+	if err := os.Symlink(filepath.Join(folder, ".env"), filepath.Join(folder, "env.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(folder, "a", "app.js"), filepath.Join(folder, "fine.js")); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/gitlink/config", "/gitlink/", "/env.txt"} {
+		if got := get(t, port, "GET", host, path); got.status != 404 {
+			t.Errorf("%s: %d %q", path, got.status, got.body)
+		}
+	}
+	// A link to an ordinary file stays possible.
+	if got := get(t, port, "GET", host, "/fine.js"); got.status != 200 {
+		t.Errorf("link to a file: %d %q", got.status, got.body)
+	}
+}
+
 func TestRedirectAndMethods(t *testing.T) {
 	_, _, port := site(t)
 	host := "localhost:" + strconv.Itoa(port)
