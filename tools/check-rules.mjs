@@ -5,7 +5,7 @@
 //   node tools/check-rules.mjs --write-baseline   write tools/rules-baseline.json (the numbers can only go down)
 //   node tools/check-rules.mjs path ...           check these files or folders instead of frontend/js
 //
-// Advice (F6, T2) is shown but never fails the check.
+// Advice (F6, F7, T2) is shown but never fails the check.
 // Exit code: 0 all is well, 1 a rule is broken (or more often than the baseline allows), 2 the call is wrong.
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -36,6 +36,7 @@ function collectFiles(place, files) {
   }
 }
 
+// The files to check: the .js and .mjs files of the places (a file, or a folder with everything below it), sorted.
 function filesOf(places) {
   const files = [];
   for (const place of places) {
@@ -98,6 +99,7 @@ function printTotals(violations) {
   }
 }
 
+// The whole run: reads the options, checks the files and prints what the options ask for. Gives the exit code.
 function main() {
   const flags = [];
   const places = [];

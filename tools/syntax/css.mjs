@@ -61,6 +61,7 @@ function endDeclaration(state, end) {
   state.decls.push({ prop: match[1], value: match[2], offset, inside });
 }
 
+// A "{" opens a block: the text before it is the selector, or the head of an at-rule, and both are kept for the browser to judge.
 function startBlock(state, at) {
   const raw = withoutComments(state.text.slice(state.head, at));
   const prelude = raw.trim();
@@ -137,6 +138,7 @@ function step(state, at) {
   return at + 1;
 }
 
+// Scans a CSS text: the problems of its syntax, every declaration, and every selector and at-rule head (see the top of the file).
 export function scanCss(text) {
   const state = { text, head: 0, stack: [], parens: [], found: [], decls: [], rules: [] };
   let at = 0;

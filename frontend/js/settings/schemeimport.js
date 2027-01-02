@@ -68,6 +68,7 @@ function solid(value) {
   return `#${digits}`;
 }
 
+// The text as JSON: { value } for an object, else { error } with the reason.
 function parse(text) {
   let value;
   try {
@@ -132,6 +133,8 @@ function flagsOf(text) {
   return flags.join("");
 }
 
+// Reads a color scheme file of the kind "vim" (colors like a Vim scheme, with an optional base): { scheme } or { error }
+// with the reason; { skip } when the base is the scheme of a plugin that is switched off.
 export function parseVim(text, file) {
   const read = parse(text);
   if (read.error) return read;
@@ -229,6 +232,8 @@ function onlyFontStyles(words) {
   return true;
 }
 
+// Reads a color scheme file of the kind "monaco" (a Monaco theme: base, rules, colors): { scheme } or { error } with the
+// reason.
 export function parseMonaco(text, file) {
   const read = parse(text);
   if (read.error) return read;

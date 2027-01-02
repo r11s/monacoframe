@@ -37,6 +37,7 @@ export function open(opts) {
   input.focus();
 }
 
+// The entries that match the query, best first; without a query all entries (the search gives 100 at most).
 function compute() {
   const query = input.value;
   const all = [];
@@ -58,6 +59,7 @@ function render() {
   mark(false);
 }
 
+// One line of the list: the name, behind it the detail (dimmed), the letters that matched marked; a click chooses it.
 function row(entry, index) {
   const listItem = document.createElement("li");
   const name = document.createElement("span");

@@ -43,6 +43,7 @@ function collectFiles(place, files) {
   }
 }
 
+// The files to check: the files of the places (a file, or a folder with everything below it), sorted.
 function filesOf(places) {
   const files = [];
   for (const place of places) {
@@ -143,6 +144,7 @@ function hasCss(files) {
   return false;
 }
 
+// The whole run: reads the options, checks the files and prints every problem. Gives the exit code.
 async function main() {
   const places = [];
   let useEngine = true;

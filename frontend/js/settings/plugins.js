@@ -75,6 +75,8 @@ export function init(read) {
   readPlugins = read;
 }
 
+// Reads the list of the plugins from Go and takes over their color schemes; the schemes of a plugin that is switched off
+// are known, but not used.
 export async function load() {
   let result = null;
   try {

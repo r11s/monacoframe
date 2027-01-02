@@ -6,9 +6,10 @@
   "scripts": {
     "build-monaco": "node tools/build-monaco.mjs",
     "build-markdown": "node tools/build-markdown.mjs",
-    "test": "node tools/test-fuzzy.mjs && node tools/test-logic.mjs && node tools/test-vim.mjs && node tools/test-rules.mjs && node tools/test-syntax.mjs",
+    "test": "node tools/test-fuzzy.mjs && node tools/test-logic.mjs && node tools/test-vim.mjs && node tools/test-rules.mjs && node tools/test-syntax.mjs && node tools/test-gofmt.mjs",
     "check-rules": "node tools/check-rules.mjs",
     "check-syntax": "node tools/check-syntax.mjs",
+    "check-gofmt": "node tools/check-gofmt.mjs",
     "build-schemes": "node tools/build-schemes.mjs",
     "build-vim": "node tools/build-vim.mjs",
     "test:browser": "node tools/browser/run.mjs"

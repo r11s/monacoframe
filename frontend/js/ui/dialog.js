@@ -12,6 +12,7 @@ export function ask(message, choices) {
   problem.hidden = true;
   text.textContent = message;
   buttons.replaceChildren();
+  // Shows the dialog and waits: a click on a button gives its id, Esc gives the id of the last button.
   function run(resolve) {
     function close(id) {
       dialog.removeEventListener("cancel", onCancel);
@@ -49,6 +50,7 @@ export function prompt(message, { ok: okText, cancel, placeholder = "", value = 
   field.placeholder = placeholder;
   field.hidden = false;
   problem.hidden = true;
+  // Shows the dialog with the field and waits for OK or for cancel (Esc).
   function run(resolve) {
     function make(label, onClick) {
       const button = document.createElement("button");

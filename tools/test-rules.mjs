@@ -54,6 +54,12 @@ function inTemplate(text) {
   return ["const s = `", text, "`;"].join("");
 }
 
+// A function of `lines` lines in all, with a line above it (the comment, or nothing) and a head like "export async ".
+function longFunction(lines, above, head = "") {
+  const body = Array(lines - 2).fill("  work();").join("\n");
+  return [above, `${head}function job() {`, body, "}"].join("\n");
+}
+
 // A template of `lines` lines, each the same text.
 function markup(text, lines) {
   return inTemplate(Array(lines).fill(text).join("\n"));
@@ -193,6 +199,27 @@ const ruleCases = [
   { name: "minus and the others are fine", source: "const n = -text; const m = !text; a += 1; i++; ++i; a--;", want: [] },
   { name: "a name that is no call", source: "const o = { parseInt: 1 }; use(o.parseInt, parseFloat);", want: [] },
 
+  // F7: a function of 10 lines or more has a comment directly above it
+  { name: "ten lines without a comment", source: longFunction(10, ""), want: ["F7"] },
+  { name: "nine lines need no comment", source: longFunction(9, ""), want: [] },
+  { name: "ten lines with a comment", source: longFunction(10, "// Does the job."), want: [] },
+  { name: "a comment of three lines", source: longFunction(12, "// Does the job,\n// and this is\n// the reason."), want: [] },
+  { name: "a blank line between comment and function", source: longFunction(10, "// Does the job.\n"), want: ["F7"] },
+  { name: "biome-ignore is no comment of the function", source: longFunction(10, "// biome-ignore lint/x: y"), want: ["F7"] },
+  { name: "a code line above is no comment", source: longFunction(10, "const a = 1;"), want: ["F7"] },
+  { name: "a block comment above", source: longFunction(10, "/* Does the job. */"), want: [] },
+  { name: "export without a comment", source: longFunction(10, "", "export "), want: ["F7"] },
+  { name: "the comment stands above export", source: longFunction(10, "// Does the job.", "export "), want: [] },
+  { name: "export async without a comment", source: longFunction(10, "", "export async "), want: ["F7"] },
+  { name: "export async with a comment", source: longFunction(10, "// Does the job.", "export async "), want: [] },
+  { name: "export default without a comment", source: longFunction(10, "", "export default "), want: ["F7"] },
+  { name: "an indented comment counts", source: longFunction(10, "  // Does the job.", "  ").replace(/\n/g, "\n  ").replace(/^  /, ""), want: [] },
+  { name: "a long function inside a function", source: ["// Outer.", "function outer() {", longFunction(10, "", "  "), "}"].join("\n"), want: ["F7"] },
+  { name: "a commented long function inside a function", source: ["// Outer.", "function outer() {", longFunction(10, "  // Inner.", "  "), "}"].join("\n"), want: [] },
+  { name: "braces in the head and in texts do not end it early", source: ["function job(first = {}) {", '  const a = "}";', "  const b = `${first}}`;", "  work();", "  work();", "  work();", "  work();", "  work();", "  work();", "}"].join("\n"), want: ["F7"] },
+  { name: "two functions, one with a comment", source: [longFunction(10, "// One."), longFunction(10, "")].join("\n"), want: ["F7"] },
+  { name: "a method called function is no function", source: "item.function(1);", want: [] },
+
   // T9: HTML or CSS of more than 8 lines is a file
   { name: "CSS of nine lines", source: markup("a { b: c; }", 9), want: ["T9"] },
   { name: "CSS of eight lines", source: markup("a { b: c; }", 8), want: [] },
@@ -269,7 +296,7 @@ const seen = new Set(["F6"]);
 for (const item of ruleCases) {
   for (const rule of item.want) seen.add(rule);
 }
-check("advice is a rule that exists", [...ADVICE].sort(), ["F6", "T2"]);
+check("advice is a rule that exists", [...ADVICE].sort(), ["F6", "F7", "T2"]);
 check("every rule has a case here", [...seen].sort(), Object.keys(MESSAGES).sort());
 for (const rule of Object.keys(MESSAGES)) check(`message of ${rule}`, MESSAGES[rule].length > 10, true);
 
@@ -447,7 +474,7 @@ for (const item of commandCases) {
 
 // ---------- Our own tools follow the rules ----------
 
-const ownFiles = ["tools/check-rules.mjs", "tools/test-rules.mjs", "tools/testhelp.mjs", "tools/rules/lexer.mjs", "tools/rules/rules.mjs", "tools/rules/names.mjs", "tools/rules/tokenutil.mjs", "tools/rules/baseline.mjs", "tools/check-syntax.mjs", "tools/test-syntax.mjs", "tools/syntax/css.mjs", "tools/syntax/engine.mjs", "tools/syntax/general.mjs", "tools/syntax/html.mjs", "tools/syntax/links.mjs", "tools/syntax/markdown.mjs"];
+const ownFiles = ["tools/check-rules.mjs", "tools/test-rules.mjs", "tools/testhelp.mjs", "tools/rules/lexer.mjs", "tools/rules/rules.mjs", "tools/rules/names.mjs", "tools/rules/tokenutil.mjs", "tools/rules/baseline.mjs", "tools/rules/comments.mjs", "tools/check-syntax.mjs", "tools/check-gofmt.mjs", "tools/test-gofmt.mjs", "tools/test-syntax.mjs", "tools/syntax/css.mjs", "tools/syntax/engine.mjs", "tools/syntax/general.mjs", "tools/syntax/html.mjs", "tools/syntax/links.mjs", "tools/syntax/markdown.mjs"];
 for (const file of ownFiles) {
   const source = readFileSync(path.join(root, file), "utf8");
   const lineStarts = lineStartsOf(source);

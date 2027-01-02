@@ -47,6 +47,8 @@ export function init(read) {
   readFolder = read;
 }
 
+// Reads the folder of the own color schemes again. A file that is wrong is named in `problems` (the scheme it had before
+// stays); a file that waits for a plugin that is switched off is skipped without a message.
 export async function reload() {
   let result = null;
   try {

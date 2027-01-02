@@ -6,6 +6,8 @@
 
 export const extensions = [".json", ".jsonc", ".geojson", ".webmanifest", ".har", ".code-workspace"];
 
+// Teaches Monaco the JSON language: brackets and quotes that close themselves, and the colors of keys, values, numbers,
+// words and comments (for .jsonc files).
 export function register(monaco) {
   monaco.languages.register({ id: "json", extensions, aliases: ["JSON", "json"], mimetypes: ["application/json"] });
   monaco.languages.setLanguageConfiguration("json", {

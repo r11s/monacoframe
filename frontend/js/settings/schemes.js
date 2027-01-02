@@ -54,6 +54,7 @@ function byNameThenId(first, second) {
   return first.id > second.id ? 1 : 0;
 }
 
+// The ids of the color schemes of one type (light or dark), sorted by name; the standard scheme is one of them.
 export function ids(type) {
   const list = [{ id: standard, name: "MonacoFrame" }];
   for (const scheme of own) {

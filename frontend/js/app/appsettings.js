@@ -38,6 +38,7 @@ export function applyTexts() {
   }
 }
 
+// Puts the settings to use: the language and its texts, the look of the window, and the editor.
 function applySettings(values) {
   setLanguage(values.language);
   applyTexts();

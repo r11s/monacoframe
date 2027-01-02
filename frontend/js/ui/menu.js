@@ -258,6 +258,8 @@ function menuWithLetter(letter) {
   return -1;
 }
 
+// Keys of the menu bar: Alt+letter opens a menu, and in an open menu the arrows, Home and End move, Enter and Space choose,
+// Escape closes.
 function onKey(event) {
   if (event.key === "Alt" && !isMac) document.body.classList.add("alt");
 

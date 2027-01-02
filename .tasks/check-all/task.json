@@ -1,7 +1,7 @@
 {
   "title": "Check everything",
-  "description": "Biome, the rules of the code and the syntax of the files, then go vet, the Go tests and the tests of the page. Stops at the first one that fails.",
+  "description": "The checker of the rules is tested first, then Biome, the rules of the code, the syntax of the files and the formatting of the Go files, then go vet, the tests of the page and the Go tests. Stops at the first one that fails.",
   "group": "Check",
   "order": 0,
-  "steps": ["biome-lint", "check-rules", "check-syntax", "go-vet", "go-test", "npm-test"]
+  "steps": ["test-rules", "biome-lint", "check-rules", "check-syntax", "check-gofmt", "go-vet", "npm-test", "go-test"]
 }

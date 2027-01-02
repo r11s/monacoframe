@@ -29,6 +29,7 @@ export function previewColors() {
   return colors;
 }
 
+// What the preview needs to show the active tab: kind, text, colors, font size and the place in the text.
 export function previewRequest() {
   return {
     kind: previewKindOfTab(),

@@ -178,6 +178,8 @@ export async function reveal(path) {
   element.focus();
 }
 
+// Reads the entries of a folder into `lists`. On an error the listener is told and the folder stays empty; the answer says
+// if it worked.
 async function load(path) {
   const result = await fileOps.listDir(path);
   if (result.err) {
@@ -191,6 +193,8 @@ async function load(path) {
 
 // --- Display ---
 
+// Puts the entries of a folder, and of the folders that are open in it, into `rows`, depth first; the field for a new name
+// comes first in its folder.
 function collect(path, depth) {
   // The row for the name of a new item comes first in its folder.
   if (edit && edit.kind !== "rename" && same(edit.dir, path)) {
@@ -221,6 +225,7 @@ function nameField() {
       if (note?.classList.contains("row-note")) note.remove();
     }
   }
+  // Enter takes the name, Escape stops.
   function onKeydown(event) {
     event.stopPropagation();
     if (event.key === "Enter") {
@@ -574,6 +579,7 @@ function menuFor(index) {
   return items;
 }
 
+// The context menu of a row: at the mouse, or (from the keyboard) at the row that has the focus.
 function onContext(event) {
   event.preventDefault();
   event.stopPropagation();
@@ -598,6 +604,8 @@ function onContext(event) {
 
 // --- Keys ---
 
+// Keys of the tree: Ctrl or Cmd with C, X and V for files, the shortcuts for the path and the file manager, and the
+// movement with the arrows, Home, End, Enter, F2 and Delete.
 function onKey(event) {
   if (edit) return;
   const index = rowIndex(focusPath);

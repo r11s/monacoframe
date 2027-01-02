@@ -43,6 +43,7 @@ export function close(ran = false) {
   if (!ran && before && before.isConnected && before.focus) before.focus();
 }
 
+// Opens a context menu at x, y with the items (an entry, or "-" for a line); nothing opens when no item can be chosen.
 export function show(x, y, items) {
   close();
   if (!hasSelectable(items)) return;
@@ -124,6 +125,7 @@ export function show(x, y, items) {
   function closeMenu() {
     close();
   }
+  // Keys in the open menu: the arrows, Home and End move, Enter and Space choose, Escape closes; any other key closes it too.
   function key(event) {
     if (event.key === "Shift" || event.key === "Alt" || event.key === "Control" || event.key === "Meta") return;
     const handled = ["ArrowDown", "ArrowUp", "Home", "End", "Enter", " ", "Escape"].includes(event.key);

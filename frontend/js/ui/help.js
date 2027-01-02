@@ -88,6 +88,8 @@ function button(label, onClick) {
   return node;
 }
 
+// Draws the list of the plugins with the buttons to switch them on or off, remove and install, and the line with the
+// answer of the last job.
 function renderPlugins() {
   const { plugins, folder, actions } = pluginsView;
   body.replaceChildren();

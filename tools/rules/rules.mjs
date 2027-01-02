@@ -2,6 +2,7 @@
 // list of { rule, message, offset }. There is no way to switch a rule off in the code: a rule that does not fit is
 // changed in the documents.
 
+import { checkComments } from "./comments.mjs";
 import { tokenize } from "./lexer.mjs";
 import { checkNames } from "./names.mjs";
 import { closingParen, isAccess, isKeyword, isName, isPunct, isText } from "./tokenutil.mjs";
@@ -9,6 +10,7 @@ import { closingParen, isAccess, isKeyword, isName, isPunct, isText } from "./to
 export const MESSAGES = {
   F1: "a function has a name: function name() { ... } (no arrow, no function without a name)",
   F5: "no class, no this, no super",
+  F7: "a function of 10 lines or more has a comment directly above it: one sentence, in English, what it does and why",
   F6: "a name has at least three letters (short names that are fine: see SHORT_NAMES in tools/rules/names.mjs)",
   L2: "only for loops: no while, do, for...in, and no forEach, map, filter, find, some, every, reduce",
   E3: "no .then, .catch, .finally: use async function and await",
@@ -22,7 +24,7 @@ export const MESSAGES = {
 };
 
 // Rules that are advice: they are shown, but they do not stop the check (docs/dev/rules/README.md).
-export const ADVICE = new Set(["F6", "T2"]);
+export const ADVICE = new Set(["F6", "F7", "T2"]);
 
 // Methods that take a function and loop (L2) or chain (E3).
 const LOOP_METHODS = new Set([
@@ -123,6 +125,7 @@ function isLongMarkup(token) {
   return HTML_TAG.test(token.value) || CSS_BLOCK.test(token.value);
 }
 
+// Goes through the tokens and notes every violation that the tokens show; the ${...} of a template are checked the same way.
 function checkTokens(tokens, found, source) {
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
@@ -180,6 +183,7 @@ export function checkSource(source) {
   const tokens = tokenize(source);
   checkTokens(tokens, found, source);
   checkNames(tokens, function addName(rule, token) { add(found, rule, token); });
+  checkComments(tokens, source, function addComment(token) { add(found, "F7", token); });
   found.sort(byOffset);
   return found;
 }

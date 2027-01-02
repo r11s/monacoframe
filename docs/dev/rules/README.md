@@ -23,6 +23,7 @@ use what we learn here.
 | Text to number | `Number(input)`, no `parseInt`, `parseFloat` or `+input` (T8) |
 | Tidying | no unused names (T7), a `catch` that does nothing says why (E4) |
 | Names | three letters at least (F6, advice) |
+| Comments | one sentence, English, directly above a function; always for 10 lines or more (F7, advice) |
 | Modules | no import cycles, only `app/` knows `backend.js` (M3) |
 
 There is no exception for `class`: nothing in the window needs one. `new` stays for what is built in (`Date`, `Map`).
@@ -51,7 +52,7 @@ Each rule has an id (`F1`, `L2`, ...), the rule itself, the reason in one or two
 - **Status** is `decided` or `proposal`. A proposal is not binding yet; it is written down so that it can be said yes
   or no to.
 - **Advice** is a rule that is shown and does not stop the check (`status: decided, advice`). It is for rules whose value
-  is reading, not protection against faults: F6 and T2. Every other rule must hold.
+  is reading, not protection against faults: F6, F7 and T2. Every other rule must hold.
 - **Checked by** says who finds a violation: a rule of Biome, our own checker, a test, or the review of a change.
   A rule that nothing checks is marked `review`.
 
@@ -70,9 +71,10 @@ Each rule has an id (`F1`, `L2`, ...), the rule itself, the reason in one or two
     node tools/test-rules.mjs                      the tests of the checker (also part of npm test)
     node tools/check-syntax.mjs                    the syntax of HTML, CSS, Markdown, JSON, SVG and their links (C8)
     node tools/test-syntax.mjs                     the tests of that checker (also part of npm test)
+    node tools/check-gofmt.mjs                     the Go files are formatted like gofmt wants (lists, changes nothing)
     biome lint frontend/js                         Biome, with biome.json (the program Biome 2.6.12 is needed)
 
-In TaskFrame: the tasks "Rules of the code", "Syntax of the files" and "Biome", and as steps of "Check everything". More in
+In TaskFrame: the tasks "Rules of the code", "Syntax of the files", "Go formatting" and "Biome", and as steps of "Check everything". More in
 [checks.md](checks.md).
 
 ## Order of work

@@ -82,6 +82,7 @@ export async function save(tab = state.active) {
   return true;
 }
 
+// Asks for a file name and writes the tab there. A tab that already shows that file is closed: this one replaces it.
 export async function saveAs(tab = state.active) {
   if (!tab || tab.picture || tab.binary) return false;
   const result = await backend.saveAs(tab.name, view.text(tab.buffer), tab.bom);

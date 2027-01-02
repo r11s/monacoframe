@@ -43,6 +43,7 @@ function cellsOf(line) {
   return inner.split(/(?<!\\)\|/).length;
 }
 
+// Every row of a table has as many cells as its header, or the row is named.
 function checkTable(token, at, text, found) {
   const header = cellsOf(token.raw.split("\n")[0]);
   const lines = token.raw.split("\n");
@@ -73,6 +74,7 @@ function checkToken(token, at, state) {
   }
 }
 
+// The lists of tokens inside a token: its own tokens, the items of a list, the cells of a table.
 function tokensBelow(token) {
   const below = [];
   if (token.tokens) below.push(token.tokens);

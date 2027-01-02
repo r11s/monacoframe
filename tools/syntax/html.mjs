@@ -148,6 +148,7 @@ function noteAttributes(token, state, text) {
   }
 }
 
+// An id must not be empty, must not have a space, and must be the only one of its name in the file.
 function noteId(attr, state, text) {
   if (attr.value === "" || /\s/.test(attr.value)) {
     state.found.push({ offset: attr.offset, code: "SH8", message: `the id "${attr.value}" is empty or has a space` });
@@ -184,6 +185,7 @@ function inSvg(stack) {
   return false;
 }
 
+// A start tag: notes its attributes and what the page needs (title, charset), and opens it on the stack unless it has no end.
 function openTag(token, state, text, xml) {
   noteAttributes(token, state, text);
   if (token.tag === "title") state.sawTitle = true;
@@ -206,6 +208,7 @@ function hasAttribute(attrs, name) {
   return false;
 }
 
+// An end tag: it closes the nearest open tag of its name. Tags in between that HTML lets stay open are fine, others are named.
 function closeTag(token, state, text, xml) {
   if (!xml && VOID_TAGS.has(token.tag)) {
     state.found.push({ offset: token.offset, code: "SH10", message: `</${token.tag}>: ${token.tag} has no end tag` });

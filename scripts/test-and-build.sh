@@ -10,17 +10,6 @@ mode=${1:-all}
 case "$mode" in all | tests | build) ;; *) echo "Usage: $0 [tests|build]" >&2; exit 2 ;; esac
 
 if [ "$mode" != build ]; then
-  if command -v node > /dev/null 2>&1; then
-    echo "== Tests of the interface (npm test)"
-    npm test
-    echo "== Rules of the code (node tools/check-rules.mjs)"
-    node tools/check-rules.mjs
-    echo "== Syntax of the files (node tools/check-syntax.mjs)"
-    node tools/check-syntax.mjs
-  else
-    echo "Node.js not found: the tests of the interface are skipped."
-  fi
-
   # The Go tests need what the build needs (cgo, GTK on Linux): the same settings as the build scripts.
   gobin=go
   tags=production
@@ -37,8 +26,28 @@ if [ "$mode" != build ]; then
     export CGO_ENABLED=1
     export CGO_CFLAGS="-O2 -g -Wno-deprecated-declarations"
   fi
+
+  # The order is the one of the task "Check everything": the quick checks first, the slow tests last.
+  if command -v node > /dev/null 2>&1; then
+    echo "== Tests of the checker of the rules (node tools/test-rules.mjs)"
+    node tools/test-rules.mjs
+    echo "== Rules of the code (node tools/check-rules.mjs)"
+    node tools/check-rules.mjs
+    echo "== Syntax of the files (node tools/check-syntax.mjs)"
+    node tools/check-syntax.mjs
+    echo "== Go formatting (node tools/check-gofmt.mjs)"
+    GOFMT="$(dirname "$gobin")/gofmt"
+    [ "$gobin" = go ] && GOFMT=gofmt
+    GOFMT="$GOFMT" node tools/check-gofmt.mjs
+  else
+    echo "Node.js not found: the checks and the tests of the interface are skipped."
+  fi
   echo "== go vet"
   "$gobin" vet -tags "$tags" ./...
+  if command -v node > /dev/null 2>&1; then
+    echo "== Tests of the interface (npm test)"
+    npm test
+  fi
   echo "== go test"
   "$gobin" test -count=1 -tags "$tags" ./...
   echo "All tests passed."

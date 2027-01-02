@@ -105,10 +105,10 @@ export function goToLine(line) {
   editor.focus();
 }
 
-// The entries that menubar.js adds to the context menu of the editor. items: [{ id, label, when, run }]; "when"
-// names a condition (setCondition) under which the entry is there. Called again when the language changes.
 let menuActions = [];
 const conditions = {};
+// The entries that menubar.js adds to the context menu of the editor. items: [{ id, label, when, run }]; "when"
+// names a condition (setCondition) under which the entry is there. Called again when the language changes.
 export function setMenuActions(items) {
   for (const action of menuActions) action.dispose();
   const actions = [];

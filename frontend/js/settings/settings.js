@@ -233,6 +233,7 @@ function buildRow(item) {
       custom.hidden = true;
       const problem = element("p", "set-error", t("fontInvalid"));
       problem.hidden = true;
+      // A font from the list is used at once; the entry for an own font shows the field for its name.
       function onFont() {
         problem.hidden = true;
         if (control.value === own) {

@@ -1,0 +1,13 @@
+{
+  "title": "Go formatting",
+  "description": "Stops when a Go file is not formatted the way gofmt wants (tools/check-gofmt.mjs). It lists the files and changes nothing; the task gofmt in the group Go shows the same list without stopping.",
+  "group": "Check",
+  "order": 7,
+  "command": [
+    "node",
+    "tools/check-gofmt.mjs"
+  ],
+  "when": {
+    "exists": "tools/check-gofmt.mjs"
+  }
+}

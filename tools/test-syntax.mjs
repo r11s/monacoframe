@@ -345,6 +345,7 @@ function onlyEngineCodes(lines) {
 
 // ---------- The codes: the code, the tests and the document say the same ----------
 
+// The codes (SH1 ...) that the tools of the syntax check name.
 function codesInSource() {
   const codes = new Set();
   const files = [path.join(root, "tools", "check-syntax.mjs")];

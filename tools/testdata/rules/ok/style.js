@@ -66,3 +66,15 @@ const words = `id class style transform viewBox preserveAspectRatio
   marker-start marker-mid marker-end paint-order mix-blend-mode
   image-rendering color-interpolation color-interpolation-filters
   font-family font-size font-style font-weight font-variant`;
+
+// A function of ten lines with its comment directly above it.
+export function documented() {
+  work();
+  work();
+  work();
+  work();
+  work();
+  work();
+  work();
+  work();
+}

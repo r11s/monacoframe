@@ -203,6 +203,9 @@ function setsAddress(attrs) {
   return false;
 }
 
+// Takes out of an SVG what could run code or load something from outside (scripts, event handlers, foreign content,
+// outside addresses, animations), and counts what it took: { ok, text, found, dangerous, changed }. A text that is no
+// SVG comes back unchanged with ok: false.
 export function cleanSvg(text) {
   const source = String(text);
   const tokens = tokenize(source);

@@ -25,6 +25,7 @@ function problem(message, at) {
   return error;
 }
 
+// Formats the text: gives { text }, or { error, line, column } where the text is no JSON (the top of the file says how).
 export function formatJson(text, indent = "  ") {
   let at = 0;
   function skip() {
@@ -55,6 +56,7 @@ export function formatJson(text, indent = "  ") {
     throw problem(`${what}, a string is needed`, at);
   }
 
+  // Reads one value and gives it back formatted; depth is how deep it lies, for the indent and for the limit.
   function value(depth) {
     if (depth > MAX_DEPTH) throw problem("nested too deeply", at);
     skip();

@@ -40,6 +40,9 @@ not names of ours (`colors.bg`, `{ fg: ... }`), because other code decides them.
 Since 2026-12-31 · decided 2027-01-02 · review by 2027-06-30 · status: decided, advice (shown, it does not stop the check) · checked by: our own checker
 
 **F7. Comments are English, one sentence above a function.** The sentence says what the function does and, when it is not
-obvious, why.
+obvious, why. It stands directly above the function (no blank line in between), and it is one to three lines long.
+A function of 10 lines or more (from `function` to its last `}`) always has it. Short functions (a getter, a one-line
+wrapper of a call) need one only when the name does not say enough.
 
-Since 2026-12-31 · decided 2027-01-02 · review by 2027-06-30 · status: decided · checked by: review (English and the reason cannot be checked by a program)
+Since 2026-12-31 · decided 2027-01-02 · review by 2027-06-30 · status: decided, advice (since 2027-01-02) · checked by: our own
+checker for the comment above a function of 10 lines or more; review for English and for the reason (no program can read that)

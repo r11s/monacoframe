@@ -128,6 +128,8 @@ async function onAbout() {
   help.showAbout(await backend.version());
 }
 
+// Starts the window: the plugins, schemes and settings first, then the parts of the page, then the last session and what
+// the command line names.
 export async function main() {
   tabbar.close = closeTab; // the tab bar knows nothing of the modules that close tabs and make menus
   tabbar.menu = tabMenu;

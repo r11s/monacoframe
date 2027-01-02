@@ -1,0 +1,13 @@
+{
+  "title": "Tests of the rule checker",
+  "description": "The tests of our own checker (tools/test-rules.mjs): every rule, the lexer, the baseline and the command. It runs first, because the checks after it can only be trusted when the checker itself is right.",
+  "group": "Check",
+  "order": 4,
+  "command": [
+    "node",
+    "tools/test-rules.mjs"
+  ],
+  "when": {
+    "exists": "tools/test-rules.mjs"
+  }
+}

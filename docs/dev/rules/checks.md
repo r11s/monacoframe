@@ -19,8 +19,8 @@ lexer, every rule with small pieces of code, the baseline and the command (TS5).
 code is added with it. The test was itself checked by sabotage: 16 faults built into the checker were all found.
 
 **C4. The existing checks get the rule checks as a step.** The TaskFrame tasks `check-all` and `check-window` (in
-`.tasks/`) run `biome-lint`, `check-rules` and `check-syntax` in front of `go-vet`, `go-test` and `npm-test` (and the browser tests)
-and stop at the first one that fails, so a broken rule stops the build like a red test does. `npm test` also runs
+`.tasks/`) run the checks in the order of C9 and stop at the first one that fails, so a broken rule stops the build like a
+red test does. `npm test` also runs
 `tools/test-rules.mjs` and `tools/test-syntax.mjs`. The scripts `scripts/test-and-build.*` run the checkers of the rules and of the syntax after `npm test`; Biome is
 not part of them, because it is a program of its own and not everybody has it.
 
@@ -34,7 +34,7 @@ have none. The check fails when a file has more violations of a rule than the ba
 file is converted the baseline is empty and the file is deleted. `node tools/check-rules.mjs --list` shows every
 violation, whatever the baseline says; `node tools/check-rules.mjs <file or folder>` checks only that place.
 
-**C7. A rule is a must or advice.** F6 and T2 are advice (the set `ADVICE` in `tools/rules/rules.mjs`): `check-rules` shows
+**C7. A rule is a must or advice.** F6, F7 and T2 are advice (the set `ADVICE` in `tools/rules/rules.mjs`): `check-rules` shows
 them in a list after the summary line and with `--list`, but they never fail the check and they are not in the baseline.
 Every other rule must hold. The new code of the checker itself follows advice as well (a test says so).
 
@@ -65,8 +65,26 @@ fixed), so a syntax error is fixed, not counted. The tests are `tools/test-synta
 (`ok/` must pass, `bad/` must be found at the lines of the test); every code below is provoked by a test, and a test
 compares this list with the codes in the tool.
 
+**C9. The order of the checks: what is quick and reads first, what is slow last.** The tasks `check-all`, `check-window` and
+`release` and the scripts `scripts/test-and-build.*` run the steps in this order and stop at the first failure:
+
+| Step | Task | Why here |
+| --- | --- | --- |
+| 1 | `test-rules` | the checker of the rules itself: when it is wrong, the checks after it mean nothing |
+| 2 | `biome-lint` | only reads `frontend/js`, finds faults |
+| 3 | `check-rules` | only reads, our rules of the code |
+| 4 | `check-syntax` | only reads, the syntax of HTML, CSS, Markdown, JSON, SVG and their links |
+| 5 | `check-gofmt` | only reads, the formatting of the Go files (`tools/check-gofmt.mjs`, it lists and changes nothing) |
+| 6 | `go-vet` | looks for mistakes in the Go code, without running it |
+| 7 | `npm-test` | the tests of the page; they run the code, and also the tests of both checkers again (so that `npm test` is complete alone) |
+| 8 | `go-test` | the Go tests, the slowest of the steps without a browser |
+| 9 | `npm-test-browser` (window) or `build` (release) | the window in Chromium, or the build that only happens when all was green |
+
+What only reads comes before what runs code, and what is cheap before what is expensive. The scripts have no Biome step
+(it is a program of its own), and they skip the steps that need Node when Node is missing.
+
 Since 2026-12-31 · review by 2027-06-30 · status: decided (C1 to C6); built on 2026-12-31 (checker, `testdata/`, the tasks,
-`biome.json`). C7 decided 2027-01-02. C8 decided and built 2027-01-02.
+`biome.json`). C7 decided 2027-01-02. C8 decided and built 2027-01-02. C9 decided and built 2027-01-02.
 
 ## The codes of the syntax check
 

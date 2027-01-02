@@ -36,6 +36,7 @@ export function lineStartsOf(source) {
   return starts;
 }
 
+// The line and column (both from 1) of an offset, found by halving the list of the line starts.
 export function positionOf(starts, offset) {
   let low = 0;
   let high = starts.length - 1;
@@ -47,6 +48,7 @@ export function positionOf(starts, offset) {
   return { line: low + 1, column: offset - starts[low] + 1 };
 }
 
+// Moves `state.at` over blanks and comments, so that the next token starts at a token.
 function skipSpaceAndComments(state) {
   const source = state.source;
   for (; state.at < source.length; ) {
@@ -65,6 +67,7 @@ function skipSpaceAndComments(state) {
   }
 }
 
+// Reads a string in quotes; a backslash takes the next character with it.
 function readString(state) {
   const source = state.source;
   const quote = source[state.at];
@@ -82,6 +85,7 @@ function readString(state) {
   return { type: "string", value: source.slice(start, state.at), offset: start };
 }
 
+// Reads a template (a text in backticks): its tokens are kept for every ${...} in it, and the text between stays one token.
 function readTemplate(state) {
   const source = state.source;
   const start = state.at;
@@ -129,6 +133,7 @@ function regexAllowed(previous) {
   return false;
 }
 
+// Reads an operator or a bracket: the longest one that fits.
 function readPunct(state) {
   const source = state.source;
   for (const text of PUNCTUATORS) {
@@ -143,6 +148,7 @@ function readPunct(state) {
   return token;
 }
 
+// Reads the next token at `state.at`: a string, a template, a number, a regular expression, a name or an operator.
 function readToken(state, previous) {
   const source = state.source;
   const char = source[state.at];

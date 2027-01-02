@@ -80,6 +80,7 @@ function compute() {
   return result;
 }
 
+// Fills the list with the matches, or with one line that says why there is none, and marks the chosen line.
 function render() {
   list.replaceChildren();
   shown = message ? [] : compute();

@@ -1,7 +1,7 @@
 {
   "title": "Check and build",
-  "description": "Biome, the rules of the code and the three checks, and when they all pass the build. Close MonacoFrame first. The MonacoFrame that is open keeps the old version until you start it again.",
+  "description": "All the checks of Check everything in the same order, and when they all pass the build. Close MonacoFrame first. The MonacoFrame that is open keeps the old version until you start it again.",
   "group": "Build",
   "order": 0,
-  "steps": ["biome-lint", "check-rules", "check-syntax", "go-vet", "go-test", "npm-test", "build"]
+  "steps": ["test-rules", "biome-lint", "check-rules", "check-syntax", "check-gofmt", "go-vet", "npm-test", "go-test", "build"]
 }

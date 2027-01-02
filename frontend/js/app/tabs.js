@@ -126,6 +126,8 @@ function settingsItem() {
   return item;
 }
 
+// Builds the tab bar: a tab for each file (with its folder when two files have the same name), and at the end the tab
+// of the settings page when that is shown.
 export function renderTabs() {
   const bar = $("tabs");
   bar.replaceChildren();
@@ -203,6 +205,8 @@ export function showPosition({ line, column }) {
   remember(CURSOR_DELAY); // the cursor moves all the time: save it calmly
 }
 
+// Makes the tab the active one and shows it. While a session is restored only the editor switches: the bar, the page and
+// the title are made once at the end.
 export function show(tab) {
   clearError();
   settings.close(); // the page of the settings makes room

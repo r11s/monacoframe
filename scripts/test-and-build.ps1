@@ -26,15 +26,21 @@ function Step($title, [scriptblock]$command) {
 }
 
 if (-not $SkipTests) {
-    # The tests of the interface (fuzzy search, logic, Vim coloring) need Node.js.
-    if (Get-Command node -ErrorAction SilentlyContinue) {
-        Step 'Tests of the interface (npm test)' { npm --prefix $root test }
+    # The order is the one of the task "Check everything": the quick checks first, the slow tests last.
+    # The checks and the tests of the interface need Node.js.
+    $haveNode = [bool](Get-Command node -ErrorAction SilentlyContinue)
+    if ($haveNode) {
+        Step 'Tests of the checker of the rules (node tools/test-rules.mjs)' { node (Join-Path $root 'tools/test-rules.mjs') }
         Step 'Rules of the code (node tools/check-rules.mjs)' { node (Join-Path $root 'tools/check-rules.mjs') }
         Step 'Syntax of the files (node tools/check-syntax.mjs)' { node (Join-Path $root 'tools/check-syntax.mjs') }
+        Step 'Go formatting (node tools/check-gofmt.mjs)' { node (Join-Path $root 'tools/check-gofmt.mjs') }
     } else {
-        Write-Host "Node.js not found: the tests of the interface are skipped." -ForegroundColor Yellow
+        Write-Host "Node.js not found: the checks and the tests of the interface are skipped." -ForegroundColor Yellow
     }
     Step 'go vet' { go -C $root vet ./... }
+    if ($haveNode) {
+        Step 'Tests of the interface (npm test)' { npm --prefix $root test }
+    }
     Step 'go test' { go -C $root test -count=1 ./... }
     Write-Host ""
     Write-Host "All tests passed." -ForegroundColor Green
