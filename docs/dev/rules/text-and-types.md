@@ -14,7 +14,7 @@ call. What has to be calculated is calculated first and gets a name:
     const left = Math.max(0, Math.min(x, maxLeft));
     list.style.left = `${left}px`;
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker (`tools/check-rules.mjs`)
+Since 2026-12-31 · review by 2027-06-30 · status: decided, advice (shown, it does not stop the check) · checked by: our own checker (`tools/check-rules.mjs`)
 
 **T3. Calculations only with numbers.** `+`, `-`, `*`, `/` are used between numbers. Numbers and text are not mixed;
 a number that goes into a text goes in through a template (T1).
@@ -38,3 +38,12 @@ Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome
 
 Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: Biome `noUnusedVariables`,
 `noUnusedImports`, `noUnreachable`
+
+**T8. Text becomes a number with `Number(...)`.** `Number(text)`, and for a hexadecimal number ``Number(`0x${digits}`)``
+after the digits were checked (a pattern like `/^[0-9a-f]+$/i`). `parseInt` and `parseFloat` read as much as they can and
+leave the rest: `parseInt("12abc")` is `12`, and a `+text` in front of a name is easy to overlook. `Number` gives `NaN` for a
+text that is not a number, and `Number.isNaN` finds it. Mind that `Number("")` is `0`: a text that may be empty is
+checked first.
+
+Since 2027-01-02 · decided 2027-01-02 · review by 2027-06-30 · status: decided · checked by: our own checker (`parseInt`,
+`parseFloat`, a `+` in front of a value)

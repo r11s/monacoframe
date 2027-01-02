@@ -928,6 +928,41 @@ const sv = await import(pathToFileURL(path.join(js, "preview", "svgprofile.js"))
   ok(page.includes("img-src data:") && page.includes("default-src 'none'") && page.includes('alt="a&quot;&lt;b&gt;"') && !page.includes("<svg"), "svg page: strict policy, escaped alt, the text only as data");
 }
 
+// ---------- Templates (template.js, frontend/templates/) ----------
+
+const tpl = await import(pathToFileURL(path.join(js, "preview", "template.js")));
+const templateFolder = path.join(root, "frontend", "templates");
+const readTemplate = async address => readFileSync(path.join(root, "frontend", address), "utf8");
+const throwsWith = (run, pattern, message) => { assert.throws(run, pattern, message); checks++; };
+{
+  throwsWith(() => tpl.templateText("code-page"), /not loaded/, "a template that is not loaded says so");
+  eq(tpl.fill("a {{x}} b {{y}} {{x}}", { x: 1, y: "two" }), "a 1 b two 1", "places are filled, also the same one twice");
+  eq(tpl.fill("{{a}}{{b}}", { a: "{{b}}", b: "B" }), "{{b}}B", "one pass: a place in a value stays");
+  eq(tpl.fill("<{{a}}>", { a: "$& $1 $` $'" }), "<$& $1 $` $'>", "the signs of replace() mean nothing in a value");
+  eq(tpl.fill("a { b: {{x}}; }\n{{ink}}}", { x: 1, ink: "" }), "a { b: 1; }\n}", "one brace of CSS is no place; a place before a closing brace");
+  eq(tpl.fill("a { b: {{x}}; }\n{{ink}}}", { x: 1, ink: "c {}\n" }), "a { b: 1; }\nc {}\n}", "the place with a value");
+  throwsWith(() => tpl.fill("{{a}} {{b}}", { a: 1 }), /no value for \{\{b\}\}/, "a place without a value");
+  throwsWith(() => tpl.fill("{{a}}", { a: 1, z: 2 }), /no place for the value z/, "a value without a place");
+  throwsWith(() => tpl.fill("{{ a }}", { a: 1 }), /no place like/, "a {{ that is no place");
+  throwsWith(() => tpl.fill("{{constructor}}", {}), /no value for/, "the names of Object are no values");
+
+  await tpl.loadTemplates(readTemplate);
+  const files = readdirSync(templateFolder).filter(name => name.endsWith(".html")).map(name => name.slice(0, -5)).sort();
+  eq([...tpl.TEMPLATE_NAMES].sort(), files, "TEMPLATE_NAMES and the files of frontend/templates/ are the same");
+  for (const name of files) {
+    const text = tpl.templateText(name);
+    const names = [...new Set([...text.matchAll(/\{\{(\w+)\}\}/g)].map(found => found[1]))];
+    ok(names.length > 0, `${name}: has places`);
+    const values = Object.fromEntries(names.map(place => [place, "x"]));
+    ok(!tpl.fill(text, values).includes("{{"), `${name}: every place is filled, no {{ is left`);
+    ok(text.startsWith("<!DOCTYPE html>") && text.endsWith("</html>\n"), `${name}: a whole page`);
+  }
+  let message = "";
+  try { await tpl.loadTemplates(async () => { throw new Error("gone"); }); } catch (error) { message = String(error); }
+  ok(message.includes("gone"), "a file that cannot be read stops the start with its error");
+  await tpl.loadTemplates(readTemplate);
+}
+
 // ---------- Page for printing (export.js) ----------
 
 const ex = await import(pathToFileURL(path.join(js, "preview", "export.js")));

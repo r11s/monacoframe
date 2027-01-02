@@ -1,11 +1,12 @@
 // export.js: the page of a text with its colors and line numbers, to print or save as PDF in the browser
-// (View > Show as HTML). Pure: the pieces come from view.js (coloredLines), the page goes to Go
+// (View > Show as HTML). Pure (the template is read at the start, template.js): the pieces come from view.js (coloredLines), the page goes to Go
 // (WebService.ShowPage), which shows it in the browser. For the printer the page is black on white; with a
 // dark color scheme the colors are left out too (they are made for a dark background), a light scheme
-// keeps them.
+// keeps them. The page itself is frontend/templates/code-page.html.
 
 import { clamp } from "../clamp.js";
 import { defaultStack } from "../settings/fonts.js";
+import { fill, templateText } from "./template.js";
 
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 
@@ -62,36 +63,5 @@ export function codePage({ title, lines, colors = {}, dark = false, fontSize = 1
   const printInk = dark ? "  .c span { color: #000 !important; }\n" : "";
   const size = clamp(Number(fontSize) || 14, 8, 40);
   const family = String(fontFamily).replace(/[;{}<>\\]/g, " ");
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${pageTitle}</title>
-<style>
-html { background: ${background}; }
-body { margin: 0; padding: 16px 24px 32px; background: ${background}; color: ${foreground};
-  font: ${size}px/1.45 ${family}; }
-h1 { font: 600 14px/1.3 system-ui, "Segoe UI", sans-serif; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid ${number}; }
-.l { display: flex; min-height: 1.45em; }
-.n { flex: none; width: ${width}ch; text-align: right; padding-right: 1.2em; color: ${number}; user-select: none; }
-.c { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: ${tabSize}; }
-${ruleText}
-@media print {
-  html, body { background: #fff !important; color: #000 !important; }
-  body { padding: 0; font-size: 9.5pt; }
-  h1 { color: #000; border-color: #999; }
-  .n { color: #666 !important; }
-  .l { break-inside: avoid; }
-${printInk}}
-</style>
-</head>
-<body>
-<h1>${pageTitle}</h1>
-<div class="code">
-${body}
-</div>
-</body>
-</html>
-`;
+  return fill(templateText("code-page"), { title: pageTitle, background, foreground, size, family, number, width, tabSize, ruleText, printInk, body });
 }

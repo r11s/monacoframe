@@ -1,10 +1,11 @@
 // Checks the JavaScript of the window against the rules of docs/dev/rules/ that Biome does not know.
 //
 //   node tools/check-rules.mjs                    check frontend/js against the baseline
-//   node tools/check-rules.mjs --list             list every violation, ignore the baseline
+//   node tools/check-rules.mjs --list             list every violation (advice too), ignore the baseline
 //   node tools/check-rules.mjs --write-baseline   write tools/rules-baseline.json (the numbers can only go down)
 //   node tools/check-rules.mjs path ...           check these files or folders instead of frontend/js
 //
+// Advice (F6, T2) is shown but never fails the check.
 // Exit code: 0 all is well, 1 a rule is broken (or more often than the baseline allows), 2 the call is wrong.
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -12,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { compare, countByFile, formatBaseline, nextBaseline } from "./rules/baseline.mjs";
 import { lineStartsOf, positionOf } from "./rules/lexer.mjs";
-import { checkSource, MESSAGES } from "./rules/rules.mjs";
+import { ADVICE, checkSource, MESSAGES } from "./rules/rules.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const baselineFile = path.join(root, "tools", "rules-baseline.json");
@@ -61,6 +62,17 @@ function violationsOf(files) {
   return all;
 }
 
+// The violations of the rules that must hold, and those of the rules that are advice (ADVICE in rules.mjs).
+function splitByLevel(violations) {
+  const must = [];
+  const advice = [];
+  for (const violation of violations) {
+    if (ADVICE.has(violation.rule)) advice.push(violation);
+    else must.push(violation);
+  }
+  return { must, advice };
+}
+
 // The baseline, or null when there is none yet (then every file allows no violation).
 function readBaseline() {
   if (!existsSync(baselineFile)) return null;
@@ -68,7 +80,8 @@ function readBaseline() {
 }
 
 function printViolation(violation) {
-  console.log(`${violation.file}:${violation.line}:${violation.column}  ${violation.rule}  ${violation.message}`);
+  const level = ADVICE.has(violation.rule) ? "(advice) " : "";
+  console.log(`${violation.file}:${violation.line}:${violation.column}  ${violation.rule}  ${level}${violation.message}`);
 }
 
 function totalsOf(violations) {
@@ -80,7 +93,8 @@ function totalsOf(violations) {
 function printTotals(violations) {
   const totals = totalsOf(violations);
   for (const rule of Object.keys(MESSAGES)) {
-    if (totals[rule]) console.log(`  ${rule}: ${totals[rule]}`);
+    const level = ADVICE.has(rule) ? " (advice)" : "";
+    if (totals[rule]) console.log(`  ${rule}: ${totals[rule]}${level}`);
   }
 }
 
@@ -96,16 +110,17 @@ function main() {
     }
   }
   const files = filesOf(places.length > 0 ? places : ["frontend/js"]);
-  const violations = violationsOf(files);
+  const everything = violationsOf(files);
+  const { must, advice } = splitByLevel(everything);
 
   if (flags.includes("--list")) {
-    for (const violation of violations) printViolation(violation);
-    console.log(`${violations.length} violations in ${files.length} files`);
-    printTotals(violations);
-    return violations.length > 0 ? 1 : 0;
+    for (const violation of everything) printViolation(violation);
+    console.log(`${everything.length} violations in ${files.length} files`);
+    printTotals(everything);
+    return must.length > 0 ? 1 : 0;
   }
 
-  const counts = countByFile(violations);
+  const counts = countByFile(must);
   if (flags.includes("--write-baseline")) {
     const next = nextBaseline(counts, readBaseline());
     if (next.refused) {
@@ -115,19 +130,23 @@ function main() {
     }
     writeFileSync(baselineFile, formatBaseline(next.baseline));
     const fileCount = Object.keys(counts).length;
-    console.log(`baseline written: ${violations.length} violations in ${fileCount} files`);
+    console.log(`baseline written: ${must.length} violations in ${fileCount} files`);
     return 0;
   }
 
   const { above, below } = compare(counts, readBaseline() || {});
   for (const entry of above) {
-    for (const violation of violations) {
+    for (const violation of must) {
       if (violation.file === entry.file && violation.rule === entry.rule) printViolation(violation);
     }
     console.log(`${entry.file}: ${entry.rule} ${entry.count}, the baseline allows ${entry.allowed}`);
   }
-  console.log(`check-rules: ${violations.length} violations in ${files.length} files, ${above.length} above the baseline`);
-  printTotals(violations);
+  console.log(`check-rules: ${must.length} violations in ${files.length} files, ${above.length} above the baseline`);
+  printTotals(must);
+  if (advice.length > 0) {
+    console.log(`${advice.length} advice (they do not stop the check):`);
+    for (const violation of advice) printViolation(violation);
+  }
   if (below.length > 0 && above.length === 0) {
     console.log(`${below.length} entries are below the baseline: run with --write-baseline to lower it`);
   }

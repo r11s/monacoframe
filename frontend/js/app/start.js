@@ -7,6 +7,7 @@ import * as menu from "../ui/menu.js";
 import * as ownschemes from "../settings/ownschemes.js";
 import * as plugins from "../settings/plugins.js";
 import * as preview from "../preview/preview.js";
+import { loadTemplates } from "../preview/template.js";
 import { setLanguage } from "../i18n.js";
 import * as settings from "../settings/settings.js";
 import * as tree from "../ui/tree.js";
@@ -132,6 +133,7 @@ export async function main() {
   tabbar.menu = tabMenu;
   initKeys();
   await backend.windowKey(); // before the events: they name the window they are for
+  await loadTemplates(); // the pages that are made from a file (View > Show as HTML)
   plugins.init(backend.pluginFiles);
   ownschemes.init(backend.themeFiles);
   await plugins.load(); // before the settings: they may name a scheme of a plugin

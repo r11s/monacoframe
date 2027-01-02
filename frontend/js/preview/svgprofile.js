@@ -163,7 +163,7 @@ const NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 function seen(value) {
   function entity(whole, hex, dec, name) {
     if (name) return NAMED[name.toLowerCase()] ?? whole;
-    const code = hex ? parseInt(hex, 16) : parseInt(dec, 10);
+    const code = hex ? Number(`0x${hex}`) : Number(dec);
     return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
   }
   return value

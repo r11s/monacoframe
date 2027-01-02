@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { compare, countByFile, formatBaseline, nextBaseline } from "./rules/baseline.mjs";
 import { lineStartsOf, positionOf, tokenize } from "./rules/lexer.mjs";
 import { declaredNames } from "./rules/names.mjs";
-import { checkSource, MESSAGES } from "./rules/rules.mjs";
+import { ADVICE, checkSource, MESSAGES } from "./rules/rules.mjs";
 import { check, checksDone } from "./testhelp.mjs";
 
 const tools = path.dirname(fileURLToPath(import.meta.url));
@@ -162,6 +162,24 @@ const ruleCases = [
   { name: "var as a key", source: "const o = { var: 1 };", want: [] },
   { name: "var as a property", source: "o.var = 1;", want: [] },
 
+  // T8: text to number with Number
+  { name: "parseInt", source: "const n = parseInt(text, 10);", want: ["T8"] },
+  { name: "parseFloat", source: "const n = parseFloat(text);", want: ["T8"] },
+  { name: "Number.parseInt", source: "const n = Number.parseInt(text, 16);", want: ["T8"] },
+  { name: "unary plus after =", source: "const n = +text;", want: ["T8"] },
+  { name: "unary plus in a call", source: "use(+text, +other);", want: ["T8", "T8"] },
+  { name: "unary plus after return", source: "function go() { return +text; }", want: ["T8"] },
+  { name: "unary plus after a sum", source: "const n = a + +b;", want: ["T8"] },
+  { name: "unary plus after typeof", source: "const n = typeof +text;", want: ["T8"] },
+  { name: "unary plus before a text", source: 'const n = +"5";', want: ["T8"] },
+  { name: "text and unary plus", source: 'const n = "a" + +b;', want: ["T1", "T8"] },
+  { name: "Number", source: "const n = Number(text); const m = Number(`0x${pair}`);", want: [] },
+  { name: "a sum is no sign", source: "const n = a + b; const m = (a) + b; const k = list[0] + 1; const j = 1 + 2; const i = f(a) + g(b);", want: [] },
+  { name: "a sum after a bracket that closes", source: "const n = {} + 1; const m = [] + 1;", want: [] },
+  { name: "unary plus after case and throw", source: "switch (a) { case +b: break; } throw +c;", want: ["T8", "T8"] },
+  { name: "minus and the others are fine", source: "const n = -text; const m = !text; a += 1; i++; ++i; a--;", want: [] },
+  { name: "a name that is no call", source: "const o = { parseInt: 1 }; use(o.parseInt, parseFloat);", want: [] },
+
   // What the lexer must not mix up
   { name: "slashes in a text", source: 'const u = "http://x";\nwhile (a) {}', want: ["L2"] },
   { name: "quote in a regular expression", source: 'const q = /"/;\nwhile (x) {}', want: ["L2"] },
@@ -224,6 +242,7 @@ const seen = new Set(["F6"]);
 for (const item of ruleCases) {
   for (const rule of item.want) seen.add(rule);
 }
+check("advice is a rule that exists", [...ADVICE].sort(), ["F6", "T2"]);
 check("every rule has a case here", [...seen].sort(), Object.keys(MESSAGES).sort());
 for (const rule of Object.keys(MESSAGES)) check(`message of ${rule}`, MESSAGES[rule].length > 10, true);
 
@@ -385,6 +404,12 @@ const commandCases = [
   { name: "bad code is listed", args: ["--list", path.join(testdata, "bad", "types.js")], code: 1, has: "types.js:2:7  T4" },
   { name: "good code passes", args: [path.join(testdata, "ok")], code: 0, has: "0 violations in 1 files" },
   { name: "good code is listed as clean", args: ["--list", path.join(testdata, "ok")], code: 0, has: "0 violations" },
+  { name: "advice does not stop", args: [path.join(testdata, "bad", "names.js")], code: 0, has: "0 above the baseline" },
+  { name: "advice is shown", args: [path.join(testdata, "bad", "names.js")], code: 0, has: "5 advice (they do not stop the check)" },
+  { name: "advice is named in the output", args: [path.join(testdata, "bad", "names.js")], code: 0, has: "names.js:2:7  F6  (advice) " },
+  { name: "advice is marked in the list", args: ["--list", path.join(testdata, "bad", "names.js")], code: 0, has: "F6  (advice) " },
+  { name: "advice does not hide a rule that must hold", args: [path.join(testdata, "bad", "text.js")], code: 1, has: "5 advice" },
+  { name: "T8 is listed", args: ["--list", path.join(testdata, "bad", "numbers.js")], code: 1, has: "numbers.js:2:15  T8" },
   { name: "an unknown option", args: ["--nothing"], code: 2, has: "unknown option --nothing" },
 ];
 for (const item of commandCases) {

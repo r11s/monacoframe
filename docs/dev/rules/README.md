@@ -7,13 +7,32 @@ What the rules do not allow is "Murks": code we do not write.
 The rules are for MonacoFrame first. Other projects (Hugo sites, the back end) will get their own rules later and can
 use what we learn here.
 
+## At a glance
+
+| Topic | How we write it |
+| --- | --- |
+| Variables | `const`; `let` only when the value changes (T5) |
+| Functions | `function name()`, no arrow functions (F1) |
+| Objects | a function that returns `{ ... }`; no `class`, no `this` (F5) |
+| Lists | `for ... of` (L2) |
+| Other loops | `for` with a counter, or `for (;;)` with a `break`; no `while` (L2) |
+| Comparing | `===` and `!==` (T4) |
+| Waiting | `await`, no `.then` (E3) |
+| Text | a template, not `+` (T1); only a name or a simple access in `${...}` (T2, advice) |
+| Text to number | `Number(input)`, no `parseInt`, `parseFloat` or `+input` (T8) |
+| Tidying | no unused names (T7), a `catch` that does nothing says why (E4) |
+| Names | three letters at least (F6, advice) |
+| Modules | no import cycles, only `app/` knows `backend.js` (M3) |
+
+There is no exception for `class`: nothing in the window needs one. `new` stays for what is built in (`Date`, `Map`).
+
 ## The documents
 
 | Document | What it is about |
 | --- | --- |
 | [functions.md](functions.md) | Functions and names: every function has a name, no arrows, no classes, no `this` |
 | [loops.md](loops.md) | Loops: only `for`, in the four forms of Go |
-| [text-and-types.md](text-and-types.md) | Text with templates, calculations only with numbers, `===`, no unused names |
+| [text-and-types.md](text-and-types.md) | Text with templates, calculations only with numbers, `Number(...)` for text, `===`, no unused names |
 | [errors.md](errors.md) | Errors as answers, `try/catch` only at the edges, `async` functions |
 | [modules.md](modules.md) | Modules and imports: who may know whom, one file for the back end |
 | [tests.md](tests.md) | Tests the way Go does them: next to the code, in tables, with `testdata/` |
@@ -30,6 +49,8 @@ Each rule has an id (`F1`, `L2`, ...), the rule itself, the reason in one or two
   explain any more is dropped or rewritten. A rule that ends gets an end date and stays in the text.
 - **Status** is `decided` or `proposal`. A proposal is not binding yet; it is written down so that it can be said yes
   or no to.
+- **Advice** is a rule that is shown and does not stop the check (`status: decided, advice`). It is for rules whose value
+  is reading, not protection against faults: F6 and T2. Every other rule must hold.
 - **Checked by** says who finds a violation: a rule of Biome, our own checker, a test, or the review of a change.
   A rule that nothing checks is marked `review`.
 
@@ -43,7 +64,7 @@ Each rule has an id (`F1`, `L2`, ...), the rule itself, the reason in one or two
 ## The tools
 
     node tools/check-rules.mjs                     the rules of these documents, against tools/rules-baseline.json
-    node tools/check-rules.mjs --list              every violation with file, line and column
+    node tools/check-rules.mjs --list              every violation with file, line and column (advice too, marked)
     node tools/check-rules.mjs --write-baseline    write the baseline after a conversion (the numbers only go down)
     node tools/test-rules.mjs                      the tests of the checker (also part of npm test)
     biome lint frontend/js                         Biome, with biome.json (the program Biome 2.6.12 is needed)

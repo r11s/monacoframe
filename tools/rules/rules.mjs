@@ -17,7 +17,11 @@ export const MESSAGES = {
   T2: "inside ${...} only a name or a simple access (a.b, a[i]); calculate first and give it a name",
   T4: "only === and !==",
   T5: "const or let, never var",
+  T8: "text to number with Number(...): no parseInt, no parseFloat, no unary +",
 };
+
+// Rules that are advice: they are shown, but they do not stop the check (docs/dev/rules/README.md).
+export const ADVICE = new Set(["F6", "T2"]);
 
 // Methods that take a function and loop (L2) or chain (E3).
 const LOOP_METHODS = new Set([
@@ -25,11 +29,24 @@ const LOOP_METHODS = new Set([
   "flatMap",
 ]);
 const CHAIN_METHODS = new Set(["then", "catch", "finally"]);
+const PARSE_FUNCTIONS = new Set(["parseInt", "parseFloat"]);
 
 // Names that make an expression more than a name.
 const OPERATOR_WORDS = new Set([
   "typeof", "await", "new", "void", "delete", "in", "instanceof", "function", "class", "yield", "async",
 ]);
+
+// After these names comes what they work on: a + after them is no sum.
+const BEFORE_OPERAND = new Set([...OPERATOR_WORDS, "return", "case", "throw", "else", "do"]);
+
+// A value ends at the token: a + after it is a sum. After anything else (an operator, "(", "return") the + is a
+// sign that turns what follows into a number.
+function endsValue(token) {
+  if (token === undefined) return false;
+  if (token.type === "punct") return token.value === ")" || token.value === "]" || token.value === "}";
+  if (token.type === "name") return !BEFORE_OPERAND.has(token.value);
+  return true;
+}
 
 // for (... in ...): the name "in" stands directly in the brackets of the for.
 function isForIn(tokens, index) {
@@ -112,12 +129,15 @@ function checkTokens(tokens, found, source) {
       if (token.value === "=>") add(found, "F1", token);
       if (token.value === "==" || token.value === "!=") add(found, "T4", token);
       const textAfter = isText(next) && !isAccess(tokens[index + 2]) && !isPunct(tokens[index + 2], "[");
-      if (token.value === "+" && (isText(before) || textAfter)) add(found, "T1", token);
+      if (token.value === "+" && !endsValue(before)) add(found, "T8", token);
+      else if (token.value === "+" && (isText(before) || textAfter)) add(found, "T1", token);
       if (token.value === "+=" && textAfter) add(found, "T1", token);
       continue;
     }
 
     if (token.type !== "name") continue;
+
+    if (PARSE_FUNCTIONS.has(token.value) && isPunct(next, "(")) add(found, "T8", token);
 
     if (isAccess(before) && isPunct(next, "(")) {
       if (LOOP_METHODS.has(token.value)) add(found, "L2", token);

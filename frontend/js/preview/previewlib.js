@@ -109,7 +109,7 @@ export const printCss = `
 export function isDark(hex) {
   const digits = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());
   if (!digits) return false;
-  const n = parseInt(digits[1], 16);
+  const n = Number(`0x${digits[1]}`);
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 128;
 }
 

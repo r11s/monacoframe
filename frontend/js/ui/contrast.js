@@ -19,7 +19,10 @@ export function parse(color) {
     digits = doubled.join("");
   }
   const numbers = [];
-  for (const start of [0, 2, 4]) numbers.push(parseInt(digits.slice(start, start + 2), 16));
+  for (const start of [0, 2, 4]) {
+    const pair = digits.slice(start, start + 2);
+    numbers.push(Number(`0x${pair}`));
+  }
   return numbers;
 }
 

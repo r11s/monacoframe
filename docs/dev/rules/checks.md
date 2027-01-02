@@ -9,7 +9,7 @@ look at what it changes.
 **C2. Our own checker does the rest.** A small script in Node, `tools/check-rules.mjs`, reads the files of
 `frontend/js/` and says file, line and column for every violation of a rule that Biome does not know: arrow functions
 and functions without a name, `class`, `this`, `while`, `forEach`, `map`, `.then`, a calculation or a call in `${...}`,
-a `+` next to a text, a `catch` that does nothing and says nothing (E4), a name of one or two letters (F6), and the like. It cuts the text into tokens (`tools/rules/lexer.mjs`, no parser), so it is not
+a `+` next to a text, a `catch` that does nothing and says nothing (E4), a name of one or two letters (F6), a `parseInt`, `parseFloat` or a `+` in front of a value (T8), and the like. It cuts the text into tokens (`tools/rules/lexer.mjs`, no parser), so it is not
 fooled by the same words in texts, comments and regular expressions. There is no way to switch a rule off in the code;
 an exception is a rule that is changed in these documents.
 
@@ -34,8 +34,12 @@ have none. The check fails when a file has more violations of a rule than the ba
 file is converted the baseline is empty and the file is deleted. `node tools/check-rules.mjs --list` shows every
 violation, whatever the baseline says; `node tools/check-rules.mjs <file or folder>` checks only that place.
 
+**C7. A rule is a must or advice.** F6 and T2 are advice (the set `ADVICE` in `tools/rules/rules.mjs`): `check-rules` shows
+them in a list after the summary line and with `--list`, but they never fail the check and they are not in the baseline.
+Every other rule must hold. The new code of the checker itself follows advice as well (a test says so).
+
 Since 2026-12-31 · review by 2027-06-30 · status: decided (C1 to C6); built on 2026-12-31 (checker, `testdata/`, the tasks,
-`biome.json`).
+`biome.json`). C7 decided 2027-01-02.
 
 ## The rules of Biome
 

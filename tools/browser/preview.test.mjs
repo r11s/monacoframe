@@ -41,6 +41,20 @@ export default async function (ctx) {
   noErrors(h);
   await h.close();
 
+  // View > Show as HTML: the page of a text is made from frontend/templates/code-page.html, read when the window started.
+  h = await openPage(ctx, { files, startFiles: ["/d/t.txt"], settings: { language: "en" }, mock: "s.handlers.ShowPage = () => ({});" });
+  await h.page.click("#tabs .tab:nth-child(1)", { button: "right" });
+  await h.settle(200);
+  await h.page.click(".menu-drop.context .menu-item:has-text('Show as HTML')");
+  await h.settle(800);
+  const shown = (await h.callsFull()).filter(call => call[0] === "ShowPage");
+  is(shown.length, 1, "the page went to Go once");
+  const page = shown[0][3];
+  ok(page.startsWith("<!DOCTYPE html>") && page.includes("<title>t.txt</title>") && page.includes("plain"), "the page of the text: " + page.slice(0, 80));
+  ok(!page.includes("{{"), "no place of the template is left");
+  noErrors(h);
+  await h.close();
+
   // SVG: a picture in the view; with a script the tab is marked and a message names it.
   h = await openPage(ctx, { files, startFiles: ["/d/p.svg", "/d/bad.svg"], wait: 1200 });
   const tabs = await h.page.evaluate(() => [...document.querySelectorAll("#tabs .tab")].map(e => e.classList.contains("unsafe")));

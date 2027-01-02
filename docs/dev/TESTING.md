@@ -13,7 +13,7 @@
     npm run test:browser           # the window in Chromium, with a stand-in for Wails
 
 The Go tests need only Go. The Node tests need only Node (no `npm install`).
-`test-logic.mjs` also checks that German and English have the same texts, that every text the code asks for
+`test-logic.mjs` also tests `template.js` (the places `{{name}}`, one pass, the files of `frontend/templates/`) and checks that German and English have the same texts, that every text the code asks for
 exists, and that every error code of `internal/problem` (and the plugin errors) has a text.
 
 The tests of the window (`tools/browser/`) run the real page with the real Monaco in Chromium. Playwright is not needed for anything
@@ -28,7 +28,7 @@ pages with `openPage()` and drives them like a user (keys, clicks); the files ru
 | `files` | files of the command line, tabs, editing, saving (with the stamp), the file changed meanwhile, closing with the question, New, Save As, Open |
 | `folder` | the file tree (also renaming and deleting a folder with open files inside), Quick Open, the session that comes back and is written again, the folder dialog |
 | `closing` | Go asks to close the window: one question, Save All, Don't Save, Cancel, events of other windows |
-| `preview` | rendered view of Markdown and SVG, the switch to the source, SVG with a script |
+| `preview` | rendered view of Markdown and SVG, the switch to the source, SVG with a script, View > Show as HTML (the page comes from `frontend/templates/code-page.html`, read at the start) |
 | `settings` | stored settings, a damaged file, font size keys, the page of the settings, changes from another window |
 | `menu` | the menu bar, File > New File |
 | `tabmenu` | the context menu of a tab (closing many tabs in one go, with the question about unsaved changes), the list of color themes, Help > Plugins |

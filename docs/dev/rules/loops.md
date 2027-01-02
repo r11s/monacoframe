@@ -13,10 +13,11 @@ Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our o
 `noForEach`, `useForOf` (see [checks.md](checks.md)). The rule of Biome that asks for `while` (`useWhile`) stays off.
 
 **L2. These are not used:** `while`, `do ... while`, `for ... in`, `forEach`, `map`, `filter`, `find`, `findIndex`,
-`some`, `every`, `reduce`. A loop that collects things is a `for` with a `push`. The short forms are not clear to a reader
-who does not know the trick, and they do not show the steps.
+`some`, `every`, `reduce`. A loop that collects things is a `for` with a `push`. The reason is reading, not speed: there is one way to write a
+loop over a list, so all logic reads the same, every step is there to be seen, and the body of a `for ... of` can use
+`break`, `return` and `await`. We have not measured the speed and do not claim anything about it.
 
-Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker
+Since 2026-12-31 · reason rewritten 2027-01-02 · review by 2027-06-30 · status: decided · checked by: our own checker
 
 **L3. A loop that answers a question is a function with a name.** "Is there an entry with this path?" is
 `findEntry(list, path)`, a `for` with a `return` inside. The name says what is asked, and the loop is written once.

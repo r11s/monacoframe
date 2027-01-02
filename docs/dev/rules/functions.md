@@ -37,9 +37,9 @@ uses: `t()` gives a text (`i18n.js`) and `$()` finds an element by its id (`app/
 declares (`const`, `let`, `var`, functions and their parameters, methods, `catch`). The keys and properties of objects are
 not names of ours (`colors.bg`, `{ fg: ... }`), because other code decides them.
 
-Since 2026-12-31 · decided 2027-01-02 · review by 2027-06-30 · status: decided · checked by: our own checker
+Since 2026-12-31 · decided 2027-01-02 · review by 2027-06-30 · status: decided, advice (shown, it does not stop the check) · checked by: our own checker
 
 **F7. Comments are English, one sentence above a function.** The sentence says what the function does and, when it is not
 obvious, why.
 
-Since 2026-12-31 · review by 2027-06-30 · status: proposal (open) · checked by: review
+Since 2026-12-31 · decided 2027-01-02 · review by 2027-06-30 · status: decided · checked by: review (English and the reason cannot be checked by a program)
