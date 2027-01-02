@@ -1,31 +1,50 @@
 // Tests of the checker of the rules:  node tools/test-rules.mjs
 // The lexer, the rules, the baseline, the command, and the code in tools/testdata/rules that is wrong on purpose (TS5).
 // The tests are tables (TS3): a name, an input and what is wanted. A failure says the name, what was got and what was wanted.
-import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { compare, countByFile, formatBaseline, nextBaseline } from "./rules/baseline.mjs";
 import { lineStartsOf, positionOf, tokenize } from "./rules/lexer.mjs";
+import { declaredNames } from "./rules/names.mjs";
 import { checkSource, MESSAGES } from "./rules/rules.mjs";
+import { check, checksDone } from "./testhelp.mjs";
 
 const tools = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(tools, "..");
 const testdata = path.join(tools, "testdata", "rules");
-let checks = 0;
 
-function check(name, got, want) {
-  const gotText = JSON.stringify(got);
-  const wantText = JSON.stringify(want);
-  assert.deepEqual(got, want, `${name}: got ${gotText}, want ${wantText}`);
-  checks++;
-}
-
-function rulesOf(source) {
+// Every rule that a piece of code breaks, in the order of the places.
+function allRulesOf(source) {
   const rules = [];
   for (const found of checkSource(source)) rules.push(found.rule);
   return rules;
+}
+
+// The same without F6 (the short names of the small pieces below are not the point there).
+function rulesOf(source) {
+  const rules = [];
+  for (const rule of allRulesOf(source)) {
+    if (rule !== "F6") rules.push(rule);
+  }
+  return rules;
+}
+
+// The names that the code declares.
+function declaredOf(source) {
+  const names = [];
+  for (const token of declaredNames(tokenize(source))) names.push(token.value);
+  return names;
+}
+
+// The names that F6 finds too short.
+function shortOf(source) {
+  const names = [];
+  for (const found of checkSource(source)) {
+    if (found.rule === "F6") names.push(/^[\w$]+/.exec(source.slice(found.offset))[0]);
+  }
+  return names;
 }
 
 // ---------- The rules, one piece of code each ----------
@@ -85,6 +104,19 @@ const ruleCases = [
   { name: "then", source: "p.then(f);", want: ["E3"] },
   { name: "catch", source: "p.catch(f);", want: ["E3"] },
   { name: "finally", source: "p.finally(f);", want: ["E3"] },
+
+  // E4: a catch that does nothing says why
+  { name: "empty catch", source: "try { f(); } catch {}", want: ["E4"] },
+  { name: "empty catch with a name", source: "try { f(); } catch (error) {}", want: ["E4"] },
+  { name: "empty catch with blanks", source: "try { f(); } catch (error) {\n  \n}", want: ["E4"] },
+  { name: "catch with a comment", source: "try { f(); } catch { /* the file may be gone */ }", want: [] },
+  { name: "catch with a line comment", source: "try { f(); } catch (error) {\n  // nothing to do\n}", want: [] },
+  { name: "catch with code", source: "try { f(); } catch (error) { report(error); }", want: [] },
+  { name: "catch with a name and a comment", source: "try { f(); } catch (error) { /* why */ }", want: [] },
+  { name: "empty catch in a template", source: "const t = `${(() => { try { f(); } catch {} })()}`;", want: ["T2", "F1", "E4"] },
+  { name: "catch with a comment in a template", source: "const t = `${(() => { try { f(); } catch { /* why */ } })()}`;", want: ["T2", "F1"] },
+  { name: "catch as a property", source: "o.catch();", want: ["E3"] },
+  { name: "catch as a key", source: "const o = { catch: 1 };", want: [] },
   { name: "await", source: "async function f() { await p; }", want: [] },
   { name: "then as a key", source: "const o = { then: 1 };", want: [] },
   { name: "name that starts with then", source: "thenable.go(1);", want: [] },
@@ -150,8 +182,45 @@ const ruleCases = [
 
 for (const item of ruleCases) check(`rules: ${item.name}`, rulesOf(item.source), item.want);
 
+// F6: the names that the code declares, and which of them are too short (three letters at least; i j k n x y id at ui are fine).
+const nameCases = [
+  { name: "const", source: "const a = 1;", declared: ["a"], short: ["a"] },
+  { name: "let and var", source: "let a = 1; var bb = 2;", declared: ["a", "bb"], short: ["a", "bb"] },
+  { name: "three letters", source: "const abc = 1;", declared: ["abc"], short: [] },
+  { name: "two names in one line", source: "const first = f(1, 2), b = { x: 1, y: [1, 2] }, third = 3;", declared: ["first", "b", "third"], short: ["b"] },
+  { name: "without a value", source: "let a, bcd;", declared: ["a", "bcd"], short: ["a"] },
+  { name: "the allowed names", source: "const i = 1, j = 1, k = 1, n = 1, x = 1, y = 1, id = 1, at = 1, ui = 1, t = 1, $ = 1;", declared: ["i", "j", "k", "n", "x", "y", "id", "at", "ui", "t", "$"], short: [] },
+  { name: "dollar and upper case", source: "const ID = 1; const Ok = 2; const T = 3; const _ = 4;", declared: ["ID", "Ok", "T", "_"], short: ["ID", "Ok", "T", "_"] },
+  { name: "object pattern", source: "const { a, b: c, ...rest } = o;", declared: ["a", "c", "rest"], short: ["a", "c"] },
+  { name: "object pattern with a default", source: "const { a = f(1, 2), name } = o;", declared: ["a", "name"], short: ["a"] },
+  { name: "computed key in a pattern", source: "const { [key]: v } = o;", declared: ["v"], short: ["v"] },
+  { name: "nested pattern", source: "const { a: { b }, list: [c, , dd] } = o;", declared: ["b", "c", "dd"], short: ["b", "c", "dd"] },
+  { name: "array pattern", source: "const [a, , bcd = g(1, 2), ...more] = o;", declared: ["a", "bcd", "more"], short: ["a"] },
+  { name: "function", source: "function go(a, bcd = 1, ...more) {}", declared: ["go", "a", "bcd", "more"], short: ["go", "a"] },
+  { name: "function with patterns", source: "function go({ a, b }, [c]) {}", declared: ["go", "a", "b", "c"], short: ["go", "a", "b", "c"] },
+  { name: "async function and generator", source: "async function load(a) {} function* walk(bb) {}", declared: ["load", "a", "walk", "bb"], short: ["a", "bb"] },
+  { name: "function expression with a name", source: "const run = function named(a) {};", declared: ["run", "named", "a"], short: ["a"] },
+  { name: "method in an object", source: "const menu = { run(ev) {}, async load(e) {}, get size() {} };", declared: ["menu", "ev", "e"], short: ["ev", "e"] },
+  { name: "catch", source: "try { f(); } catch (e) { g(); }", declared: ["e"], short: ["e"] },
+  { name: "catch without a name", source: "try { f(); } catch { g(); }", declared: [], short: [] },
+  { name: "loop", source: "for (const p of list) {} for (let i = 0, n = 3; i < n; i++) {}", declared: ["p", "i", "n"], short: ["p"] },
+  { name: "a call is not a method", source: "if (a) { go(b) }\nwhile (c) { stop(d) }", declared: [], short: [] },
+  { name: "property and key are not declared", source: "o.a = 1; o.b(c); const other = { d: 1 }; o.const = 1;", declared: ["other"], short: [] },
+  { name: "a name in a template", source: "const text = `${a}`; const more = `${f((bb) => 1)}`;", declared: ["text", "more"], short: [] },
+  { name: "in operator in a value", source: "const found = key in map, other = 2, bc = 3;", declared: ["found", "other", "bc"], short: ["bc"] },
+  { name: "if is not a method", source: "function go() { if (a) { run(); } while (b) { run(); } }", declared: ["go"], short: ["go"] },
+  { name: "catch and function as property", source: "p.catch(e); o.function(a, b);", declared: [], short: [] },
+  { name: "default of a parameter with a call", source: "function go(a = f(x, yy), bcd) {}", declared: ["go", "a", "bcd"], short: ["go", "a"] },
+  { name: "array pattern and what follows", source: "const [a, b] = o; const cde = 1;", declared: ["a", "b", "cde"], short: ["a", "b"] },
+  { name: "const as a property", source: "o.let = 1; o.var = 2;", declared: [], short: [] },
+];
+for (const item of nameCases) {
+  check(`names: ${item.name}: declared`, declaredOf(item.source), item.declared);
+  check(`names: ${item.name}: too short`, shortOf(item.source), item.short);
+}
+
 // Every rule has a message, and the rules of the cases above are the rules that exist.
-const seen = new Set();
+const seen = new Set(["F6"]);
 for (const item of ruleCases) {
   for (const rule of item.want) seen.add(rule);
 }
@@ -164,7 +233,10 @@ const offsetCases = [
   { name: "second line", source: "a;\nwhile (x) {}", rule: "L2", want: 3 },
 ];
 for (const item of offsetCases) {
-  const found = checkSource(item.source);
+  const found = [];
+  for (const one of checkSource(item.source)) {
+    if (one.rule !== "F6") found.push(one);
+  }
   check(`offset: ${item.name}`, [found[0].rule, found[0].offset], [item.rule, item.want]);
 }
 
@@ -294,7 +366,7 @@ check("testdata: there are files", [bad.length > 0, good.length > 0], [true, tru
 const rulesInBad = new Set();
 for (const file of [...bad, ...good]) {
   const want = wantedIn(file.source);
-  check(`testdata: ${file.name}`, rulesOf(file.source), want);
+  check(`testdata: ${file.name}`, allRulesOf(file.source), want);
   for (const rule of want) rulesInBad.add(rule);
 }
 check("testdata: every rule has code that is wrong", [...rulesInBad].sort(), Object.keys(MESSAGES).sort());
@@ -323,7 +395,7 @@ for (const item of commandCases) {
 
 // ---------- Our own tools follow the rules ----------
 
-const ownFiles = ["tools/check-rules.mjs", "tools/test-rules.mjs", "tools/rules/lexer.mjs", "tools/rules/rules.mjs", "tools/rules/baseline.mjs"];
+const ownFiles = ["tools/check-rules.mjs", "tools/test-rules.mjs", "tools/testhelp.mjs", "tools/rules/lexer.mjs", "tools/rules/rules.mjs", "tools/rules/names.mjs", "tools/rules/tokenutil.mjs", "tools/rules/baseline.mjs"];
 for (const file of ownFiles) {
   const source = readFileSync(path.join(root, file), "utf8");
   const lineStarts = lineStartsOf(source);
@@ -335,4 +407,5 @@ for (const file of ownFiles) {
   check(`own tools: ${file}`, lines, []);
 }
 
-console.log(`test-rules: ${checks} checks ok`);
+const total = checksDone();
+console.log(`test-rules: ${total} checks ok`);

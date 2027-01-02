@@ -31,10 +31,13 @@ Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: revie
 
 Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker
 
-**F6. Names are written out.** A name says what a thing is (`unsavedNote`, not `un`). Short names (`i`, `n`) are for
-counters in a small loop only.
+**F6. Names are written out.** A name says what a thing is (`unsavedNote`, not `un`), and has three letters at least. The
+exceptions are `i j k n` (counters), `x y` (coordinates), `id`, `at` and `ui`, and the two helpers that the whole window
+uses: `t()` gives a text (`i18n.js`) and `$()` finds an element by its id (`app/state.js`). The checker reads what the code
+declares (`const`, `let`, `var`, functions and their parameters, methods, `catch`). The keys and properties of objects are
+not names of ours (`colors.bg`, `{ fg: ... }`), because other code decides them.
 
-Since 2026-12-31 · review by 2027-06-30 · status: proposal (open) · checked by: review
+Since 2026-12-31 · decided 2027-01-02 · review by 2027-06-30 · status: decided · checked by: our own checker
 
 **F7. Comments are English, one sentence above a function.** The sentence says what the function does and, when it is not
 obvious, why.

@@ -38,21 +38,21 @@ export function applyTexts() {
   }
 }
 
-function applySettings(s) {
-  setLanguage(s.language);
+function applySettings(values) {
+  setLanguage(values.language);
   applyTexts();
-  if (s.language !== state.shownLanguage) {
-    state.shownLanguage = s.language;
+  if (values.language !== state.shownLanguage) {
+    state.shownLanguage = values.language;
     settings.retranslate();
   }
-  applyAppearance(s);
-  view.applySettings(s);
+  applyAppearance(values);
+  view.applySettings(values);
   view.setMenuActions(editorMenuActions()); // the entry for the word wrap names the other state
 }
 
 // A setting was changed here: use it at once and keep it (the other windows take it over).
-export function settingsChanged(s) {
-  applySettings(s);
+export function settingsChanged(values) {
+  applySettings(values);
   clearTimeout(settingsTimer);
   settingsTimer = setTimeout(keepSettings, 500);
 }

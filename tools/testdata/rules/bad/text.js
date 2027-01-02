@@ -1,11 +1,11 @@
 // want: T1 T1 T1 T2 T2 T2 T2 T2 T1
-const a = "version " + version;
-const b = version + " is here";
-let c = "";
-c += "more";
-const d = `${count + 1} files`;
-const e = `${format(size)} bytes`;
-const f = `${open ? "open" : "closed"}`;
-const g = `${typeof value}`;
-const h = `${list.length - 1}`;
-const i = 1 + `${version}`;
+const first = "version " + version;
+const second = version + " is here";
+let third = "";
+third += "more";
+const fourth = `${count + 1} files`;
+const fifth = `${format(size)} bytes`;
+const sixth = `${open ? "open" : "closed"}`;
+const seventh = `${typeof value}`;
+const eighth = `${list.length - 1}`;
+const ninth = 1 + `${version}`;

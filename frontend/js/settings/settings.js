@@ -139,10 +139,10 @@ function change(next) {
 // --- The page ---
 
 function element(tag, className = "", text = "") {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text) el.textContent = text;
-  return el;
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
 }
 
 let shown = false;
@@ -201,10 +201,10 @@ function buildRow(item) {
     if (item.kind === "select") {
       control = element("select");
       for (const option of item.options) {
-        const el = element("option", "", item.label ? item.label(option) : t(`opt_${item.key}_${option}`));
-        el.value = option;
-        control.append(el);
-        words = `${words} ${el.textContent}`;
+        const optionNode = element("option", "", item.label ? item.label(option) : t(`opt_${item.key}_${option}`));
+        optionNode.value = option;
+        control.append(optionNode);
+        words = `${words} ${optionNode.textContent}`;
       }
       function onSelect() {
         change({ ...current, [item.key]: control.value });
@@ -219,9 +219,9 @@ function buildRow(item) {
       control = element("select");
       for (const value of [...options, own]) {
         const text = fontLabel(value, own);
-        const el = element("option", "", text);
-        el.value = value;
-        control.append(el);
+        const optionNode = element("option", "", text);
+        optionNode.value = value;
+        control.append(optionNode);
         words = `${words} ${text}`;
       }
       const custom = element("input", "set-custom");

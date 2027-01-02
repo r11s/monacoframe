@@ -102,15 +102,15 @@ const quitKeys = isWindows ? "Alt+F4" : "Mod+Q";
 // The menus. Asked again every time a menu opens, so that the checks are right.
 // Only the keys of the menu are shown here; Ctrl+Z and the like are Monaco's own.
 export function buildMenus() {
-  const s = settings.get();
+  const values = settings.get();
   function toggleMinimap() {
-    settings.update({ minimap: !s.minimap });
+    settings.update({ minimap: !values.minimap });
   }
   function toggleScrollbar() {
-    settings.update({ scrollbar: !s.scrollbar });
+    settings.update({ scrollbar: !values.scrollbar });
   }
   function toggleWhitespace() {
-    settings.update({ renderWhitespace: s.renderWhitespace === "all" ? "none" : "all" });
+    settings.update({ renderWhitespace: values.renderWhitespace === "all" ? "none" : "all" });
   }
   function showPluginsPage() {
     help.showPlugins(plugins.all(), plugins.folder(), pluginActions);
@@ -140,8 +140,8 @@ export function buildMenus() {
       { id: "closeFolder", label: t("mCloseFolder"), disabled: !state.folderPath, run: closeFolder },
       { id: "settings", label: t("mSettings"), keys: "Mod+,", run: settings.open },
       // Ctrl+K Ctrl+T opens the list of the look that is shown: the key is on its entry.
-      { id: "themeLight", label: t("mThemeLight"), keys: wantsDark(s) ? undefined : "Mod+K Mod+T", run: lightThemes },
-      { id: "themeDark", label: t("mThemeDark"), keys: wantsDark(s) ? "Mod+K Mod+T" : undefined, run: darkThemes },
+      { id: "themeLight", label: t("mThemeLight"), keys: wantsDark(values) ? undefined : "Mod+K Mod+T", run: lightThemes },
+      { id: "themeDark", label: t("mThemeDark"), keys: wantsDark(values) ? "Mod+K Mod+T" : undefined, run: darkThemes },
       { id: "newScheme", label: t("mNewScheme"), run: newColorScheme },
       "-",
       { id: "quit", label: t("mQuit"), keys: quitKeys, run: quitAll },
@@ -168,17 +168,17 @@ export function buildMenus() {
     ] },
     { id: "view", label: t("menuView"), items: [
       { id: "side", label: t("mSide"), keys: "Mod+B", checked: !$("side").hidden, run: toggleSide },
-      { id: "minimap", label: t("mMinimap"), checked: s.minimap, run: toggleMinimap },
-      { id: "wrap", label: t("mWrap"), checked: s.wordWrap === "on", run: toggleWrap },
-      { id: "scrollbar", label: t("mScrollbar"), checked: s.scrollbar, run: toggleScrollbar },
+      { id: "minimap", label: t("mMinimap"), checked: values.minimap, run: toggleMinimap },
+      { id: "wrap", label: t("mWrap"), checked: values.wordWrap === "on", run: toggleWrap },
+      { id: "scrollbar", label: t("mScrollbar"), checked: values.scrollbar, run: toggleScrollbar },
       { id: "preview", label: previewKindOfTab() ? switchLabel(state.active) : t("mPreview"), keys: "Mod+Shift+V", disabled: !previewKindOfTab(), run: runTogglePreview },
       { id: "browser", label: t("mOpenBrowser"), disabled: !canBrowse(state.active), run: runOpenInBrowser },
       { id: "showhtml", label: t("mShowHtml"), disabled: !state.active || kindOf(state.active) !== "editor", run: runShowAsHtml },
       { id: "hex", label: t("mHex"), checked: Boolean(state.active) && kindOf(state.active) === "hex", disabled: !state.active || state.active.binary || !state.active.path, run: toggleHex },
-      { id: "whitespace", label: t("mWhitespace"), checked: s.renderWhitespace === "all", run: toggleWhitespace },
+      { id: "whitespace", label: t("mWhitespace"), checked: values.renderWhitespace === "all", run: toggleWhitespace },
       "-",
-      { id: "zoomIn", label: t("mZoomIn"), keys: "Mod+Plus", run: font(s.fontSize + 1) },
-      { id: "zoomOut", label: t("mZoomOut"), keys: "Mod+-", run: font(s.fontSize - 1) },
+      { id: "zoomIn", label: t("mZoomIn"), keys: "Mod+Plus", run: font(values.fontSize + 1) },
+      { id: "zoomOut", label: t("mZoomOut"), keys: "Mod+-", run: font(values.fontSize - 1) },
       { id: "zoomReset", label: t("mZoomReset"), keys: "Mod+0", run: font(settings.defaults.fontSize) },
     ] },
     { id: "go", label: t("menuGo"), items: [

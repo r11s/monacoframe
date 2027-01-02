@@ -17,7 +17,7 @@ MonacoFrame program (the `.exe` or any other build) should pass these files on w
 
 The Go standard library (BSD-3-Clause, The Go Authors) is part of every Go program.
 `go.sum` also lists test-only modules of these components (testify, go-spew, go-difflib,
-yaml.v3); they are not part of the program.
+yaml.v3); they are not part of the program.  
 
 ## In the preview (`frontend/vendor/markdown/`)
 

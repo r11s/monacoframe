@@ -16,14 +16,14 @@ export function items(type) {
 }
 
 // The theme that is in use: `dark` is the look that is shown (not the setting, which may be "system").
-export function current(s, dark) {
-  return { type: dark ? "dark" : "light", id: dark ? s.schemeDark : s.schemeLight };
+export function current(values, dark) {
+  return { type: dark ? "dark" : "light", id: dark ? values.schemeDark : values.schemeLight };
 }
 
 // The settings that choosing `item` changes: its scheme, and the look when it is not the one
 // that is shown now (the setting "like the system" stays if the system shows that look already).
-export function patch(item, s, systemDark) {
-  const dark = s.theme === "dark" || (s.theme === "system" && systemDark);
+export function patch(item, values, systemDark) {
+  const dark = values.theme === "dark" || (values.theme === "system" && systemDark);
   const result = { [item.type === "dark" ? "schemeDark" : "schemeLight"]: item.id };
   if (dark !== (item.type === "dark")) result.theme = item.type;
   return result;

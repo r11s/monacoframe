@@ -45,8 +45,8 @@ export async function showAsHtml(tab = state.active) {
     ({ page } = await preview.makePage(request, { print: true, title: name }));
   } else {
     const { lines, colors } = await view.coloredLines(tab.buffer);
-    const s = settings.get();
-    page = codePage({ title: name, lines, colors, dark: wantsDark(s), fontSize: s.fontSize, fontFamily: fontStack(s.fontFamily), tabSize: s.tabSize });
+    const values = settings.get();
+    page = codePage({ title: name, lines, colors, dark: wantsDark(values), fontSize: values.fontSize, fontFamily: fontStack(values.fontFamily), tabSize: values.tabSize });
   }
   const result = await backend.showPage(tab.path || `untitled:${name}`, name, liveLinks(page));
   if (result.err) showError(result.err, result.detail, result.name);

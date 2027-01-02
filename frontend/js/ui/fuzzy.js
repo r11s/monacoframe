@@ -14,23 +14,23 @@ function isStart(text, i) {
 // Tries one way through the path, beginning with the letter at position
 // `from`; the other letters are taken from the next place where they fit best
 // (a word start before any other place, nearer before further).
-function walk(q, p, from, nameStart) {
+function walk(wanted, lower, from, nameStart) {
   const indexes = [];
   let score = 0;
   let pos = from;
   let last = -2;
-  for (let k = 0; k < q.length; k++) {
+  for (let k = 0; k < wanted.length; k++) {
     if (k > 0) {
-      // The next place for q[k]: right behind the last one, else a word start,
+      // The next place for wanted[k]: right behind the last one, else a word start,
       // else the first place where it is at all.
       let found = -1;
-      if (p[last + 1] === q[k]) found = last + 1;
+      if (lower[last + 1] === wanted[k]) found = last + 1;
       else {
         let any = -1;
-        for (let i = last + 1; i < p.length; i++) {
-          if (p[i] !== q[k]) continue;
+        for (let i = last + 1; i < lower.length; i++) {
+          if (lower[i] !== wanted[k]) continue;
           if (any < 0) any = i;
-          if (isStart(p, i)) { found = i; break; }
+          if (isStart(lower, i)) { found = i; break; }
         }
         if (found < 0) found = any;
       }
@@ -39,7 +39,7 @@ function walk(q, p, from, nameStart) {
     }
     score += 1;
     if (pos === last + 1 && k > 0) score += 5;       // behind the last letter
-    if (isStart(p, pos)) score += 6;                 // start of a word
+    if (isStart(lower, pos)) score += 6;                 // start of a word
     if (pos >= nameStart) score += 4;                // in the name of the file
     indexes.push(pos);
     last = pos;
@@ -50,31 +50,31 @@ function walk(q, p, from, nameStart) {
 // match(query, path) gives { score, indexes } (indexes: the matching letters of
 // the path) or null if the path does not match. An empty query matches all.
 export function match(query, path) {
-  const q = query.toLowerCase().replace(/\s+/g, "");
-  if (!q) return { score: 0, indexes: [] };
-  const p = path.toLowerCase();
-  const nameStart = p.lastIndexOf("/") + 1;
+  const wanted = query.toLowerCase().replace(/\s+/g, "");
+  if (!wanted) return { score: 0, indexes: [] };
+  const lower = path.toLowerCase();
+  const nameStart = lower.lastIndexOf("/") + 1;
 
   let best = null;
-  for (let from = p.indexOf(q[0]); from >= 0; from = p.indexOf(q[0], from + 1)) {
+  for (let from = lower.indexOf(wanted[0]); from >= 0; from = lower.indexOf(wanted[0], from + 1)) {
     // Only the first place and the word starts are worth a try.
-    if (best && !isStart(p, from)) continue;
-    const m = walk(q, p, from, nameStart);
-    if (m && (!best || m.score > best.score)) best = m;
+    if (best && !isStart(lower, from)) continue;
+    const result = walk(wanted, lower, from, nameStart);
+    if (result && (!best || result.score > best.score)) best = result;
   }
   if (!best) return null;
 
-  const name = p.slice(nameStart);
-  if (name === q) best.score += 40;                  // exactly the name
-  else if (name.startsWith(q)) best.score += 20;     // the name begins with it
-  else if (name.includes(q)) best.score += 10;       // the name contains it
-  best.score -= p.length * 0.02;                     // shorter paths first
+  const name = lower.slice(nameStart);
+  if (name === wanted) best.score += 40;                  // exactly the name
+  else if (name.startsWith(wanted)) best.score += 20;     // the name begins with it
+  else if (name.includes(wanted)) best.score += 10;       // the name contains it
+  best.score -= lower.length * 0.02;                     // shorter paths first
   return best;
 }
 
 // The better score first; equal scores keep the order of the list.
-function byScoreThenOrder(a, b) {
-  return b.score - a.score || a.order - b.order;
+function byScoreThenOrder(first, second) {
+  return second.score - first.score || first.order - second.order;
 }
 
 // search(query, paths, limit) gives the best `limit` paths as
@@ -82,8 +82,8 @@ function byScoreThenOrder(a, b) {
 export function search(query, paths, limit) {
   const found = [];
   for (let i = 0; i < paths.length; i++) {
-    const m = match(query, paths[i]);
-    if (m) found.push({ path: paths[i], indexes: m.indexes, score: m.score, order: i });
+    const result = match(query, paths[i]);
+    if (result) found.push({ path: paths[i], indexes: result.indexes, score: result.score, order: i });
   }
   found.sort(byScoreThenOrder);
   const best = [];

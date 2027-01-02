@@ -42,19 +42,19 @@ export function shortcut(keys) {
     const symbols = { Mod: "⌘", Shift: "⇧", Alt: "⌥", Ctrl: "⌃" };
     const order = ["Ctrl", "Alt", "Shift", "Mod"];
     const mods = [];
-    for (const m of order) {
-      if (parts.includes(m)) mods.push(symbols[m]);
+    for (const modifier of order) {
+      if (parts.includes(modifier)) mods.push(symbols[modifier]);
     }
     const others = [];
-    for (const p of parts) {
-      if (!order.includes(p)) others.push(p);
+    for (const part of parts) {
+      if (!order.includes(part)) others.push(part);
     }
     return mods.join("") + others.join("");
   }
   const german = language === "de";
   const names = { Mod: german ? "Strg" : "Ctrl", Ctrl: german ? "Strg" : "Ctrl", Shift: german ? "Umschalt" : "Shift" };
   const texts = [];
-  for (const p of parts) texts.push(names[p] || p);
+  for (const part of parts) texts.push(names[part] || part);
   return texts.join("+");
 }
 
@@ -136,9 +136,9 @@ function fillLabel(element, label) {
   const { before, letter, after } = split(label);
   element.append(document.createTextNode(before));
   if (letter) {
-    const u = document.createElement("u");
-    u.textContent = letter;
-    element.append(u);
+    const underline = document.createElement("u");
+    underline.textContent = letter;
+    element.append(underline);
   }
   element.append(document.createTextNode(after));
 }

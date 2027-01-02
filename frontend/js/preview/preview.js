@@ -132,7 +132,7 @@ function blocks(doc) {
   const view = doc.defaultView;
   const markers = [...doc.body.querySelectorAll("span[data-line]")];
   const tops = [];
-  for (const el of markers) tops.push(el.getBoundingClientRect().top + view.scrollY);
+  for (const marker of markers) tops.push(marker.getBoundingClientRect().top + view.scrollY);
   const bottom = doc.documentElement.scrollHeight;
   const list = [];
   for (let i = 0; i < markers.length; i++) {
@@ -150,8 +150,8 @@ function blocks(doc) {
 function lineAt(doc, y) {
   const list = blocks(doc);
   let block = null;
-  for (const b of list) {
-    if (b.top <= y) block = b;
+  for (const candidate of list) {
+    if (candidate.top <= y) block = candidate;
     else break;
   }
   if (!block) return 1;
@@ -161,8 +161,8 @@ function lineAt(doc, y) {
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 
-function escapeChar(ch) {
-  return ESCAPES[ch];
+function escapeChar(char) {
+  return ESCAPES[char];
 }
 
 function escapeText(text) {

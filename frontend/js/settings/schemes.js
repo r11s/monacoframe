@@ -47,11 +47,11 @@ export function schemeById(id) {
 // The ids of the schemes of one type ("light" or "dark"), by name (the standard one, those of the user
 // and the others together; the same names by id).
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
-function byNameThenId(a, b) {
-  const byName = collator.compare(a.name, b.name);
+function byNameThenId(first, second) {
+  const byName = collator.compare(first.name, second.name);
   if (byName !== 0) return byName;
-  if (a.id < b.id) return -1;
-  return a.id > b.id ? 1 : 0;
+  if (first.id < second.id) return -1;
+  return first.id > second.id ? 1 : 0;
 }
 
 export function ids(type) {

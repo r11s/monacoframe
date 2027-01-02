@@ -61,8 +61,8 @@ export function switchLabel(tab) {
   return t(tab && tab.source !== true ? "mViewSource" : "mViewRendered");
 }
 
-export function samePath(a, b) {
-  return isWindows ? a.toLowerCase() === b.toLowerCase() : a === b;
+export function samePath(first, second) {
+  return isWindows ? first.toLowerCase() === second.toLowerCase() : first === second;
 }
 
 // The tab of the file with this path (not `except`), or undefined.
@@ -73,11 +73,11 @@ export function tabOfPath(path, except = null) {
   return undefined;
 }
 
-export function sameFolder(a, b) {
+export function sameFolder(first, second) {
   function clean(path) {
     return path.replace(/[\\/]+$/, "");
   }
-  return isWindows ? clean(a).toLowerCase() === clean(b).toLowerCase() : clean(a) === clean(b);
+  return isWindows ? clean(first).toLowerCase() === clean(second).toLowerCase() : clean(first) === clean(second);
 }
 
 // The last part of a path, for the title of the side bar.

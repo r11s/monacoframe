@@ -101,37 +101,37 @@ export function tokenize(text) {
       let quote = "";
       let k = i + 2;
       for (; k < n; k++) {
-        const c = text[k];
-        if (quote) { if (c === quote) quote = ""; } else if (c === '"' || c === "'") quote = c;
-        else if (c === "[") depth++;
-        else if (c === "]") depth--;
-        else if (c === ">" && depth <= 0) break;
+        const char = text[k];
+        if (quote) { if (char === quote) quote = ""; } else if (char === '"' || char === "'") quote = char;
+        else if (char === "[") depth++;
+        else if (char === "]") depth--;
+        else if (char === ">" && depth <= 0) break;
       }
       if (k >= n) return null;
       end = k + 1;
       tokens.push({ type: "doctype", raw: text.slice(i, end) });
     } else if (text.startsWith("</", i)) {
-      const m = /^<\/([^\s>/]+)\s*>/.exec(text.slice(i, i + 300));
-      if (!m) return null;
-      end = i + m[0].length;
-      tokens.push({ type: "close", raw: m[0], name: m[1] });
+      const tag = /^<\/([^\s>/]+)\s*>/.exec(text.slice(i, i + 300));
+      if (!tag) return null;
+      end = i + tag[0].length;
+      tokens.push({ type: "close", raw: tag[0], name: tag[1] });
     } else {
-      const m = /^<([^\s/>!?][^\s/>]*)/.exec(text.slice(i, i + 300));
-      if (!m) return null;
-      let k = i + m[0].length;
+      const tag = /^<([^\s/>!?][^\s/>]*)/.exec(text.slice(i, i + 300));
+      if (!tag) return null;
+      let k = i + tag[0].length;
       const attrs = [];
       for (;;) {
         attrPattern.lastIndex = k;
-        const a = attrPattern.exec(text);
-        if (!a) break;
-        attrs.push({ name: a[2], value: a[4].slice(1, -1), raw: a[0] });
+        const attrMatch = attrPattern.exec(text);
+        if (!attrMatch) break;
+        attrs.push({ name: attrMatch[2], value: attrMatch[4].slice(1, -1), raw: attrMatch[0] });
         k = attrPattern.lastIndex;
       }
       tailPattern.lastIndex = k;
       const tail = tailPattern.exec(text);
       if (!tail) return null;
       end = tailPattern.lastIndex;
-      tokens.push({ type: "open", raw: text.slice(i, end), name: m[1], head: m[0], attrs, tail: tail[0], empty: tail[2] === "/" });
+      tokens.push({ type: "open", raw: text.slice(i, end), name: tag[1], head: tag[0], attrs, tail: tail[0], empty: tail[2] === "/" });
     }
     i = end;
   }
@@ -182,8 +182,8 @@ function reaches(value) {
   const plain = seen(value);
   if (/javascript:|vbscript:|expression\(|-moz-binding|behavior:/i.test(plain)) return "script";
   if (/@import/i.test(plain)) return "external";
-  for (const m of plain.matchAll(/url\(["']?([^)"']*)/gi)) {
-    if (!inside(m[1])) return "external";
+  for (const urlMatch of plain.matchAll(/url\(["']?([^)"']*)/gi)) {
+    if (!inside(urlMatch[1])) return "external";
   }
   return "";
 }
@@ -216,8 +216,8 @@ export function cleanSvg(text) {
     for (; out.length && /^\s+$/.test(out[out.length - 1]); ) out.pop();
   }
 
-  for (let t = 0; t < tokens.length; t++) {
-    const token = tokens[t];
+  for (let tokenAt = 0; tokenAt < tokens.length; tokenAt++) {
+    const token = tokens[tokenAt];
     if (dropping) {
       if (token.type === "open" && !token.empty) dropping++;
       else if (token.type === "close") dropping--;
@@ -258,7 +258,7 @@ export function cleanSvg(text) {
         } else if (name === "style" && !token.empty) {
           // The text of the style sheet is looked at before the element is let through.
           let css = "";
-          for (let k = t + 1; k < tokens.length && tokens[k].type !== "close"; k++) css += tokens[k].raw;
+          for (let k = tokenAt + 1; k < tokens.length && tokens[k].type !== "close"; k++) css += tokens[k].raw;
           const kind = reaches(css);
           if (kind) { verdict = "drop"; found[kind]++; }
         }
@@ -268,7 +268,7 @@ export function cleanSvg(text) {
           break;
         }
         if (verdict === "unwrap") {
-          for (const a of token.attrs) if (/^(xlink:)?href$/.test(a.name)) addressTaken(a.value, found);
+          for (const attr of token.attrs) if (/^(xlink:)?href$/.test(attr.name)) addressTaken(attr.value, found);
           if (!token.empty) stack.push("unwrap");
           else take();
           break;

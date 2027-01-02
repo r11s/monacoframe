@@ -16,6 +16,7 @@ Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: revie
 
 Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: our own checker
 
-**E4. A `catch` that does nothing says why.** `catch { /* not allowed */ }` is fine; an empty `catch` without a word is not.
+**E4. A `catch` that does nothing says why.** `catch { /* the file may be gone */ }` is fine; an empty `catch` without a word
+is not. The comment between the brackets says why nothing is done.
 
-Since 2026-12-31 · review by 2027-06-30 · status: proposal (open) · checked by: review
+Since 2026-12-31 · decided 2027-01-02 · review by 2027-06-30 · status: decided · checked by: our own checker

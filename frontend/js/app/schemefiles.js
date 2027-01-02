@@ -19,12 +19,12 @@ export function showSchemeProblems(problems) {
 // is gone is replaced by the standard colors. The page of the settings lists the new names.
 export async function reloadSchemes() {
   const { problems } = await ownschemes.reload();
-  const s = settings.get();
+  const values = settings.get();
   const gone = {};
-  if (s.schemeLight !== colors.standard && !colors.schemeById(s.schemeLight)) gone.schemeLight = colors.standard;
-  if (s.schemeDark !== colors.standard && !colors.schemeById(s.schemeDark)) gone.schemeDark = colors.standard;
+  if (values.schemeLight !== colors.standard && !colors.schemeById(values.schemeLight)) gone.schemeLight = colors.standard;
+  if (values.schemeDark !== colors.standard && !colors.schemeById(values.schemeDark)) gone.schemeDark = colors.standard;
   if (Object.keys(gone).length) settings.update(gone);
-  else applyAppearance(s);
+  else applyAppearance(values);
   settings.retranslate();
   if (problems.length) showSchemeProblems(problems);
 }

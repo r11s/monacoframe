@@ -44,8 +44,8 @@ export function editAt(line) {
 }
 
 export function toggleWrap() {
-  const s = settings.get();
-  settings.update({ wordWrap: s.wordWrap === "on" ? "off" : "on" });
+  const values = settings.get();
+  settings.update({ wordWrap: values.wordWrap === "on" ? "off" : "on" });
 }
 
 // View > Hex View: the bytes of the file on the disk instead of the text or the picture, and back.

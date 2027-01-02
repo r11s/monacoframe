@@ -49,8 +49,8 @@ function onNavClick(event) {
   if (!name || !tab) return;
   const at = Math.floor((tab.hexOffset || 0) / SECTION);
   const last = sectionCount(size) - 1;
-  const to = { first: 0, previous: at - 1, next: at + 1, last }[name];
-  const section = clamp(to, 0, last);
+  const wanted = { first: 0, previous: at - 1, next: at + 1, last }[name];
+  const section = clamp(wanted, 0, last);
   load(section * SECTION);
 }
 

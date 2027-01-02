@@ -42,7 +42,7 @@ export function ask(message, choices) {
 // prompt(message, { ok, cancel, placeholder, value, check }) asks for a text (value: what stands in the field at first). The answer is the text (trimmed),
 // or null if the user cancelled (Esc or the button). check(text) gives { ok, error }: the OK button
 // waits for ok, and an error is shown under the field.
-export function prompt(message, { ok, cancel, placeholder = "", value = "", check }) {
+export function prompt(message, { ok: okText, cancel, placeholder = "", value = "", check }) {
   text.textContent = message;
   buttons.replaceChildren();
   field.value = value;
@@ -89,7 +89,7 @@ export function prompt(message, { ok, cancel, placeholder = "", value = "", chec
       event.preventDefault();
       finish(null);
     }
-    const okButton = make(ok, onOk);
+    const okButton = make(okText, onOk);
     make(cancel, onCancelButton);
     field.addEventListener("input", update);
     field.addEventListener("keydown", onKey);

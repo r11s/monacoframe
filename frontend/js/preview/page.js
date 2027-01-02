@@ -111,7 +111,7 @@ export async function prepare(text, path, resource, imageText = plainText) {
   }
 
   const doc = new DOMParser().parseFromString(text, "text/html");
-  for (const el of doc.querySelectorAll(removed)) el.remove();
+  for (const node of doc.querySelectorAll(removed)) node.remove();
 
   // Style sheets of their own become part of the page.
   const done = new Set();
@@ -130,40 +130,40 @@ export async function prepare(text, path, resource, imageText = plainText) {
   for (const style of doc.querySelectorAll("style")) {
     if (!done.has(style)) style.textContent = await styles(style.textContent, path, 0);
   }
-  for (const el of [...doc.querySelectorAll("*")]) {
-    const tag = el.localName;
+  for (const node of [...doc.querySelectorAll("*")]) {
+    const tag = node.localName;
     // What stays: images, and references inside the page ("#name").
     let image = "";
-    if (tag === "img" || (tag === "input" && el.type === "image")) image = el.getAttribute("src");
-    else if (tag === "video") image = el.getAttribute("poster");
-    else if (tag === "image") image = el.getAttribute("href") || el.getAttribute("xlink:href");
-    const inside = tag === "use" ? el.getAttribute("href") || el.getAttribute("xlink:href") : "";
+    if (tag === "img" || (tag === "input" && node.type === "image")) image = node.getAttribute("src");
+    else if (tag === "video") image = node.getAttribute("poster");
+    else if (tag === "image") image = node.getAttribute("href") || node.getAttribute("xlink:href");
+    const inside = tag === "use" ? node.getAttribute("href") || node.getAttribute("xlink:href") : "";
     // A link keeps looking like one; preview.js follows it.
-    const target = tag === "a" || tag === "area" ? el.getAttribute("href") : null;
+    const target = tag === "a" || tag === "area" ? node.getAttribute("href") : null;
     if (target !== null) {
-      if (!el.title) el.title = target;
-      el.setAttribute("data-link", "");
-      el.setAttribute("data-href", target);
+      if (!node.title) node.title = target;
+      node.setAttribute("data-link", "");
+      node.setAttribute("data-href", target);
     }
-    for (const name of el.getAttributeNames()) {
-      if (name.startsWith("on") || leading.includes(name)) el.removeAttribute(name);
+    for (const name of node.getAttributeNames()) {
+      if (name.startsWith("on") || leading.includes(name)) node.removeAttribute(name);
     }
     if (image) {
       const url = await dataURL(path, image);
       if (url) {
-        el.setAttribute(tag === "video" ? "poster" : tag === "image" ? "href" : "src", url);
+        node.setAttribute(tag === "video" ? "poster" : tag === "image" ? "href" : "src", url);
       } else if (tag === "img") {
         // Not loaded (a picture from the web, or a file that is not there): its description instead.
         const span = doc.createElement("span");
         span.className = "md-image";
-        span.textContent = imageText(el.getAttribute("alt") || image.split("/").pop() || image);
-        el.replaceWith(span);
+        span.textContent = imageText(node.getAttribute("alt") || image.split("/").pop() || image);
+        node.replaceWith(span);
         continue;
       }
     }
-    if (inside?.startsWith("#")) el.setAttribute("href", inside);
-    const own = el.getAttribute("style");
-    if (own && /url\(/i.test(own)) el.setAttribute("style", await styles(own, path, 0));
+    if (inside?.startsWith("#")) node.setAttribute("href", inside);
+    const own = node.getAttribute("style");
+    if (own && /url\(/i.test(own)) node.setAttribute("style", await styles(own, path, 0));
   }
 
   const meta = doc.createElement("meta");

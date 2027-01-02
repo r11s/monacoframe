@@ -22,8 +22,8 @@ const NAMES_BEFORE_REGEX = new Set([
 const NUMBER = /(0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|(\d[\d_]*\.?[\d_]*|\.\d[\d_]*)([eE][+-]?\d+)?)n?/y;
 const NAME = /[A-Za-z_$#\u0080-\uffff][\w$\u0080-\uffff]*/y;
 
-function byLengthDescending(a, b) {
-  return b.length - a.length;
+function byLengthDescending(first, second) {
+  return second.length - first.length;
 }
 PUNCTUATORS.sort(byLengthDescending);
 

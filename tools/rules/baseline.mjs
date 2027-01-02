@@ -46,9 +46,9 @@ export function nextBaseline(counts, baseline) {
   return { baseline: counts };
 }
 
-function byFile(a, b) {
-  if (a.file < b.file) return -1;
-  if (a.file > b.file) return 1;
+function byFile(first, second) {
+  if (first.file < second.file) return -1;
+  if (first.file > second.file) return 1;
   return 0;
 }
 

@@ -29,12 +29,12 @@ failure says the name of the case and what was `got` and what was `want`.
 
 Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: review
 
-**TS4. Tests need no framework.** Which help is used (the `node:test` of Node or our own small helper like in
-`test-logic.mjs`) is not decided yet. `tools/test-rules.mjs` uses `node:assert` and a small `check(name, got, want)`
-that says the name, what was got and what was wanted; it is the first test written to these rules and can serve as the
-example.
+**TS4. Tests need no framework.** A test uses `node:assert` and one small helper of our own, `check(name, got, want)` in
+`tools/testhelp.mjs`: it says the name, what was got and what was wanted. `tools/test-rules.mjs` is the example. New tests
+use the helper; the older tests (`test-logic.mjs`, `test-fuzzy.mjs`, `test-vim.mjs`) keep their own small helpers until they
+are touched for another reason. `node:test` of Node is not used.
 
-Since 2026-12-31 · review by 2027-06-30 · status: proposal (open) · checked by: review
+Since 2026-12-31 · decided 2027-01-02 · review by 2027-06-30 · status: decided · checked by: review
 
 **TS5. `testdata/` holds code that is wrong on purpose.** Go leaves folders of that name alone, and so do we. One test
 checks that our checker finds every piece of it. That is the sabotage of TS1 as a test that stays. The first line of
@@ -44,6 +44,8 @@ a file says what must be found (`// want: F1 L2`); `tools/testdata/rules/bad/` h
 Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: `tools/test-rules.mjs`
 
 **TS6. Time is a parameter.** A function that needs the date or the clock gets it as an argument, and a test gives it a
-fixed one. Nothing reads the clock inside the logic.
+fixed one. Nothing reads the clock inside the logic. Timers of the window itself (waiting a moment before a save, the few
+seconds of a key chord) use the clock of the window at the place where the timer is set; that is the edge, like E2, and it
+is not logic to be tested with a fixed date.
 
-Since 2026-12-31 · review by 2027-06-30 · status: proposal (open) · checked by: review
+Since 2026-12-31 · decided 2027-01-02 · review by 2027-06-30 · status: decided · checked by: review

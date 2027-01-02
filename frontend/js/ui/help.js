@@ -64,10 +64,10 @@ export function showAbout(version) {
     t("aboutNotices"),
   ];
   for (let index = 0; index < lines.length; index++) {
-    const p = document.createElement("p");
-    p.textContent = lines[index];
-    if (index === 0) p.className = "help-name";
-    text.append(p);
+    const paragraph = document.createElement("p");
+    paragraph.textContent = lines[index];
+    if (index === 0) paragraph.className = "help-name";
+    text.append(paragraph);
   }
   const about = document.createElement("div");
   about.className = "help-about";
@@ -81,11 +81,11 @@ export function showAbout(version) {
 let pluginsView = null; // { plugins, folder, actions, status }
 
 function button(label, onClick) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = label;
-  b.addEventListener("click", onClick);
-  return b;
+  const node = document.createElement("button");
+  node.type = "button";
+  node.textContent = label;
+  node.addEventListener("click", onClick);
+  return node;
 }
 
 function renderPlugins() {
@@ -124,11 +124,11 @@ function renderPlugins() {
     if (plugin.err) lines.push({ text: t("pluginProblem", t(`err_${plugin.err}`, plugin.detail)), warn: true });
     for (const problem of plugin.problems) lines.push({ text: t("pluginProblem", problem), warn: true });
     for (const line of lines) {
-      const p = document.createElement("p");
-      p.textContent = line.text;
-      if (line.warn) p.className = "help-warn";
-      else if (line.note) p.className = "help-note";
-      body.append(p);
+      const paragraph = document.createElement("p");
+      paragraph.textContent = line.text;
+      if (line.warn) paragraph.className = "help-warn";
+      else if (line.note) paragraph.className = "help-note";
+      body.append(paragraph);
     }
     const row = document.createElement("div");
     row.className = "help-actions";

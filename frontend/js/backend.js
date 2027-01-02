@@ -153,35 +153,35 @@ export async function windowKey() {
 }
 
 // What the window does for an event for its own window (all windows get all events, the name tells whose it is).
-function mine(fn) {
+function mine(handler) {
   function onEvent(event) {
-    if (!event || event.data === null || event.data === undefined || event.data === key) fn();
+    if (!event || event.data === null || event.data === undefined || event.data === key) handler();
   }
   return onEvent;
 }
 
 // What the window does for an event for all windows: the event itself is not needed.
-function always(fn) {
+function always(handler) {
   function onEvent() {
-    fn();
+    handler();
   }
   return onEvent;
 }
 // The window wants to close: the user interface decides (unsaved changes).
-export function onClosing(fn) {
-  return Events.On("app:closing", mine(fn));
+export function onClosing(handler) {
+  return Events.On("app:closing", mine(handler));
 }
 // "About MonacoFrame" in the menu bar of macOS (internal/app/appmenu_darwin.go): the user interface shows its own dialog.
-export function onAbout(fn) {
-  return Events.On("app:about", mine(fn));
+export function onAbout(handler) {
+  return Events.On("app:about", mine(handler));
 }
 // Another window saved the settings: { } they are to be read again (loadSettings).
-export function onSettingsChanged(fn) {
-  return Events.On("settings:changed", always(fn));
+export function onSettingsChanged(handler) {
+  return Events.On("settings:changed", always(handler));
 }
 // Plugins were installed, removed, switched on or off (in any window, this one too): read them again.
-export function onPluginsChanged(fn) {
-  return Events.On("plugins:changed", always(fn));
+export function onPluginsChanged(handler) {
+  return Events.On("plugins:changed", always(handler));
 }
 // How this window is closed: { windows, quitting, later } (see internal/app/controller.go, internal/app/windows.go).
 export function closeInfo() {

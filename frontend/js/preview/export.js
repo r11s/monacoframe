@@ -9,8 +9,8 @@ import { defaultStack } from "../settings/fonts.js";
 
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 
-function escapeChar(ch) {
-  return escapes[ch];
+function escapeChar(char) {
+  return escapes[char];
 }
 
 function escapeHtml(text) {
@@ -22,8 +22,8 @@ function escapeHtml(text) {
 //   colors: { bg, fg, number } of the editor (texts for CSS; "" for the defaults)
 //   dark:   the color scheme is a dark one
 export function codePage({ title, lines, colors = {}, dark = false, fontSize = 14, fontFamily = defaultStack, tabSize = 4 }) {
-  const bg = colors.bg || (dark ? "#1e1e1e" : "#ffffff");
-  const fg = colors.fg || (dark ? "#d4d4d4" : "#1f2328");
+  const background = colors.bg || (dark ? "#1e1e1e" : "#ffffff");
+  const foreground = colors.fg || (dark ? "#d4d4d4" : "#1f2328");
   const number = colors.number || "#888888";
   const classes = new Map(); // style -> name
   const rules = [];
@@ -69,8 +69,8 @@ export function codePage({ title, lines, colors = {}, dark = false, fontSize = 1
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${pageTitle}</title>
 <style>
-html { background: ${bg}; }
-body { margin: 0; padding: 16px 24px 32px; background: ${bg}; color: ${fg};
+html { background: ${background}; }
+body { margin: 0; padding: 16px 24px 32px; background: ${background}; color: ${foreground};
   font: ${size}px/1.45 ${family}; }
 h1 { font: 600 14px/1.3 system-ui, "Segoe UI", sans-serif; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid ${number}; }
 .l { display: flex; min-height: 1.45em; }

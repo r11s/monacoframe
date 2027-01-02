@@ -59,7 +59,7 @@ function render() {
 }
 
 function row(entry, index) {
-  const li = document.createElement("li");
+  const listItem = document.createElement("li");
   const name = document.createElement("span");
   name.className = "quick-name";
   const detail = document.createElement("span");
@@ -67,13 +67,13 @@ function row(entry, index) {
   const offset = entry.item.detail.length + 1;
   fill(name, entry.item.name, entry.indexes, offset);
   fill(detail, entry.item.detail, entry.indexes, 0);
-  li.append(name, detail);
+  listItem.append(name, detail);
   function onClick(event) {
     selected = index;
     accept(event.shiftKey);
   }
-  li.addEventListener("click", onClick);
-  return li;
+  listItem.addEventListener("click", onClick);
+  return listItem;
 }
 
 // Writes `value` into `element`; letters whose position in the searched text (offset + position) is

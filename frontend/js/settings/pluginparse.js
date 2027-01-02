@@ -14,7 +14,7 @@
 // A scheme with a mistake is left out, with the reason; the others of the plugin are used.
 
 export const MAX_SCHEMES = 200; // of a plugin
-const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const PLUGIN_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const HEX6 = /^#[0-9a-f]{6}$/i;
 const MONACO_COLOR = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const RULE_COLOR = /^[0-9a-f]{6}$/i;
@@ -35,7 +35,7 @@ function clean(text, max) {
 // One scheme: { scheme } (rebuilt, so nothing else gets through) or { error }.
 export function parseScheme(data, standard) {
   if (!isObject(data)) return { error: "no object" };
-  if (typeof data.id !== "string" || !ID.test(data.id)) return { error: 'id: lower case letters, digits and "-"' };
+  if (typeof data.id !== "string" || !PLUGIN_ID.test(data.id)) return { error: 'id: lower case letters, digits and "-"' };
   if (data.id === standard) return { error: `id: "${standard}" is the standard colors` };
   const where = `${data.id}`;
   if (typeof data.name !== "string" || !clean(data.name, 60)) return { error: `${where}: name is missing` };

@@ -58,13 +58,13 @@ function color(value) {
 // "#rrggbb" of any color that Monaco knows, or null.
 function solid(value) {
   if (typeof value !== "string" || !MONACO_COLOR.test(value)) return null;
-  let h = value.slice(1).toLowerCase();
-  if (h.length <= 4) {
+  let hexText = value.slice(1).toLowerCase();
+  if (hexText.length <= 4) {
     const doubled = [];
-    for (const c of h) doubled.push(c + c);
-    h = doubled.join("");
+    for (const char of hexText) doubled.push(char + char);
+    hexText = doubled.join("");
   }
-  const digits = h.slice(0, 6);
+  const digits = hexText.slice(0, 6);
   return `#${digits}`;
 }
 
@@ -95,9 +95,9 @@ function windowOf(data, derived) {
       const known = Object.keys(names).join(", ");
       return { error: `window.${key}: unknown (${known})` };
     }
-    const c = color(value);
-    if (!c) return { error: `window.${key}: no color like #rrggbb` };
-    ui[key] = opaque(c);
+    const parsed = color(value);
+    if (!parsed) return { error: `window.${key}: no color like #rrggbb` };
+    ui[key] = opaque(parsed);
   }
   return { ui };
 }
@@ -128,7 +128,7 @@ function builtinById(id) {
 function flagsOf(text) {
   const lower = (text || "").toLowerCase();
   const flags = [];
-  for (const f of ["b", "i", "u"]) if (lower.includes(f)) flags.push(f);
+  for (const flag of ["b", "i", "u"]) if (lower.includes(flag)) flags.push(flag);
   return flags.join("");
 }
 
@@ -157,9 +157,9 @@ export function parseVim(text, file) {
         const known = Object.keys(vimColors).join(", ");
         return { error: `colors.${key}: unknown (${known})` };
       }
-      const c = color(value);
-      if (!c) return { error: `colors.${key}: no color like #rrggbb` };
-      given[key] = c;
+      const parsed = color(value);
+      if (!parsed) return { error: `colors.${key}: no color like #rrggbb` };
+      given[key] = parsed;
     }
   }
   const syntax = {};
@@ -176,22 +176,22 @@ export function parseVim(text, file) {
   }
 
   const fallback = DEFAULT[type];
-  const bg = opaque(given.background || base?.ui.bg || fallback.bg);
-  const fg = opaque(given.foreground || base?.ui.fg || fallback.fg);
+  const background = opaque(given.background || base?.ui.bg || fallback.bg);
+  const foreground = opaque(given.foreground || base?.ui.fg || fallback.fg);
   const editorColors = { ...(base?.editor.colors || {}) };
   for (const [key, value] of Object.entries(given)) editorColors[vimColors[key]] = value;
-  editorColors["editor.background"] = bg;
-  editorColors["editor.foreground"] = fg;
+  editorColors["editor.background"] = background;
+  editorColors["editor.foreground"] = foreground;
   const errorFg = editorColors["editorBracketHighlight.unexpectedBracket.foreground"] || fallback.error;
-  bracketColors(editorColors, fg, errorFg);
+  bracketColors(editorColors, foreground, errorFg);
 
   const semantic = { ...(base?.editor.semantic || {}), ...syntax };
-  if (given.foreground && !syntax.Normal) semantic.Normal = fg.slice(1);
-  semantic.Normal ??= fg.slice(1);
+  if (given.foreground && !syntax.Normal) semantic.Normal = foreground.slice(1);
+  semantic.Normal ??= foreground.slice(1);
   const rules = rulesOf(semantic, errorFg);
 
-  const same = base && bg === base.ui.bg && fg === base.ui.fg;
-  const derived = same ? { ...base.ui } : windowColors({ ...editorColors, errorForeground: errorFg }, bg, fg);
+  const same = base && background === base.ui.bg && foreground === base.ui.fg;
+  const derived = same ? { ...base.ui } : windowColors({ ...editorColors, errorForeground: errorFg }, background, foreground);
   const win = windowOf(data, derived);
   if (win.error) return win;
 
@@ -247,9 +247,9 @@ export function parseMonaco(text, file) {
       const out = { token: rule.token };
       for (const key of ["foreground", "background"]) {
         if (rule[key] === undefined) continue;
-        const c = typeof rule[key] === "string" ? /^#?([0-9a-f]{6})$/i.exec(rule[key].trim()) : null;
-        if (!c) return { error: `${where}.${key}: no color like rrggbb` };
-        out[key] = c[1].toLowerCase();
+        const match = typeof rule[key] === "string" ? /^#?([0-9a-f]{6})$/i.exec(rule[key].trim()) : null;
+        if (!match) return { error: `${where}.${key}: no color like rrggbb` };
+        out[key] = match[1].toLowerCase();
       }
       if (rule.fontStyle !== undefined) {
         const words = fontWords(rule.fontStyle);
@@ -270,11 +270,11 @@ export function parseMonaco(text, file) {
       colors[key] = value.toLowerCase();
     }
   }
-  const bg = solid(colors["editor.background"]) || MONACO_DEFAULT[base].bg;
-  const fg = solid(colors["editor.foreground"]) || MONACO_DEFAULT[base].fg;
-  colors["editor.background"] ??= bg;
-  colors["editor.foreground"] ??= fg;
-  const win = windowOf(data, windowColors({ ...colors, errorForeground: colors.errorForeground ? solid(colors.errorForeground) : undefined }, bg, fg));
+  const background = solid(colors["editor.background"]) || MONACO_DEFAULT[base].bg;
+  const foreground = solid(colors["editor.foreground"]) || MONACO_DEFAULT[base].fg;
+  colors["editor.background"] ??= background;
+  colors["editor.foreground"] ??= foreground;
+  const win = windowOf(data, windowColors({ ...colors, errorForeground: colors.errorForeground ? solid(colors.errorForeground) : undefined }, background, foreground));
   if (win.error) return win;
 
   return { scheme: {
@@ -299,15 +299,15 @@ function json(value) {
   return `${text}\n`;
 }
 
-function byName([a], [b]) {
-  return a.localeCompare(b);
+function byName([first], [second]) {
+  return first.localeCompare(second);
 }
 
 // The text of a file for Vim out of a color scheme of MonacoFrame.
 export function vimFile(scheme, name) {
-  const e = scheme.editor.colors;
+  const editorColors = scheme.editor.colors;
   const colors = { background: scheme.ui.bg, foreground: scheme.ui.fg };
-  for (const key of ["selection", "lineHighlight", "lineNumber", "cursor"]) if (color(e[vimColors[key]])) colors[key] = e[vimColors[key]];
+  for (const key of ["selection", "lineHighlight", "lineNumber", "cursor"]) if (color(editorColors[vimColors[key]])) colors[key] = editorColors[vimColors[key]];
   const { bar, line, accent, errorBg, errorFg } = scheme.ui;
   const syntax = Object.fromEntries(Object.entries(scheme.editor.semantic).sort(byName));
   return json({ name, type: scheme.type, base: scheme.id, colors, window: { bar, line, accent, errorBg, errorFg }, syntax });

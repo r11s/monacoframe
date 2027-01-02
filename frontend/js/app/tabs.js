@@ -242,7 +242,7 @@ function setEditorConditions() {
 }
 
 // A picture is decoded (or cannot be): its size is known now.
-function pictureLoaded(picture, ok) {
+function pictureLoaded(picture, decoded) {
   let tab = null;
   for (const candidate of state.tabs) {
     if (candidate.picture === picture) {
@@ -251,7 +251,7 @@ function pictureLoaded(picture, ok) {
     }
   }
   if (!tab) return;
-  if (!ok) {
+  if (!decoded) {
     // Not a picture after all (damaged, or the ending lies): no tab with nothing in it.
     discard(tab);
     showError("badImage", picture.name);
@@ -299,13 +299,13 @@ function startsWith(path, start) {
 }
 
 // An item of the file tree has another path (renamed, moved): the tabs of the files in it follow.
-export function pathChanged(from, to) {
+export function pathChanged(from, destination) {
   const prefix = from + (isWindows ? "\\" : "/");
   for (const tab of state.tabs) {
     if (!tab.path) continue;
     let target = "";
-    if (samePath(tab.path, from)) target = to;
-    else if (startsWith(tab.path, prefix)) target = to + tab.path.slice(from.length);
+    if (samePath(tab.path, from)) target = destination;
+    else if (startsWith(tab.path, prefix)) target = destination + tab.path.slice(from.length);
     if (!target) continue;
     tab.path = target;
     tab.name = target.split(/[\\/]/).pop();

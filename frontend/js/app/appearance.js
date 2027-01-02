@@ -9,22 +9,22 @@ import { previewSoon } from "./previewglue.js";
 export const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 
 // Dark colors? The setting, or the system if the setting says so.
-export function wantsDark(s) {
-  return s.theme === "dark" || (s.theme === "system" && darkQuery.matches);
+export function wantsDark(values) {
+  return values.theme === "dark" || (values.theme === "system" && darkQuery.matches);
 }
 
 // The variables of style.css that a color scheme sets (schemes.js: ui).
 const colorVariables = { bg: "--bg", fg: "--fg", bar: "--bar", line: "--line", accent: "--accent", errorBg: "--error-bg", errorFg: "--error-fg" };
 
 // Light or dark, and the color scheme of that look. The standard scheme is the colors of style.css.
-export function applyAppearance(s) {
-  const dark = wantsDark(s);
-  const scheme = colors.schemeById(dark ? s.schemeDark : s.schemeLight);
+export function applyAppearance(values) {
+  const dark = wantsDark(values);
+  const scheme = colors.schemeById(dark ? values.schemeDark : values.schemeLight);
   const root = document.documentElement;
   root.dataset.theme = dark ? "dark" : "light";
-  root.style.setProperty("--editor-font-size", `${s.fontSize}px`); // the hex view has the size and the font of the editor
-  root.style.setProperty("--editor-font-family", fontStack(s.fontFamily));
-  root.style.setProperty("--editor-line-height", String(s.lineHeight / 100));
+  root.style.setProperty("--editor-font-size", `${values.fontSize}px`); // the hex view has the size and the font of the editor
+  root.style.setProperty("--editor-font-family", fontStack(values.fontFamily));
+  root.style.setProperty("--editor-line-height", String(values.lineHeight / 100));
   for (const [key, variable] of Object.entries(colorVariables)) {
     if (scheme) root.style.setProperty(variable, scheme.ui[key]);
     else root.style.removeProperty(variable);
@@ -40,6 +40,6 @@ export function applyAppearance(s) {
     if (key in safe) root.style.setProperty(variable, String(safe[key]));
     else root.style.removeProperty(variable);
   }
-  view.setColors(dark, scheme, s.vimColoring);
+  view.setColors(dark, scheme, values.vimColoring);
   previewSoon();
 }

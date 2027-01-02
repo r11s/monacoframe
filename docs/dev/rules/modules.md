@@ -14,6 +14,10 @@ would otherwise show up only when someone clicks, or as an empty window.
 
 Since 2026-12-31 · review by 2027-06-30 · status: decided · checked by: `internal/app/names_test.go`
 
-**M3. Imports go in one direction, no cycles.** A module does not import a module that imports it.
+**M3. Imports go in one direction, no cycles.** A module does not import a module that imports it, not even over a third
+one. `tools/test-logic.mjs` reads every `import` of `frontend/js/`, follows them (depth first) and fails with the way of
+the cycle (`ui/help.js > ui/menu.js > ui/help.js`). The same test checks that only `app/` imports `app/` and `backend.js`
+(M1), that every import names a file that is there, and that no module uses a name from another without importing it.
 
-Since 2026-12-31 · review by 2027-06-30 · status: proposal (open) · checked by: a test for cycles (planned)
+Since 2026-12-31 · decided 2027-01-02 · review by 2027-06-30 · status: decided · checked by: `tools/test-logic.mjs` (tried by
+building a cycle on purpose)

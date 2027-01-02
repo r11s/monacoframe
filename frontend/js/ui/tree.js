@@ -19,8 +19,8 @@ import { t } from "../i18n.js";
 const isWindows = /Windows/i.test(navigator.userAgent);
 
 // The same path? (Windows does not tell capitals apart.)
-function same(a, b) {
-  return isWindows ? a.toLowerCase() === b.toLowerCase() : a === b;
+function same(first, second) {
+  return isWindows ? first.toLowerCase() === second.toLowerCase() : first === second;
 }
 
 const sep = isWindows ? "\\" : "/";
@@ -58,8 +58,8 @@ function inspectable(entry) {
 
 // init: operations = what Go does with files { listDir, rename, createFile, createFolder, move, copy, trash, remove, reveal }
 // (app/start.js gives them from backend.js); listeners = { open(path), error(code, detail, name), renamed(old, new), deleted(path) }.
-export function init(el, handlers, operations) {
-  element = el;
+export function init(container, handlers, operations) {
+  element = container;
   fileOps = operations;
   listeners = { ...listeners, ...handlers };
   element.addEventListener("keydown", onKey);
@@ -391,19 +391,19 @@ function below(path, from) {
 }
 
 // An item has another path (rename, move): the open folders below it follow.
-function rebase(from, to) {
+function rebase(from, target) {
   for (const path of [...expanded]) {
     const rest = below(path, from);
-    if (rest !== null) { expanded.delete(path); expanded.add(to + rest); }
+    if (rest !== null) { expanded.delete(path); expanded.add(target + rest); }
   }
   for (const path of [...lists.keys()]) if (below(path, from) !== null) lists.delete(path);
-  if (clip) { const rest = below(clip.path, from); if (rest !== null) clip.path = to + rest; }
+  if (clip) { const rest = below(clip.path, from); if (rest !== null) clip.path = target + rest; }
 }
 
 // An item is gone: its folders are forgotten.
 function forget(path) {
-  for (const p of [...expanded]) if (below(p, path) !== null) expanded.delete(p);
-  for (const p of [...lists.keys()]) if (below(p, path) !== null) lists.delete(p);
+  for (const known of [...expanded]) if (below(known, path) !== null) expanded.delete(known);
+  for (const known of [...lists.keys()]) if (below(known, path) !== null) lists.delete(known);
   if (clip && below(clip.path, path) !== null) clip = null;
 }
 

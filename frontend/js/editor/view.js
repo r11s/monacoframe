@@ -27,24 +27,24 @@ let current = null; // the buffer that is shown
 let indentation = { tabSize: 4, insertSpaces: true, detectIndentation: true };
 
 // The options of the editor that the settings decide (see settings.js).
-function editorOptions(s) {
+function editorOptions(values) {
   return {
-    fontSize: s.fontSize,
-    fontFamily: stack(s.fontFamily),
+    fontSize: values.fontSize,
+    fontFamily: stack(values.fontFamily),
     // Monaco: a value below 8 is a multiple of the font size, not pixels (the setting is in percent).
-    lineHeight: s.lineHeight / 100,
-    tabSize: s.tabSize,
-    insertSpaces: s.insertSpaces,
-    detectIndentation: s.detectIndentation,
-    wordWrap: s.wordWrap,
-    minimap: { enabled: s.minimap },
+    lineHeight: values.lineHeight / 100,
+    tabSize: values.tabSize,
+    insertSpaces: values.insertSpaces,
+    detectIndentation: values.detectIndentation,
+    wordWrap: values.wordWrap,
+    minimap: { enabled: values.minimap },
     // The scroll bar at the right: off, the text is still scrolled by wheel, keys and touch pad.
     // The marks that sit in it (errors, search hits) go with it.
-    scrollbar: { vertical: s.scrollbar ? "auto" : "hidden", verticalScrollbarSize: s.scrollbar ? 14 : 0 },
-    overviewRulerLanes: s.scrollbar ? 3 : 0,
-    hideCursorInOverviewRuler: !s.scrollbar,
-    overviewRulerBorder: s.scrollbar,
-    renderWhitespace: s.renderWhitespace,
+    scrollbar: { vertical: values.scrollbar ? "auto" : "hidden", verticalScrollbarSize: values.scrollbar ? 14 : 0 },
+    overviewRulerLanes: values.scrollbar ? 3 : 0,
+    hideCursorInOverviewRuler: !values.scrollbar,
+    overviewRulerBorder: values.scrollbar,
+    renderWhitespace: values.renderWhitespace,
   };
 }
 
@@ -164,8 +164,8 @@ function semanticRules(scheme) {
 const defined = new Map(); // theme name -> the scheme that was told (a scheme of the user is read again and again)
 let colorScheme = null; // the scheme of Vim that colors now (setColors), null for the standard colors
 
-function escapeChar(c) {
-  const code = c.charCodeAt(0).toString(16);
+function escapeChar(char) {
+  const code = char.charCodeAt(0).toString(16);
   return `-x${code}-`;
 }
 
@@ -420,9 +420,9 @@ export function rename(buffer, path) {
 
 // The first language that knows the file name (whole or its end), or undefined.
 function languageOfName(name) {
-  for (const l of monaco.languages.getLanguages()) {
-    for (const f of l.filenames || []) if (f.toLowerCase() === name) return l;
-    for (const e of l.extensions || []) if (name.endsWith(e.toLowerCase())) return l;
+  for (const candidate of monaco.languages.getLanguages()) {
+    for (const filename of candidate.filenames || []) if (filename.toLowerCase() === name) return candidate;
+    for (const extension of candidate.extensions || []) if (name.endsWith(extension.toLowerCase())) return candidate;
   }
   return undefined;
 }
@@ -436,10 +436,10 @@ export function eol(buffer) {
 }
 // The cursor of a buffer, also of one that is not shown (from where it was left).
 export function cursorOf(buffer) {
-  const p = buffer === current
+  const cursor = buffer === current
     ? editor.getPosition()
     : buffer.state?.cursorState?.[0]?.position;
-  return p ? { line: p.lineNumber ?? p.line, column: p.column } : { line: 1, column: 1 };
+  return cursor ? { line: cursor.lineNumber ?? cursor.line, column: cursor.column } : { line: 1, column: 1 };
 }
 
 // Puts the cursor of the shown buffer there and brings it into view.
@@ -450,6 +450,6 @@ export function setCursor({ line, column }) {
 }
 
 export function position() {
-  const p = editor.getPosition();
-  return p ? { line: p.lineNumber, column: p.column } : { line: 1, column: 1 };
+  const cursor = editor.getPosition();
+  return cursor ? { line: cursor.lineNumber, column: cursor.column } : { line: 1, column: 1 };
 }

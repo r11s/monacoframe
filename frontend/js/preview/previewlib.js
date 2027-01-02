@@ -7,8 +7,8 @@ import { clamp } from "../clamp.js";
 // "markdown", "svg" or "" (no rendered view) for the name of a file. A HTML file has none: it is shown as
 // source, and a page with scripts is for the browser (View > Open in Browser).
 export function kindOf(name) {
-  const m = /\.([^./\\]+)$/.exec(String(name || ""));
-  const ending = m ? m[1].toLowerCase() : "";
+  const extension = /\.([^./\\]+)$/.exec(String(name || ""));
+  const ending = extension ? extension[1].toLowerCase() : "";
   if (ending === "md" || ending === "markdown" || ending === "mdown" || ending === "mkd") return "markdown";
   if (ending === "svg") return "svg";
   return "";
@@ -107,9 +107,9 @@ export const printCss = `
 
 // Is a color (hex text) dark? For the color scheme of the frame (scroll bars, form parts).
 export function isDark(hex) {
-  const m = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());
-  if (!m) return false;
-  const n = parseInt(m[1], 16);
+  const digits = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());
+  if (!digits) return false;
+  const n = parseInt(digits[1], 16);
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 128;
 }
 
@@ -148,8 +148,8 @@ img { box-sizing: border-box; width: 100%; height: 100%; padding: 24px; object-f
 
 const altEscapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 
-function altEscape(ch) {
-  return altEscapes[ch];
+function altEscape(char) {
+  return altEscapes[char];
 }
 
 // The page of an SVG. alt is what is shown if the picture cannot be drawn.

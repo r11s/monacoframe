@@ -3,9 +3,9 @@
 import { readFile } from "node:fs/promises";
 
 // Sorts by name.
-function byName(a, b) {
-  if (a.name < b.name) return -1;
-  if (a.name > b.name) return 1;
+function byName(first, second) {
+  if (first.name < second.name) return -1;
+  if (first.name > second.name) return 1;
   return 0;
 }
 
@@ -40,3 +40,13 @@ for (;;) break;
 for (let at = 0; at < 3; at++) use(at);
 const object = { class: 1, this: 2, then: 3, var: 4, function: 5 };
 use(object.class, object.this, `${object.then}`, `${list[at]}`, `${list[0]}`, `${a?.b}`);
+try {
+  load(url);
+} catch {
+  // the file may be gone: nothing to do
+}
+try {
+  load(url);
+} catch (error) {
+  report(error);
+}

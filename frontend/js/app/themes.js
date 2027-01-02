@@ -20,9 +20,9 @@ import { reloadSchemes } from "./schemefiles.js";
 // stays what it is), uses it and opens the file to edit it.
 export async function newColorScheme() {
   await ownschemes.reload();
-  const s = settings.get();
-  const dark = wantsDark(s);
-  const scheme = colors.schemeById(dark ? s.schemeDark : s.schemeLight) || null; // null: the standard colors
+  const values = settings.get();
+  const dark = wantsDark(values);
+  const scheme = colors.schemeById(dark ? values.schemeDark : values.schemeLight) || null; // null: the standard colors
   const kind = scheme ? (scheme.own ? scheme.own.kind : "vim") : "monaco";
   // The user names it: the name is shown in the lists and is the name of the file.
   const taken = new Set();
@@ -76,10 +76,10 @@ function indexOfTheme(list, id) {
 // one that is shown.
 export async function pickTheme(type) {
   await reloadSchemes(); // files that were made or changed outside
-  const s = settings.get();
-  const dark = type ? type === "dark" : wantsDark(s);
+  const values = settings.get();
+  const dark = type ? type === "dark" : wantsDark(values);
   const list = themepick.items(dark ? "dark" : "light");
-  const now = themepick.current(s, dark);
+  const now = themepick.current(values, dark);
   function look(theme) {
     return { ...settings.get(), ...themepick.patch(theme, settings.get(), darkQuery.matches) };
   }

@@ -58,10 +58,10 @@ export function formatJson(text, indent = "  ") {
   function value(depth) {
     if (depth > MAX_DEPTH) throw problem("nested too deeply", at);
     skip();
-    const c = text[at];
+    const char = text[at];
     const pad = indent.repeat(depth + 1);
     const close = indent.repeat(depth);
-    if (c === "{") {
+    if (char === "{") {
       at++;
       skip();
       if (text[at] === "}") { at++; return "{}"; }
@@ -87,7 +87,7 @@ export function formatJson(text, indent = "  ") {
       const inner = parts.join(",\n");
       return `{\n${inner}\n${close}}`;
     }
-    if (c === "[") {
+    if (char === "[") {
       at++;
       skip();
       if (text[at] === "]") { at++; return "[]"; }
@@ -103,7 +103,7 @@ export function formatJson(text, indent = "  ") {
       const items = parts.join(",\n");
       return `[\n${items}\n${close}]`;
     }
-    if (c === '"') return string();
+    if (char === '"') return string();
     for (const word of ["true", "false", "null"]) {
       if (text.startsWith(word, at)) {
         at += word.length;

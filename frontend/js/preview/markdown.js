@@ -20,8 +20,8 @@ import { marked } from "../../vendor/markdown/marked.js";
 
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
-function escapeChar(ch) {
-  return escapes[ch];
+function escapeChar(char) {
+  return escapes[char];
 }
 
 function escapeHtml(text) {
@@ -119,8 +119,8 @@ function frontTitle(front) {
   if (front.kind === "json") {
     try { title = String(JSON.parse(front.inner).title ?? ""); } catch { title = ""; }
   } else {
-    const m = /^title[ \t]*[:=][ \t]*(.*?)[ \t]*$/m.exec(front.inner);
-    if (m) title = m[1].replace(/^(["'])(.*)\1$/, "$2");
+    const titleLine = /^title[ \t]*[:=][ \t]*(.*?)[ \t]*$/m.exec(front.inner);
+    if (titleLine) title = titleLine[1].replace(/^(["'])(.*)\1$/, "$2");
   }
   return title.trim().slice(0, 120);
 }
