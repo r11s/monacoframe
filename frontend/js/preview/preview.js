@@ -186,7 +186,15 @@ export async function makePage(req, options = {}) {
   const css = `${screenCss}${printPart}`;
   const title = escapeText(options.title || "");
   const body = render(req.text, sanitizer);
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>${body}</body></html>`;
+  const html = [
+    "<!DOCTYPE html><html><head>",
+    '<meta charset="utf-8">',
+    `<title>${title}</title>`,
+    `<style>${css}</style>`,
+    "</head><body>",
+    body,
+    "</body></html>",
+  ].join("");
   const page = await prepare(html, req.path, resource, imageText);
   return { page, css };
 }

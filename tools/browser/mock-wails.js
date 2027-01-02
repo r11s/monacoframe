@@ -68,7 +68,14 @@ s.handlers = {
   CreateFile: (dir, name) => { const p = dir.replace(/\/$/, "") + "/" + name; if (p in s.fs) return result(p, { err: "exists", detail: name }); s.fs[p] = ""; return result(p); },
   Delete: path => { for (const p of Object.keys(s.fs)) if (p === path || p.startsWith(path + "/")) delete s.fs[p]; return result(path); },
   Trash: path => { for (const p of Object.keys(s.fs)) if (p === path || p.startsWith(path + "/")) delete s.fs[p]; return result(path); },
-  Rename: (path, name) => { const to = path.slice(0, path.lastIndexOf("/") + 1) + name; s.fs[to] = s.fs[path]; delete s.fs[path]; return result(to); },
+  Rename: (path, name) => {
+    const to = path.slice(0, path.lastIndexOf("/") + 1) + name;
+    for (const p of Object.keys(s.fs)) { // a folder takes everything in it along
+      if (p === path) { s.fs[to] = s.fs[p]; delete s.fs[p]; }
+      else if (p.startsWith(path + "/")) { s.fs[to + p.slice(path.length)] = s.fs[p]; delete s.fs[p]; }
+    }
+    return result(to);
+  },
   SetTitle: text => { s.title = text; },
   SetFolder: () => null,
   Ready: () => null,

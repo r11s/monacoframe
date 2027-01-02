@@ -26,7 +26,7 @@ pages with `openPage()` and drives them like a user (keys, clicks); the files ru
 | --- | --- |
 | `start` | the start view, Go is told that the window is ready |
 | `files` | files of the command line, tabs, editing, saving (with the stamp), the file changed meanwhile, closing with the question, New, Save As, Open |
-| `folder` | the file tree, Quick Open, the session that comes back and is written again, the folder dialog |
+| `folder` | the file tree (also renaming a folder with open folders inside), Quick Open, the session that comes back and is written again, the folder dialog |
 | `closing` | Go asks to close the window: one question, Save All, Don't Save, Cancel, events of other windows |
 | `preview` | rendered view of Markdown and SVG, the switch to the source, SVG with a script |
 | `settings` | stored settings, a damaged file, font size keys, the page of the settings, changes from another window |

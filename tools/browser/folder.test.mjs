@@ -59,6 +59,23 @@ export default async function (ctx) {
   is(saved.folder, "/proj");
   await h.close();
 
+  // Renaming a folder (F2): the folders that were open inside it stay open under the new name.
+  h = await openPage(ctx, { files: { ...files, "/proj/src/deep/x.txt": "x\n" }, startFolder: "/proj" });
+  await h.page.click("#tree .row:has-text('src')");
+  await h.settle(300);
+  await h.page.click("#tree .row:has-text('deep')");
+  await h.settle(300);
+  same(await rows(h), ["+ docs", "- src", "- deep", "  x.txt", "  main.go", "  util.go", "  readme.md"], "src and deep are open");
+  await h.key("ArrowUp", 100); // from deep to src, without closing it
+  await h.key("F2", 200);
+  await h.key("Control+a", 50);
+  await h.page.keyboard.type("lib");
+  await h.key("Enter", 500);
+  same(await rows(h), ["+ docs", "- lib", "- deep", "  x.txt", "  main.go", "  util.go", "  readme.md"], "lib keeps its open folders");
+  is(Object.keys((await h.state()).fs).includes("/proj/lib/deep/x.txt"), true, "the mock moved the files in the folder");
+  noErrors(h);
+  await h.close();
+
   // The folder dialog, and closing the folder.
   h = await openPage(ctx, { files, mock: "s.dialogFolder = '/proj';" });
   await h.click("#start-folder", 400);
