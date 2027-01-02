@@ -1,0 +1,2 @@
+/* A template of a style sheet: the places {{name}} are filled before the check. */
+body { font-size: {{size}}px; color-scheme: {{scheme}}; color: {{fg}}; background: {{bg}}; }

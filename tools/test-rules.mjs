@@ -447,7 +447,7 @@ for (const item of commandCases) {
 
 // ---------- Our own tools follow the rules ----------
 
-const ownFiles = ["tools/check-rules.mjs", "tools/test-rules.mjs", "tools/testhelp.mjs", "tools/rules/lexer.mjs", "tools/rules/rules.mjs", "tools/rules/names.mjs", "tools/rules/tokenutil.mjs", "tools/rules/baseline.mjs"];
+const ownFiles = ["tools/check-rules.mjs", "tools/test-rules.mjs", "tools/testhelp.mjs", "tools/rules/lexer.mjs", "tools/rules/rules.mjs", "tools/rules/names.mjs", "tools/rules/tokenutil.mjs", "tools/rules/baseline.mjs", "tools/check-syntax.mjs", "tools/test-syntax.mjs", "tools/syntax/css.mjs", "tools/syntax/engine.mjs", "tools/syntax/general.mjs", "tools/syntax/html.mjs", "tools/syntax/links.mjs", "tools/syntax/markdown.mjs"];
 for (const file of ownFiles) {
   const source = readFileSync(path.join(root, file), "utf8");
   const lineStarts = lineStartsOf(source);

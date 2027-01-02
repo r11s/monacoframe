@@ -30,6 +30,7 @@ if (-not $SkipTests) {
     if (Get-Command node -ErrorAction SilentlyContinue) {
         Step 'Tests of the interface (npm test)' { npm --prefix $root test }
         Step 'Rules of the code (node tools/check-rules.mjs)' { node (Join-Path $root 'tools/check-rules.mjs') }
+        Step 'Syntax of the files (node tools/check-syntax.mjs)' { node (Join-Path $root 'tools/check-syntax.mjs') }
     } else {
         Write-Host "Node.js not found: the tests of the interface are skipped." -ForegroundColor Yellow
     }

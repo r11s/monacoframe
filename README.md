@@ -20,12 +20,13 @@ Wails talks to the system's window library through C.
 
     go mod tidy        # once: downloads Wails and writes go.sum
     go test ./...      # tests of the Go code (all packages)
-    npm test           # tests of the search, texts, settings, shortcuts and of the checker of the rules (needs only Node)
+    npm test           # tests of the search, texts, settings, shortcuts and of the checkers of the rules and of the syntax (needs only Node)
     npm run check-rules    # the rules of docs/dev/rules/ on frontend/js (needs only Node)
+    npm run check-syntax   # the syntax of the HTML, CSS, Markdown, JSON and SVG files and their links (needs only Node)
     npm run test:browser   # the window in a browser (Chromium); needs npm install and npx playwright install chromium
     scripts/build-unix.sh    # Linux  (macOS: scripts/build-macos.sh, Windows: .\scripts\build-windows.ps1)
 
-`.\scripts\test-and-build.ps1` (Windows) or `scripts/test-and-build.sh` (Linux, macOS) runs `npm test`, the check of the rules, `go vet` and `go test`, and builds only if all of
+`.\scripts\test-and-build.ps1` (Windows) or `scripts/test-and-build.sh` (Linux, macOS) runs `npm test`, the checks of the rules and of the syntax, `go vet` and `go test`, and builds only if all of
 them pass (`-TestsOnly` / `tests` and `-SkipTests` / `build` do one part).
 
 The editor (Monaco) is already in `frontend/vendor/monaco/`, so the build needs no npm.

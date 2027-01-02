@@ -7,6 +7,8 @@
     node tools/test-logic.mjs      # texts, settings, shortcuts
     node tools/test-vim.mjs        # the colors of Vim
     node tools/test-rules.mjs      # the checker of the rules (code that is wrong on purpose is in tools/testdata/rules)
+    node tools/test-syntax.mjs     # the checker of the syntax (files that are wrong on purpose are in tools/testdata/syntax)
+    node tools/check-syntax.mjs    # the syntax of HTML, CSS, Markdown, JSON, SVG and their links (CSS names: needs Playwright)
     node tools/check-rules.mjs     # the rules of docs/dev/rules/ on frontend/js (against tools/rules-baseline.json)
     biome lint frontend/js         # faults, with biome.json (needs the program Biome)
 

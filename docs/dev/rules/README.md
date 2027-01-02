@@ -37,7 +37,7 @@ There is no exception for `class`: nothing in the window needs one. `new` stays 
 | [errors.md](errors.md) | Errors as answers, `try/catch` only at the edges, `async` functions |
 | [modules.md](modules.md) | Modules and imports: who may know whom, one file for the back end |
 | [tests.md](tests.md) | Tests the way Go does them: next to the code, in tables, with `testdata/` |
-| [checks.md](checks.md) | The tools that check the rules: Biome, our own checker, the check tasks |
+| [checks.md](checks.md) | The tools that check the rules: Biome, our own checker, the check of the syntax, the check tasks |
 | [decisions.md](decisions.md) | What is decided, what is open, what was rejected, with dates |
 
 ## How a rule is written
@@ -68,9 +68,11 @@ Each rule has an id (`F1`, `L2`, ...), the rule itself, the reason in one or two
     node tools/check-rules.mjs --list              every violation with file, line and column (advice too, marked)
     node tools/check-rules.mjs --write-baseline    write the baseline after a conversion (the numbers only go down)
     node tools/test-rules.mjs                      the tests of the checker (also part of npm test)
+    node tools/check-syntax.mjs                    the syntax of HTML, CSS, Markdown, JSON, SVG and their links (C8)
+    node tools/test-syntax.mjs                     the tests of that checker (also part of npm test)
     biome lint frontend/js                         Biome, with biome.json (the program Biome 2.6.12 is needed)
 
-In TaskFrame: the tasks "Rules of the code" and "Biome", and as steps of "Check everything". More in
+In TaskFrame: the tasks "Rules of the code", "Syntax of the files" and "Biome", and as steps of "Check everything". More in
 [checks.md](checks.md).
 
 ## Order of work

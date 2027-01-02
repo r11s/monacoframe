@@ -3,5 +3,5 @@
   "description": "Biome, the rules of the code and the three checks, and when they all pass the build. Close MonacoFrame first. The MonacoFrame that is open keeps the old version until you start it again.",
   "group": "Build",
   "order": 0,
-  "steps": ["biome-lint", "check-rules", "go-vet", "go-test", "npm-test", "build"]
+  "steps": ["biome-lint", "check-rules", "check-syntax", "go-vet", "go-test", "npm-test", "build"]
 }

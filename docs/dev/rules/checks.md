@@ -19,9 +19,9 @@ lexer, every rule with small pieces of code, the baseline and the command (TS5).
 code is added with it. The test was itself checked by sabotage: 16 faults built into the checker were all found.
 
 **C4. The existing checks get the rule checks as a step.** The TaskFrame tasks `check-all` and `check-window` (in
-`.tasks/`) run `biome-lint` and `check-rules` in front of `go-vet`, `go-test` and `npm-test` (and the browser tests)
+`.tasks/`) run `biome-lint`, `check-rules` and `check-syntax` in front of `go-vet`, `go-test` and `npm-test` (and the browser tests)
 and stop at the first one that fails, so a broken rule stops the build like a red test does. `npm test` also runs
-`tools/test-rules.mjs`. The scripts `scripts/test-and-build.*` run the checker of the rules after `npm test`; Biome is
+`tools/test-rules.mjs` and `tools/test-syntax.mjs`. The scripts `scripts/test-and-build.*` run the checkers of the rules and of the syntax after `npm test`; Biome is
 not part of them, because it is a program of its own and not everybody has it.
 
 **C5. Types are not checked by a compiler.** We do not use `tsc` for MonacoFrame. The rules, Biome, our checker and the
@@ -38,8 +38,79 @@ violation, whatever the baseline says; `node tools/check-rules.mjs <file or fold
 them in a list after the summary line and with `--list`, but they never fail the check and they are not in the baseline.
 Every other rule must hold. The new code of the checker itself follows advice as well (a test says so).
 
+**C8. The syntax of the other files is checked too.** `tools/check-syntax.mjs` reads the HTML, CSS, Markdown, JSON and SVG
+files of the project (not `vendor/`, `node_modules/`, `testdata/`, `temp/`, `_to_delete/`, `dist/`) and says file, line and column of every error in the
+syntax, in the style of `check-rules`. It does not judge the looks: no colors, no sizes, no layout, because there are too
+many opinions about them. What it checks:
+
+- **HTML and SVG:** comments, tags and quotes are closed, start and end tags fit (end tags that HTML lets you leave out are
+  fine), no attribute twice, ids are unique, a whole page has a doctype, a title and a charset, an SVG file has `xmlns`,
+  `<div/>` is not written (HTML ignores the slash).
+- **CSS:** comments, strings, parentheses and blocks are closed, every line in a block is `name: value`. The names,
+  values and selectors are asked from Chromium (Playwright), the judge of what CSS is, so there is no list of names to
+  keep. Without Playwright the check says so and goes on with the rest. The places `{{name}}` of the files in
+  `frontend/templates/` are filled with valid values first (`CSS_PLACES` in the tool).
+- **Markdown:** it is read with the same `marked` and the same heading ids as the app. Code fences are closed, a
+  reference link has its definition, every row of a table has as many cells as the header (a `|` in a code span splits a
+  cell too: write `\|`), and the HTML inside the text has no broken tag.
+- **Links, in HTML and Markdown:** a `#anchor` needs its heading or id in the same file, a file needs to exist, and
+  `file#anchor` needs the anchor in that file.
+- **JSON:** it parses. **All files:** no byte order mark, no CR.
+
+It does not check: links to other sites (there is no network), links that start with `/` (the root of a site is not
+known), CSS in `<style>` and `style="..."`, JavaScript, code in Markdown, and whether an image shows what it should.
+
+There is no baseline: the files were clean when the check was built (it found one broken table cell in `decisions.md`, now
+fixed), so a syntax error is fixed, not counted. The tests are `tools/test-syntax.mjs` and `tools/testdata/syntax/`
+(`ok/` must pass, `bad/` must be found at the lines of the test); every code below is provoked by a test, and a test
+compares this list with the codes in the tool.
+
 Since 2026-12-31 · review by 2027-06-30 · status: decided (C1 to C6); built on 2026-12-31 (checker, `testdata/`, the tasks,
-`biome.json`). C7 decided 2027-01-02.
+`biome.json`). C7 decided 2027-01-02. C8 decided and built 2027-01-02.
+
+## The codes of the syntax check
+
+| Code | What it finds |
+| --- | --- |
+| SH1 | a comment `<!-- ...` is not closed |
+| SH2 | a declaration `<!...>` or `<?...>` is not closed |
+| SH3 | the quote of an attribute is not closed |
+| SH4 | a value without quotes has a quote, `<`, `=` or a backtick in it |
+| SH5 | a tag is not closed with `>` |
+| SH6 | a `<script>`, `<style>`, `<textarea>` or `<title>` is not closed |
+| SH7 | an attribute is there twice in one tag |
+| SH8 | an `id` is empty or has a space |
+| SH9 | an `id` is there twice in one file |
+| SH10 | an end tag of a tag that has none (`</br>`) |
+| SH11 | an end tag without a start tag |
+| SH12 | a tag is not closed |
+| SH13 | a page without `<!doctype html>` |
+| SH14 | a page without `<title>` |
+| SH15 | a page without `<meta charset>` |
+| SH16 | an SVG file whose `<svg>` has no `xmlns` |
+| SH17 | a slash on a tag that HTML does not close with it (`<div/>`, outside of an `<svg>`) |
+| SC1 | a CSS comment is not closed |
+| SC2 | a CSS string is not closed |
+| SC3 | text outside of a rule |
+| SC4 | a declaration directly in `@media`, `@supports`, `@layer` or `@container` |
+| SC5 | a line in a block that is not `name: value` |
+| SC6 | a declaration without a value |
+| SC7 | a parenthesis is not opened or not closed |
+| SC8 | a block without a selector |
+| SC9 | a `}` without its `{` |
+| SC10 | a block is not closed |
+| SC11 | the browser does not know the property or does not accept the value |
+| SC12 | the browser does not accept the selector or the head of an at-rule |
+| SM1 | a code fence is not closed |
+| SM2 | a reference link `[a][b]` without its definition |
+| SM3 | a row of a table has other cells than its header |
+| SL1 | a link with an empty address |
+| SL2 | a link `#anchor` without that anchor in the file |
+| SL3 | a link to a file that does not exist |
+| SL4 | a link `file#anchor` without that anchor in the file |
+| SJ1 | the JSON does not parse |
+| SG1 | the file starts with a byte order mark |
+| SG2 | the file has CR characters |
 
 ## The rules of Biome
 

@@ -15,6 +15,8 @@ if [ "$mode" != build ]; then
     npm test
     echo "== Rules of the code (node tools/check-rules.mjs)"
     node tools/check-rules.mjs
+    echo "== Syntax of the files (node tools/check-syntax.mjs)"
+    node tools/check-syntax.mjs
   else
     echo "Node.js not found: the tests of the interface are skipped."
   fi

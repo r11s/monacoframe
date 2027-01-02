@@ -1,0 +1,13 @@
+{
+  "title": "Syntax of the files",
+  "description": "Our own checker (tools/check-syntax.mjs): the syntax of the HTML, CSS, Markdown, JSON and SVG files, and the links and anchors in them. The names in the CSS are asked from the browser when Playwright is installed. Looks are not judged.",
+  "group": "Check",
+  "order": 6,
+  "command": [
+    "node",
+    "tools/check-syntax.mjs"
+  ],
+  "when": {
+    "exists": "tools/check-syntax.mjs"
+  }
+}

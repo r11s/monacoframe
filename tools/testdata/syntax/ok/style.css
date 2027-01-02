@@ -1,0 +1,12 @@
+/* A style sheet that is fine. */
+:root { --main: #223344; }
+body { margin: 0; font: 14px/1.5 system-ui, "Segoe UI", sans-serif; color: var(--main); }
+a:hover, a:focus-visible { text-decoration: underline; }
+.q::before { content: "}{;"; }
+.bg { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'/>") no-repeat; }
+@media (min-width: 600px) {
+  body { margin: 1em; }
+}
+@keyframes spin { from { opacity: 0; } 50% { opacity: 0.5; } to { opacity: 1; } }
+.nest { color: red; & .inner { color: blue; } }
+.last { color: red !important }
