@@ -13,6 +13,15 @@ let checks = 0;
 const ok = (value, message) => { assert.ok(value, message); checks++; };
 const eq = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks++; };
 
+// The style sheets and pages are files (frontend/templates/); the window reads them when it starts, the tests here do the same
+// (before that, asking for one is an error).
+const tpl = await import(pathToFileURL(path.join(js, "preview", "template.js")));
+const templateFolder = path.join(root, "frontend", "templates");
+const readTemplate = async address => readFileSync(path.join(root, "frontend", address), "utf8");
+assert.throws(() => tpl.templateText("code-page.html"), /not loaded/, "a template that is not loaded says so");
+checks++;
+await tpl.loadTemplates(readTemplate);
+
 // ---------- Texts ----------
 
 const keys = language => Object.keys(texts[language]).sort();
@@ -817,7 +826,9 @@ eq(pv.linkTarget("C:\\work\\doc.md", "/a.md"), { type: "file", path: "C:\\a.md" 
 ok(pv.isDark("#1e1e1e") && !pv.isDark("#ffffff"), "isDark");
 const previewCss = pv.markdownCss({ bg: "#101010", fg: "#eeeeee", bar: "#222222", line: "#444444", link: "#66aaff" }, 16);
 ok(previewCss.includes("background: #101010") && previewCss.includes("16px") && previewCss.includes("color-scheme: dark"), "markdown style sheet");
-ok(pv.printCss.includes("@media print") && pv.printCss.includes("#fff"), "print rules");
+ok(pv.printCss().includes("@media print") && pv.printCss().includes("#fff") && pv.printCss().includes("break-inside: avoid"), "print rules");
+ok(pv.svgCss().includes("conic-gradient") && pv.svgCss().includes("object-fit: contain"), "the style sheet of an SVG page");
+ok(previewCss.includes("color-scheme: dark") && previewCss.includes("background: #101010") && previewCss.includes("color: #66aaff") && previewCss.includes("font: 16px/1.6") && !previewCss.includes("{{"), "the style sheet of Markdown: scheme, colors and size are in");
 ok(pv.markdownCss({ bg: "#fff", fg: "#000", bar: "#eee", line: "#ccc", link: "#00f" }, 999).includes("40px"), "font size is limited");
 
 const md = await import(pathToFileURL(path.join(js, "preview", "markdown.js")));
@@ -930,12 +941,8 @@ const sv = await import(pathToFileURL(path.join(js, "preview", "svgprofile.js"))
 
 // ---------- Templates (template.js, frontend/templates/) ----------
 
-const tpl = await import(pathToFileURL(path.join(js, "preview", "template.js")));
-const templateFolder = path.join(root, "frontend", "templates");
-const readTemplate = async address => readFileSync(path.join(root, "frontend", address), "utf8");
 const throwsWith = (run, pattern, message) => { assert.throws(run, pattern, message); checks++; };
 {
-  throwsWith(() => tpl.templateText("code-page"), /not loaded/, "a template that is not loaded says so");
   eq(tpl.fill("a {{x}} b {{y}} {{x}}", { x: 1, y: "two" }), "a 1 b two 1", "places are filled, also the same one twice");
   eq(tpl.fill("{{a}}{{b}}", { a: "{{b}}", b: "B" }), "{{b}}B", "one pass: a place in a value stays");
   eq(tpl.fill("<{{a}}>", { a: "$& $1 $` $'" }), "<$& $1 $` $'>", "the signs of replace() mean nothing in a value");
@@ -946,16 +953,15 @@ const throwsWith = (run, pattern, message) => { assert.throws(run, pattern, mess
   throwsWith(() => tpl.fill("{{ a }}", { a: 1 }), /no place like/, "a {{ that is no place");
   throwsWith(() => tpl.fill("{{constructor}}", {}), /no value for/, "the names of Object are no values");
 
-  await tpl.loadTemplates(readTemplate);
-  const files = readdirSync(templateFolder).filter(name => name.endsWith(".html")).map(name => name.slice(0, -5)).sort();
-  eq([...tpl.TEMPLATE_NAMES].sort(), files, "TEMPLATE_NAMES and the files of frontend/templates/ are the same");
+  const files = readdirSync(templateFolder).filter(name => name.endsWith(".html") || name.endsWith(".css")).sort();
+  eq([...tpl.TEMPLATE_FILES].sort(), files, "TEMPLATE_FILES and the files of frontend/templates/ are the same");
   for (const name of files) {
     const text = tpl.templateText(name);
     const names = [...new Set([...text.matchAll(/\{\{(\w+)\}\}/g)].map(found => found[1]))];
-    ok(names.length > 0, `${name}: has places`);
     const values = Object.fromEntries(names.map(place => [place, "x"]));
     ok(!tpl.fill(text, values).includes("{{"), `${name}: every place is filled, no {{ is left`);
-    ok(text.startsWith("<!DOCTYPE html>") && text.endsWith("</html>\n"), `${name}: a whole page`);
+    if (name.endsWith(".html")) ok(text.startsWith("<!DOCTYPE html>") && text.endsWith("</html>\n"), `${name}: a whole page`);
+    if (name.endsWith(".css")) ok(text.endsWith("}\n") && !text.includes("<"), `${name}: a style sheet`);
   }
   let message = "";
   try { await tpl.loadTemplates(async () => { throw new Error("gone"); }); } catch (error) { message = String(error); }

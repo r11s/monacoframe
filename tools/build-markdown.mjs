@@ -7,12 +7,18 @@
 //
 // The result is part of the repository, so the program needs neither this nor npm.
 import { build } from "esbuild";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { markdownCss, printCss } from "../frontend/js/preview/previewlib.js";
+import { loadTemplates } from "../frontend/js/preview/template.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+// The style sheets are files in frontend/templates/.
+function readFrontendFile(address) {
+  return readFile(path.join(here, "..", "frontend", address), "utf8");
+}
+await loadTemplates(readFrontendFile);
 const out = path.join(here, "..", "frontend", "vendor", "markdown");
 await mkdir(out, { recursive: true });
 
@@ -50,5 +56,5 @@ const page = "main { max-width: 52em; margin: 0 auto; }\n";
 await writeFile(path.join(assets, "md.css"),
   "/* md.css: the look of a Markdown page, made by tools/build-markdown.mjs */\n" +
   markdownCss(light, 16) + page +
-  "@media (prefers-color-scheme: dark) {\n" + markdownCss(dark, 16) + "}\n" + printCss);
+  "@media (prefers-color-scheme: dark) {\n" + markdownCss(dark, 16) + "}\n" + printCss());
 console.log("markdown: internal/web/assets/md.js, internal/web/assets/md.css");

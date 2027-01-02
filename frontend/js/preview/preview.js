@@ -173,7 +173,7 @@ function escapeText(text) {
 // options.print: with the rules for the printer; options.title: for the title of the page. Pictures from the web are
 // never loaded: they are shown by their description.
 export async function makePage(req, options = {}) {
-  if (req.kind === "svg") return { page: svgPage(req.text, req.alt || ""), css: svgCss };
+  if (req.kind === "svg") return { page: svgPage(req.text, req.alt || ""), css: svgCss() };
   async function resource(doc, base, ref) {
     const read = await pageResource(doc, base, ref, req.folder || "");
     return read.err ? null : read;
@@ -182,7 +182,7 @@ export async function makePage(req, options = {}) {
     return t("previewImage", description);
   }
   const screenCss = markdownCss(req.colors, req.fontSize);
-  const printPart = options.print ? printCss : "";
+  const printPart = options.print ? printCss() : "";
   const css = `${screenCss}${printPart}`;
   const title = escapeText(options.title || "");
   const body = render(req.text, sanitizer);

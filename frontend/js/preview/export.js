@@ -63,5 +63,5 @@ export function codePage({ title, lines, colors = {}, dark = false, fontSize = 1
   const printInk = dark ? "  .c span { color: #000 !important; }\n" : "";
   const size = clamp(Number(fontSize) || 14, 8, 40);
   const family = String(fontFamily).replace(/[;{}<>\\]/g, " ");
-  return fill(templateText("code-page"), { title: pageTitle, background, foreground, size, family, number, width, tabSize, ruleText, printInk, body });
+  return fill(templateText("code-page.html"), { title: pageTitle, background, foreground, size, family, number, width, tabSize, ruleText, printInk, body });
 }
