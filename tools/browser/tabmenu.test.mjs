@@ -2,6 +2,15 @@
 import { openPage, same, ok, is, noErrors } from "./lib.mjs";
 
 const files = { "/t/a.txt": "a\n", "/t/b.txt": "b\n", "/t/c.txt": "c\n" };
+const many = { "/t/a.txt": "a\n", "/t/b.txt": "b\n", "/t/c.txt": "c\n", "/t/d.txt": "d\n", "/t/e.txt": "e\n" };
+const manyStart = ["/t/a.txt", "/t/b.txt", "/t/c.txt", "/t/d.txt", "/t/e.txt"];
+const menuEntry = async (h, nth, label) => {
+  await h.page.click(`#tabs .tab:nth-child(${nth})`, { button: "right" });
+  await h.settle(200);
+  await h.page.click(`.menu-drop.context .menu-item:has-text('${label}')`);
+  await h.settle(300);
+};
+const titleCalls = async h => (await h.calls()).filter(name => name === "SetTitle").length;
 const entries = h => h.page.evaluate(() => [...document.querySelectorAll(".menu-drop.context .menu-item")].map(e => e.textContent.replace(/\s+/g, " ").trim()));
 
 export default async function (ctx) {
@@ -18,6 +27,65 @@ export default async function (ctx) {
   await h.page.click("#tabs .tab:nth-child(1)", { button: "middle" });
   await h.settle(300);
   same(await h.tabs(), [], "middle click closes");
+  noErrors(h);
+  await h.close();
+
+  // Closing many tabs is done in one go: the tab that is shown changes once, not once per tab.
+  h = await openPage(ctx, { files: many, startFiles: manyStart, settings: { language: "en" } });
+  await h.click("#tabs .tab:nth-child(3)", 200);
+  const titlesBefore = await titleCalls(h);
+  await menuEntry(h, 3, "Close All");
+  same(await h.tabs(), [], "Close All");
+  same(await h.models(), [], "the texts of the tabs are freed");
+  ok(await h.visible("#start"), "start view after Close All");
+  is((await h.state()).title, "MonacoFrame", "title after Close All");
+  ok((await titleCalls(h)) - titlesBefore <= 1, `the title is set once, not once per tab: ${(await titleCalls(h)) - titlesBefore}`);
+  noErrors(h);
+  await h.close();
+
+  // Close to the Right: the shown tab is among them, so the last one that stays is shown.
+  h = await openPage(ctx, { files: many, startFiles: manyStart, settings: { language: "en" } });
+  await h.click("#tabs .tab:nth-child(4)", 200);
+  await menuEntry(h, 2, "Close to the Right");
+  same(await h.tabs(), [{ name: "a.txt", active: false, dirty: false }, { name: "b.txt", active: true, dirty: false }], "Close to the Right");
+  is(await h.shown(), "b\n", "the tab that stays is shown");
+  noErrors(h);
+  await h.close();
+
+  // Close Saved keeps the tab with changes, and the shown tab goes to the next one that stays.
+  h = await openPage(ctx, { files: many, startFiles: manyStart, settings: { language: "en" } });
+  await h.click("#tabs .tab:nth-child(4)", 200);
+  await h.type("X");
+  await h.click("#tabs .tab:nth-child(2)", 200);
+  await menuEntry(h, 1, "Close Saved");
+  same(await h.tabs(), [{ name: "d.txt", active: true, dirty: true }], "Close Saved keeps the one with changes");
+  noErrors(h);
+  await h.close();
+
+  // The shown tab goes and tabs stay before and after it: the one after it is shown.
+  h = await openPage(ctx, { files: many, startFiles: manyStart, settings: { language: "en" } });
+  await h.click("#tabs .tab:nth-child(2)", 200);
+  await h.type("X");
+  await h.click("#tabs .tab:nth-child(4)", 200);
+  await h.type("Y");
+  await h.click("#tabs .tab:nth-child(3)", 200);
+  await menuEntry(h, 1, "Close Saved");
+  same(await h.tabs(), [{ name: "b.txt", active: false, dirty: true }, { name: "d.txt", active: true, dirty: true }], "the next tab that stays is shown");
+  noErrors(h);
+  await h.close();
+
+  // Close All asks about the tab with changes; the ones before it are closed when the question comes. Cancel stops there.
+  h = await openPage(ctx, { files, startFiles: ["/t/a.txt", "/t/b.txt", "/t/c.txt"], settings: { language: "en" } });
+  await h.click("#tabs .tab:nth-child(2)", 200);
+  await h.type("X");
+  await menuEntry(h, 1, "Close All");
+  ok(await h.visible("#ask"), "question about the tab with changes");
+  same((await h.tabs()).map(x => x.name), ["b.txt", "c.txt"], "the tab before the question is closed");
+  await h.click("#ask-buttons button:nth-child(3)", 300);
+  same((await h.tabs()).map(x => x.name), ["b.txt", "c.txt"], "Cancel keeps the rest");
+  await menuEntry(h, 1, "Close All");
+  await h.click("#ask-buttons button:nth-child(2)", 400);
+  same(await h.tabs(), [], "Don't Save: all closed");
   noErrors(h);
   await h.close();
 

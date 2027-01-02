@@ -31,7 +31,7 @@ pages with `openPage()` and drives them like a user (keys, clicks); the files ru
 | `preview` | rendered view of Markdown and SVG, the switch to the source, SVG with a script |
 | `settings` | stored settings, a damaged file, font size keys, the page of the settings, changes from another window |
 | `menu` | the menu bar, File > New File |
-| `tabmenu` | the context menu of a tab, the list of color themes, Help > Plugins |
+| `tabmenu` | the context menu of a tab (closing many tabs in one go, with the question about unsaved changes), the list of color themes, Help > Plugins |
 
 What no automatic test covers is everything that needs the real window. That is this list. Go through it
 after bigger changes, on each system you care about (Windows, Ubuntu, macOS). Mark what you did not try.

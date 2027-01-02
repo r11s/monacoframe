@@ -76,6 +76,19 @@ export default async function (ctx) {
   noErrors(h);
   await h.close();
 
+  // Close Folder closes all tabs, too.
+  h = await openPage(ctx, { files, startFolder: "/proj", startFiles: ["/proj/readme.md", "/proj/src/main.go", "/proj/docs/guide.txt"], settings: { language: "en" } });
+  same((await h.tabs()).length, 3, "three tabs");
+  await h.page.click("#menubar .menu-title:first-child");
+  await h.settle(200);
+  await h.page.click(".menu-drop .menu-item:has-text('Close Folder')");
+  await h.settle(400);
+  same(await h.tabs(), [], "Close Folder closes the tabs");
+  same(await h.models(), [], "and frees their texts");
+  same(await rows(h), [], "and the tree is empty");
+  noErrors(h);
+  await h.close();
+
   // The folder dialog, and closing the folder.
   h = await openPage(ctx, { files, mock: "s.dialogFolder = '/proj';" });
   await h.click("#start-folder", 400);

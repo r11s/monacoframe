@@ -8,7 +8,7 @@ import { dirtyTabs, save } from "./files.js";
 import { focusContent } from "./previewglue.js";
 import { saveNow } from "./session.js";
 import { $, label, state } from "./state.js";
-import { discard, show } from "./tabs.js";
+import { discard, discardMany, show } from "./tabs.js";
 
 // Asks about unsaved changes of a tab. true: go on, false: the user cancelled.
 async function confirmDiscard(tab) {
@@ -32,13 +32,20 @@ export async function closeTab(tab) {
 }
 
 // closeMany closes tabs one after the other, asking about unsaved changes of each; it stops when the
-// user cancels one.
+// user cancels one. Tabs without a question are closed together, in one go; the ones before a question
+// are closed when it is asked.
 export async function closeMany(list) {
+  let batch = [];
   for (const tab of list) {
     if (!state.tabs.includes(tab)) continue;
+    if (view.isDirty(tab.buffer)) {
+      discardMany(batch);
+      batch = [];
+    }
     if (!(await confirmDiscard(tab))) break;
-    discard(tab);
+    batch.push(tab);
   }
+  discardMany(batch);
   if (state.active) focusContent();
 }
 
@@ -74,7 +81,7 @@ export async function closeAllTabs() {
       }
     }
   }
-  for (const tab of [...state.tabs]) discard(tab);
+  discardMany([...state.tabs]);
   return true;
 }
 

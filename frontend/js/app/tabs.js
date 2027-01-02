@@ -274,22 +274,44 @@ export function addTab({ path, name, text, bom, stamp = "", image, mime, binary 
 // discard takes a tab away without asking. After the last one there is no tab (the start view, or
 // an empty place with a folder).
 export function discard(tab) {
-  const index = state.tabs.indexOf(tab);
-  state.tabs.splice(index, 1);
-  if (tab === state.active) {
+  discardMany([tab]);
+}
+
+// Closes the tabs of the list in one go: nothing is shown on the way, the bar, the title and the page are made once.
+// A shown tab that stays is not touched. If the shown tab goes, the first one after it that stays is shown (or the last one).
+export function discardMany(list) {
+  const gone = [];
+  for (const tab of list) {
+    if (state.tabs.includes(tab) && !gone.includes(tab)) gone.push(tab);
+  }
+  if (gone.length === 0) return;
+  const shownIndex = state.tabs.indexOf(state.active);
+  const shownGone = gone.includes(state.active);
+  const kept = [];
+  let next = null;
+  for (const [index, tab] of state.tabs.entries()) {
+    if (gone.includes(tab)) continue;
+    kept.push(tab);
+    if (index > shownIndex && next === null) next = tab;
+  }
+  if (next === null && kept.length > 0) next = kept[kept.length - 1];
+  state.tabs.splice(0, state.tabs.length, ...kept);
+  if (shownGone) {
     state.active = null;
-    if (state.tabs.length === 0) {
+    if (next === null) {
       tree.setActive("");
       layout();
       refresh();
     } else {
-      show(state.tabs[Math.min(index, state.tabs.length - 1)]);
+      show(next);
     }
   } else {
     renderTabs();
   }
-  if (tab.picture) imageview.release(tab.picture);
-  view.dispose(tab.buffer);
+  for (const tab of gone) {
+    if (tab.picture) imageview.release(tab.picture);
+    view.dispose(tab.buffer);
+  }
   remember();
 }
 
